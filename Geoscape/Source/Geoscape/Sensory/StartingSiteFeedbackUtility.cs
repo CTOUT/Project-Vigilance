@@ -1,14 +1,32 @@
 using System;
+using System.Collections.Generic;
+using RimWorld;
 using RimWorld.Planet;
+using Verse;
 
 namespace ProjectVigilance.Geoscape.Sensory;
 
 /// <summary>
-/// Utility methods managing starting site feedback, telemetry masking, and hazard warning suppression
-/// for uncharted worlds under Fog of War.
+/// Utility methods managing starting site feedback, telemetry masking, hazard warning suppression,
+/// and blind-landing biome filtering for uncharted worlds under Fog of War.
 /// </summary>
 public static class StartingSiteFeedbackUtility
 {
+    /// <summary>
+    /// Maximum candidate tiles sampled when filtering blind-landing sites by biome before
+    /// falling back to a guaranteed valid tile to prevent soft-locks on extreme worlds.
+    /// </summary>
+    public const int DefaultBiomeFilterMaxAttempts = 200;
+
+    /// <summary>
+    /// Canonical extreme biome defNames excluded by the "Exclude Extreme" quick preset.
+    /// </summary>
+    public static readonly string[] ExtremeBiomeDefNames =
+    {
+        "SeaIce",
+        "IceSheet",
+        "ExtremeDesert"
+    };
     /// <summary>
     /// Ambiguous telemetry rejection displayed when a player attempts to embark on an unexplored/fogged tile
     /// that cannot physically support a colony (e.g. ocean, impassable mountains).
@@ -71,5 +89,123 @@ public static class StartingSiteFeedbackUtility
         }
 
         return !IsTileExplored(tile);
+    }
+
+    /// <summary>
+    /// Returns all naturally generating, settleable biomes sorted by display label.
+    /// </summary>
+    public static List<BiomeDef> GetSettleableBiomes()
+    {
+        List<BiomeDef> result = new();
+        List<BiomeDef>? allBiomes = DefDatabase<BiomeDef>.AllDefsListForReading;
+        if (allBiomes == null)
+        {
+            return result;
+        }
+
+        for (int i = 0; i < allBiomes.Count; i++)
+        {
+            BiomeDef biome = allBiomes[i];
+            if (biome != null && biome.canBuildBase && biome.generatesNaturally && !biome.impassable)
+            {
+                result.Add(biome);
+            }
+        }
+
+        result.Sort((a, b) => string.Compare(
+            a.LabelCap.ToString(),
+            b.LabelCap.ToString(),
+            StringComparison.OrdinalIgnoreCase));
+        return result;
+    }
+
+    /// <summary>
+    /// Returns true if the given biome defName is excluded from blind-landing selection.
+    /// </summary>
+    public static bool IsBiomeExcludedForBlindLanding(
+        string? biomeDefName,
+        IReadOnlyCollection<string>? excludedBiomes = null)
+    {
+        if (string.IsNullOrEmpty(biomeDefName))
+        {
+            return false;
+        }
+
+        IReadOnlyCollection<string>? excluded = excludedBiomes ?? GeoscapeMod.Settings?.blindLandingExcludedBiomes;
+        if (excluded == null || excluded.Count == 0)
+        {
+            return false;
+        }
+
+        foreach (string entry in excluded)
+        {
+            if (string.Equals(entry, biomeDefName, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Selects a viable random starting tile while respecting the player's blind-landing biome filter.
+    /// Keeps coordinates, neighbouring tiles, and map previews strictly hidden. Falls back gracefully
+    /// to the first valid candidate if every sampled tile is excluded.
+    /// </summary>
+    public static PlanetTile PickBlindLandingStartingTile(
+        int maxAttempts = DefaultBiomeFilterMaxAttempts,
+        Func<PlanetTile>? candidateProvider = null,
+        Func<PlanetTile, string?>? biomeDefNameResolver = null,
+        IReadOnlyCollection<string>? excludedBiomes = null)
+    {
+        Func<PlanetTile> nextCandidate = candidateProvider ?? (() => TileFinder.RandomStartingTile());
+        IReadOnlyCollection<string>? excluded = excludedBiomes ?? GeoscapeMod.Settings?.blindLandingExcludedBiomes;
+        if (excluded == null || excluded.Count == 0)
+        {
+            return nextCandidate();
+        }
+
+        Func<PlanetTile, string?> resolveBiome = biomeDefNameResolver ?? ResolveTileBiomeDefName;
+        int attempts = Math.Max(1, maxAttempts);
+        PlanetTile fallback = PlanetTile.Invalid;
+
+        for (int i = 0; i < attempts; i++)
+        {
+            PlanetTile candidate = nextCandidate();
+            if (!candidate.Valid)
+            {
+                continue;
+            }
+
+            if (!fallback.Valid)
+            {
+                fallback = candidate;
+            }
+
+            string? biomeDefName = resolveBiome(candidate);
+            if (!IsBiomeExcludedForBlindLanding(biomeDefName, excluded))
+            {
+                return candidate;
+            }
+        }
+
+        if (fallback.Valid)
+        {
+            Log.Warning($"[Project Vigilance] Blind landing biome filter found no unexcluded biome after {attempts} attempts; falling back to valid tile {fallback}.");
+        }
+
+        return fallback;
+    }
+
+    private static string? ResolveTileBiomeDefName(PlanetTile tile)
+    {
+        if (!tile.Valid || Find.WorldGrid == null)
+        {
+            return null;
+        }
+
+        Tile? worldTile = Find.WorldGrid[tile];
+        return worldTile?.PrimaryBiome?.defName;
     }
 }

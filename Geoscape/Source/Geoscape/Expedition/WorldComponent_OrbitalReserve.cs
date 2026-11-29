@@ -1,0 +1,288 @@
+using System;
+using System.Collections.Generic;
+using ProjectVigilance.Geoscape.Patches;
+using ProjectVigilance.Geoscape.Rules;
+using RimWorld;
+using RimWorld.Planet;
+using Verse;
+
+namespace ProjectVigilance.Geoscape.Expedition;
+
+/// <summary>
+/// WorldComponent storing staged orbital/cached landing cargo during the Planetary Expedition Phase
+/// until the player stakes a permanent colony claim.
+/// </summary>
+public sealed class WorldComponent_OrbitalReserve : WorldComponent, IThingHolder
+{
+    public static event Action<int, int, ExpeditionTheme>? OnExpeditionLanded;
+    public static event Action<int, ExpeditionTheme>? OnColonyClaimed;
+    public static event Action<int, int, ExpeditionTheme>? OnReserveDelivered;
+
+    private ThingOwner<Thing> reserve;
+    private int provisionalTileId = -1;
+    private bool expeditionActive;
+    private ExpeditionTheme theme = ExpeditionTheme.Spacer;
+    private int beaconCooldownUntilTick = -1;
+
+    public WorldComponent_OrbitalReserve(RimWorld.Planet.World world) : base(world)
+    {
+        reserve = new ThingOwner<Thing>(this);
+    }
+
+    public static WorldComponent_OrbitalReserve? Instance => Find.World?.GetComponent<WorldComponent_OrbitalReserve>();
+
+    public bool IsExpeditionActive => expeditionActive;
+    public bool HasReserveItems => reserve != null && reserve.Count > 0;
+    public int ReserveItemCount => reserve?.Count ?? 0;
+    public int ProvisionalTileId => provisionalTileId;
+    public ExpeditionTheme Theme => theme;
+    public string ClaimItemDefName => ExpeditionEligibility.GetClaimItemDefName(theme);
+
+    public bool IsProvisionalSettlement(Settlement? settlement) =>
+        expeditionActive &&
+        settlement != null &&
+        settlement.Tile.Valid &&
+        settlement.Tile.tileId == provisionalTileId;
+
+    public void BeginExpedition(int landingTileId, ExpeditionTheme activeTheme, IEnumerable<Thing> reserveThings)
+    {
+        reserve ??= new ThingOwner<Thing>(this);
+        reserve.ClearAndDestroyContents();
+
+        provisionalTileId = landingTileId;
+        theme = activeTheme;
+        expeditionActive = true;
+        beaconCooldownUntilTick = -1;
+
+        if (reserveThings != null)
+        {
+            foreach (Thing thing in reserveThings)
+            {
+                if (thing != null && !thing.Destroyed)
+                {
+                    reserve.TryAddOrTransfer(thing, canMergeWithExistingStacks: false);
+                }
+            }
+        }
+
+        OnExpeditionLanded?.Invoke(provisionalTileId, reserve.Count, theme);
+    }
+
+    public bool TryFindClaimItemInCaravan(Caravan? caravan, out Thing? claimItem)
+    {
+        claimItem = null;
+        if (caravan == null)
+        {
+            return false;
+        }
+
+        string targetDef = ClaimItemDefName;
+        List<Thing> allThings = CaravanInventoryUtility.AllInventoryItems(caravan);
+        for (int i = 0; i < allThings.Count; i++)
+        {
+            Thing thing = allThings[i];
+            if (thing != null && !thing.Destroyed && string.Equals(thing.def?.defName, targetDef, StringComparison.OrdinalIgnoreCase))
+            {
+                claimItem = thing;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public bool TryFindClaimItemOnMap(Map? map, out Thing? claimItem)
+    {
+        claimItem = null;
+        if (map == null)
+        {
+            return false;
+        }
+
+        string targetDef = ClaimItemDefName;
+        ThingDef? def = DefDatabase<ThingDef>.GetNamedSilentFail(targetDef);
+        if (def != null && map.listerThings != null)
+        {
+            List<Thing> spawned = map.listerThings.ThingsOfDef(def);
+            for (int i = 0; i < spawned.Count; i++)
+            {
+                if (spawned[i] != null && !spawned[i].Destroyed)
+                {
+                    claimItem = spawned[i];
+                    return true;
+                }
+            }
+        }
+
+        if (map.mapPawns?.FreeColonistsSpawned != null)
+        {
+            List<Pawn> colonists = map.mapPawns.FreeColonistsSpawned;
+            for (int i = 0; i < colonists.Count; i++)
+            {
+                ThingOwner<Thing>? inv = colonists[i]?.inventory?.innerContainer;
+                if (inv == null)
+                {
+                    continue;
+                }
+
+                for (int j = 0; j < inv.Count; j++)
+                {
+                    Thing thing = inv[j];
+                    if (thing != null && !thing.Destroyed && string.Equals(thing.def?.defName, targetDef, StringComparison.OrdinalIgnoreCase))
+                    {
+                        claimItem = thing;
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    public bool CanRequestReplacementBeacon(int currentTick, out int ticksRemaining)
+    {
+        if (beaconCooldownUntilTick < 0 || currentTick >= beaconCooldownUntilTick)
+        {
+            ticksRemaining = 0;
+            return true;
+        }
+
+        ticksRemaining = beaconCooldownUntilTick - currentTick;
+        return false;
+    }
+
+    public Thing? CreateReplacementBeacon(int currentTick, int cooldownDays)
+    {
+        if (!CanRequestReplacementBeacon(currentTick, out _))
+        {
+            return null;
+        }
+
+        ThingDef? def = DefDatabase<ThingDef>.GetNamedSilentFail(ClaimItemDefName);
+        if (def == null)
+        {
+            return null;
+        }
+
+        int clampedDays = Math.Clamp(cooldownDays, 1, 10);
+        beaconCooldownUntilTick = currentTick + clampedDays * GenDate.TicksPerDay;
+        return ThingMaker.MakeThing(def);
+    }
+
+    public int DeliverReserveToMap(Map map, IntVec3 dropSpot)
+    {
+        if (map == null)
+        {
+            return 0;
+        }
+
+        int claimedTileId = map.Tile.Valid ? map.Tile.tileId : -1;
+        int deliveredCount = 0;
+        List<Thing> payload = new();
+
+        if (reserve != null && reserve.Count > 0)
+        {
+            for (int i = reserve.Count - 1; i >= 0; i--)
+            {
+                Thing thing = reserve[i];
+                if (thing != null && !thing.Destroyed)
+                {
+                    reserve.Remove(thing);
+                    payload.Add(thing);
+                }
+            }
+        }
+
+        if (payload.Count > 0)
+        {
+            bool instantDrop = theme != ExpeditionTheme.Spacer;
+            IntVec3 targetCell = dropSpot.IsValid && dropSpot.InBounds(map) ? dropSpot : map.Center;
+            DropPodUtility.DropThingsNear(
+                targetCell,
+                map,
+                payload,
+                openDelay: 110,
+                canInstaDropDuringInit: false,
+                leaveSlag: false,
+                canRoofPunch: true,
+                forbid: false,
+                allowFogged: false,
+                faction: Faction.OfPlayerSilentFail);
+            deliveredCount = payload.Count;
+            _ = instantDrop;
+        }
+
+        int previousProvisionalTile = provisionalTileId;
+        expeditionActive = false;
+        provisionalTileId = -1;
+
+        OnColonyClaimed?.Invoke(claimedTileId, theme);
+        if (deliveredCount > 0)
+        {
+            OnReserveDelivered?.Invoke(claimedTileId, deliveredCount, theme);
+        }
+
+        if (previousProvisionalTile >= 0 && previousProvisionalTile != claimedTileId)
+        {
+            TryAbandonEmptyProvisionalCamp(previousProvisionalTile);
+        }
+
+        return deliveredCount;
+    }
+
+    private static void TryAbandonEmptyProvisionalCamp(int tileId)
+    {
+        if (Find.WorldObjects?.Settlements == null)
+        {
+            return;
+        }
+
+        List<Settlement> settlements = Find.WorldObjects.Settlements;
+        for (int i = settlements.Count - 1; i >= 0; i--)
+        {
+            Settlement s = settlements[i];
+            if (s == null || s.Destroyed || s.Faction != Faction.OfPlayerSilentFail)
+            {
+                continue;
+            }
+
+            if (!s.Tile.Valid || s.Tile.tileId != tileId)
+            {
+                continue;
+            }
+
+            if (s.HasMap && s.Map?.mapPawns?.FreeColonistsSpawnedCount > 0)
+            {
+                return;
+            }
+
+            TileScarGuard.RunWithSuppressedScars(() => s.Abandon(wasGravshipLaunch: false));
+            return;
+        }
+    }
+
+    public IThingHolder? ParentHolder => null;
+
+    public void GetChildHolders(List<IThingHolder> outChildren)
+    {
+        ThingOwnerUtility.AppendThingHoldersFromThings(outChildren, GetDirectlyHeldThings());
+    }
+
+    public ThingOwner GetDirectlyHeldThings()
+    {
+        reserve ??= new ThingOwner<Thing>(this);
+        return reserve;
+    }
+
+    public override void ExposeData()
+    {
+        base.ExposeData();
+        Scribe_Deep.Look(ref reserve, "reserve", this);
+        reserve ??= new ThingOwner<Thing>(this);
+        Scribe_Values.Look(ref provisionalTileId, "provisionalTileId", -1);
+        Scribe_Values.Look(ref expeditionActive, "expeditionActive", false);
+        Scribe_Values.Look(ref theme, "theme", ExpeditionTheme.Spacer);
+        Scribe_Values.Look(ref beaconCooldownUntilTick, "beaconCooldownUntilTick", -1);
+    }
+}

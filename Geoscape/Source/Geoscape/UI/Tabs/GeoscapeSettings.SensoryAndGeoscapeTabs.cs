@@ -222,6 +222,41 @@ public partial class GeoscapeSettings
 
             rightCol.Gap(2f);
             CampaignRulesPanel.DrawNotificationsSection(rightCol, rules, campaign, ctx, showLockPreview: !inCampaign);
+
+            bool odysseyActive = ModsConfig.OdysseyActive;
+            Text.Font = GameFont.Medium;
+            GUI.color = odysseyActive ? Color.white : DisabledHeaderColor;
+            rightCol.Label(VigilanceLoc.Tr("PV_Settings_OdysseyHeader", "Odyssey — Gravcore Integrity"));
+            GUI.color = Color.white;
+            Text.Font = GameFont.Small;
+            rightCol.GapLine();
+
+            if (!odysseyActive)
+            {
+                GUI.color = DisabledControlColor;
+                rightCol.Label(VigilanceLoc.Tr(
+                    "PV_Settings_OdysseyInactiveNote",
+                    "Requires RimWorld: Odyssey DLC. Settings remain dormant until Odyssey is active."));
+                GUI.color = Color.white;
+            }
+
+            DrawToggleableCheckbox(
+                rightCol,
+                VigilanceLoc.Tr("PV_Settings_OdysseyNonDestructiveTakeoff", "Non-Destructive Gravcore Takeoff"),
+                ref nonDestructiveGravcoreTakeoff,
+                VigilanceLoc.Tr(
+                    "PV_Settings_OdysseyNonDestructiveTakeoff_Desc",
+                    "Prevents gravship launches from permanently destroying or scarring world map tiles, keeping planetary terrain intact and re-settleable."),
+                odysseyActive);
+
+            DrawToggleableCheckbox(
+                rightCol,
+                VigilanceLoc.Tr("PV_Settings_OdysseyPreserveColonies", "Preserve Unanchored Settlements on Takeoff"),
+                ref preserveUnanchoredColoniesOnTakeoff,
+                VigilanceLoc.Tr(
+                    "PV_Settings_OdysseyPreserveColonies_Desc",
+                    "Keeps player settlements and maps with remaining colonists intact during gravship takeoff without requiring a Grav Anchor. Empty temporary sites still close cleanly without scarring the tile."),
+                odysseyActive && nonDestructiveGravcoreTakeoff);
         }
         rightCol.End();
 

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using ProjectVigilance.Geoscape.Sensory;
@@ -24,6 +24,7 @@ public sealed class GeoscapeRuleSet : IExposable
     public readonly CampaignRule<bool> ResetThreatCooldownOnArrival;
     public readonly CampaignRule<bool> EarlyWarningLetters;
     public readonly CampaignRule<StartingSiteSelectionMode> StartingSiteSelection;
+    public readonly CampaignRule<ExpeditionStartMode> ExpeditionStart;
 
     private readonly List<ICampaignRule> allRules;
     public IReadOnlyList<ICampaignRule> All => allRules;
@@ -166,7 +167,18 @@ public sealed class GeoscapeRuleSet : IExposable
             effects: RuleTransitionEffects.None,
             valueFormatter: FormatStartingSiteSelection);
 
-        allRules = new List<ICampaignRule>(12)
+        ExpeditionStart = new CampaignRule<ExpeditionStartMode>(
+            "expeditionStartMode",
+            "Planetary expedition phase",
+            "Controls whether new planetary campaigns land with a light survey kit and off-map cargo reserve until a permanent colony claim is staked.",
+            RuleMutability.Immutable,
+            hardDefault: ExpeditionStartMode.Disabled,
+            defaultSelector: d => d.expeditionStartMode,
+            defaultWriter: (d, val) => d.expeditionStartMode = val,
+            effects: RuleTransitionEffects.None,
+            valueFormatter: FormatExpeditionStartMode);
+
+        allRules = new List<ICampaignRule>(13)
         {
             Visibility,
             ColonyScoutRadius,
@@ -179,7 +191,8 @@ public sealed class GeoscapeRuleSet : IExposable
             TacticalIngressFlanking,
             ResetThreatCooldownOnArrival,
             EarlyWarningLetters,
-            StartingSiteSelection
+            StartingSiteSelection,
+            ExpeditionStart
         };
     }
 
@@ -207,6 +220,14 @@ public sealed class GeoscapeRuleSet : IExposable
     {
         StartingSiteSelectionMode.AutomatedLandfall => "Automated Landfall",
         StartingSiteSelectionMode.ManualTargeting   => "Manual Targeting",
+        _ => m.ToString()
+    };
+
+    private static string FormatExpeditionStartMode(ExpeditionStartMode m) => m switch
+    {
+        ExpeditionStartMode.Disabled        => "Disabled",
+        ExpeditionStartMode.ScenarioDefault => "Scenario Default",
+        ExpeditionStartMode.ForceExpedition => "Force Expedition",
         _ => m.ToString()
     };
 
@@ -251,6 +272,7 @@ public sealed class GeoscapeRuleSet : IExposable
         ResetThreatCooldownOnArrival.Value = other.ResetThreatCooldownOnArrival.Value;
         EarlyWarningLetters.Value = other.EarlyWarningLetters.Value;
         StartingSiteSelection.Value = other.StartingSiteSelection.Value;
+        ExpeditionStart.Value = other.ExpeditionStart.Value;
         ClampIdentificationRadii();
     }
 

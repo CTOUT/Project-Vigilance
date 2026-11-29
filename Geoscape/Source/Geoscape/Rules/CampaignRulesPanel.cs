@@ -88,6 +88,69 @@ public static class CampaignRulesPanel
             ctx,
             showLockPreview);
 
+        if (rules.StartingSiteSelection.Value == StartingSiteSelectionMode.AutomatedLandfall ||
+            rules.Visibility.Value == VisibilityMode.FogOfWar)
+        {
+            listing.Gap(4f);
+            bool canEditFilter = campaign == null && GeoscapeMod.Settings != null;
+            int excludedCount = GeoscapeMod.Settings?.blindLandingExcludedBiomes?.Count ?? 0;
+            string buttonLabel = excludedCount == 0
+                ? VigilanceLoc.Tr("PV_BiomeFilter_ButtonAll", "Drop-Zone Biome Filter: All Biomes")
+                : VigilanceLoc.Tr("PV_BiomeFilter_ButtonExcluded", "Drop-Zone Biome Filter: {0} excluded", excludedCount.ToString());
+            string tooltip = VigilanceLoc.Tr(
+                "PV_BiomeFilter_ButtonTooltip",
+                "Optionally exclude harsh biomes (such as Sea Ice or Ice Sheet) from automated blind landfall without revealing coordinates, neighbours, or map previews.");
+
+            Rect buttonRect = listing.GetRect(28f);
+            using (new VigilanceUiWidgets.ImguiStateScope())
+            {
+                if (!canEditFilter)
+                {
+                    GUI.color = VigilanceUiWidgets.DisabledTextColor;
+                }
+
+                if (Widgets.ButtonText(buttonRect, buttonLabel, active: canEditFilter) && canEditFilter)
+                {
+                    Find.WindowStack?.Add(new Dialog_BlindLandingBiomeFilter(GeoscapeMod.Settings!));
+                }
+
+                TooltipHandler.TipRegion(buttonRect, tooltip);
+            }
+        }
+
+        listing.Gap(6f);
+        Text.Font = GameFont.Medium;
+        listing.Label(VigilanceLoc.Tr("PV_Expedition_SectionHeader", "Planetary Expedition Phase"));
+        Text.Font = GameFont.Small;
+        listing.GapLine();
+
+        CampaignRuleWidgets.DrawExpeditionStartRadio(
+            listing,
+            ExpeditionStartMode.Disabled,
+            VigilanceLoc.Tr("PV_Expedition_Mode_Disabled", "Disabled (Standard Drop)"),
+            VigilanceLoc.Tr("PV_Expedition_Mode_Disabled_Desc", "Standard RimWorld landfall: colonists and all starting cargo arrive immediately on the initial map."),
+            rules.ExpeditionStart,
+            campaign,
+            ctx);
+
+        CampaignRuleWidgets.DrawExpeditionStartRadio(
+            listing,
+            ExpeditionStartMode.ScenarioDefault,
+            VigilanceLoc.Tr("PV_Expedition_Mode_ScenarioDefault", "Scenario Default (Drop-Pod Starts)"),
+            VigilanceLoc.Tr("PV_Expedition_Mode_ScenarioDefault_Desc", "Eligible drop-pod starts land with a light survey kit and indestructible Colony Beacon while heavy cargo waits in orbital reserve until you stake a permanent claim. Gravship, orbital, and tribal starts bypass automatically."),
+            rules.ExpeditionStart,
+            campaign,
+            ctx);
+
+        CampaignRuleWidgets.DrawExpeditionStartRadio(
+            listing,
+            ExpeditionStartMode.ForceExpedition,
+            VigilanceLoc.Tr("PV_Expedition_Mode_Force", "Force Expedition (All Planetary Starts)"),
+            VigilanceLoc.Tr("PV_Expedition_Mode_Force_Desc", "Enables provisional survey landfall for both drop-pod and standing planetary starts (using tech-appropriate claim items and walk-in supply bearers for low-tech tribes). Gravship, orbital, Tutorial, and Anomaly starts still bypass."),
+            rules.ExpeditionStart,
+            campaign,
+            ctx);
+
         listing.Gap();
     }
 

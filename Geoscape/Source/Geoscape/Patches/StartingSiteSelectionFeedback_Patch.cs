@@ -171,7 +171,7 @@ public static class StartingSiteSelectionFeedback_Patch
                 Find.WorldInterface != null &&
                 !Find.WorldInterface.SelectedTile.Valid)
             {
-                PlanetTile candidate = TileFinder.RandomStartingTile();
+                PlanetTile candidate = StartingSiteFeedbackUtility.PickBlindLandingStartingTile();
                 if (candidate.Valid)
                 {
                     Find.WorldInterface.SelectedTile = candidate;

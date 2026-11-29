@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using ProjectVigilance.Geoscape.Sensory;
 using UnityEngine;
 using Verse;
@@ -209,6 +209,18 @@ public static class CampaignRuleWidgets
         GeoscapeCampaignRules? campaign,
         RuleEditContext ctx,
         bool showLockPreview = false)
+    {
+        DrawRuleOptionRadio(listing, option, label, tooltip, rule, campaign, ctx);
+    }
+
+    public static void DrawExpeditionStartRadio(
+        Listing_Standard listing,
+        ExpeditionStartMode option,
+        string label,
+        string tooltip,
+        CampaignRule<ExpeditionStartMode> rule,
+        GeoscapeCampaignRules? campaign,
+        RuleEditContext ctx)
     {
         DrawRuleOptionRadio(listing, option, label, tooltip, rule, campaign, ctx);
     }

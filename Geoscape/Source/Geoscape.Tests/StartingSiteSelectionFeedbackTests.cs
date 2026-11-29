@@ -207,4 +207,85 @@ public sealed class StartingSiteSelectionFeedbackTests
     {
         CampaignWizardPageUtility.EnsureStartingTileAssigned();
     }
+
+    [TestMethod]
+    public void IsBiomeExcludedForBlindLanding_CaseInsensitiveAndNullSafe()
+    {
+        List<string> excluded = new() { "SeaIce", "ExtremeDesert" };
+
+        Assert.IsTrue(StartingSiteFeedbackUtility.IsBiomeExcludedForBlindLanding("SeaIce", excluded));
+        Assert.IsTrue(StartingSiteFeedbackUtility.IsBiomeExcludedForBlindLanding("seaice", excluded));
+        Assert.IsFalse(StartingSiteFeedbackUtility.IsBiomeExcludedForBlindLanding("TemperateForest", excluded));
+        Assert.IsFalse(StartingSiteFeedbackUtility.IsBiomeExcludedForBlindLanding(null, excluded));
+        Assert.IsFalse(StartingSiteFeedbackUtility.IsBiomeExcludedForBlindLanding("", excluded));
+        Assert.IsFalse(StartingSiteFeedbackUtility.IsBiomeExcludedForBlindLanding("SeaIce", Array.Empty<string>()));
+    }
+
+    [TestMethod]
+    public void PickBlindLandingStartingTile_EmptyExclusions_ReturnsFirstCandidateImmediately()
+    {
+        int calls = 0;
+        PlanetTile picked = StartingSiteFeedbackUtility.PickBlindLandingStartingTile(
+            maxAttempts: 10,
+            candidateProvider: () =>
+            {
+                calls++;
+                return new PlanetTile(42);
+            },
+            biomeDefNameResolver: _ => "SeaIce",
+            excludedBiomes: Array.Empty<string>());
+
+        Assert.AreEqual(42, picked.tileId);
+        Assert.AreEqual(1, calls, "Fast path should sample exactly one candidate when no biomes are excluded.");
+    }
+
+    [TestMethod]
+    public void PickBlindLandingStartingTile_SkipsExcludedBiomes_ReturnsFirstAllowedTile()
+    {
+        Queue<PlanetTile> candidates = new(new[]
+        {
+            new PlanetTile(10),
+            new PlanetTile(20),
+            new PlanetTile(30)
+        });
+        Dictionary<int, string> biomes = new()
+        {
+            [10] = "SeaIce",
+            [20] = "IceSheet",
+            [30] = "TemperateForest"
+        };
+
+        PlanetTile picked = StartingSiteFeedbackUtility.PickBlindLandingStartingTile(
+            maxAttempts: 10,
+            candidateProvider: () => candidates.Dequeue(),
+            biomeDefNameResolver: t => biomes[t.tileId],
+            excludedBiomes: new[] { "SeaIce", "IceSheet" });
+
+        Assert.AreEqual(30, picked.tileId);
+    }
+
+    [TestMethod]
+    public void PickBlindLandingStartingTile_AllCandidatesExcluded_FallsBackToFirstValidCandidate()
+    {
+        int calls = 0;
+        PlanetTile picked = StartingSiteFeedbackUtility.PickBlindLandingStartingTile(
+            maxAttempts: 5,
+            candidateProvider: () => new PlanetTile(100 + (++calls)),
+            biomeDefNameResolver: _ => "SeaIce",
+            excludedBiomes: new[] { "SeaIce" });
+
+        Assert.AreEqual(101, picked.tileId, "Must fall back to first valid candidate to avoid soft-lock.");
+        Assert.AreEqual(5, calls);
+    }
+
+    [TestMethod]
+    public void GeoscapeSettings_ResetToDefaults_ClearsBlindLandingExcludedBiomes()
+    {
+        GeoscapeMod.Settings.blindLandingExcludedBiomes.Add("SeaIce");
+        GeoscapeMod.Settings.blindLandingExcludedBiomes.Add("IceSheet");
+
+        GeoscapeMod.Settings.ResetToDefaults();
+
+        Assert.AreEqual(0, GeoscapeMod.Settings.blindLandingExcludedBiomes.Count);
+    }
 }

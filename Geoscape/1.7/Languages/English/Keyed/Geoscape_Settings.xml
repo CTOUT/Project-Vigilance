@@ -66,4 +66,25 @@
 Package ID: {1}</PV_Diag_ModTooltip>
   <PV_Rules_ColonyIdCapTooltip>Capped at {0} hex(es) (Colony scout horizon - 1). Increase Colony scout horizon to unlock higher identification range.</PV_Rules_ColonyIdCapTooltip>
   <PV_Rules_CaravanIdCapTooltip>Capped at {0} hex(es) (Caravan scout horizon - 1). Increase Caravan scout horizon to unlock higher identification range.</PV_Rules_CaravanIdCapTooltip>
+
+  <!-- Blind Landing Drop-Zone Biome Filter -->
+  <PV_BiomeFilter_ButtonAll>Drop-Zone Biome Filter: All Biomes</PV_BiomeFilter_ButtonAll>
+  <PV_BiomeFilter_ButtonExcluded>Drop-Zone Biome Filter: {0} excluded</PV_BiomeFilter_ButtonExcluded>
+  <PV_BiomeFilter_ButtonTooltip>Optionally exclude harsh biomes (such as Sea Ice or Ice Sheet) from automated blind landfall without revealing coordinates, neighbours, or map previews.</PV_BiomeFilter_ButtonTooltip>
+  <PV_BiomeFilter_DialogTitle>Drop-Zone Biome Filter</PV_BiomeFilter_DialogTitle>
+  <PV_BiomeFilter_DialogDesc>Checked biomes are eligible for automated blind landfall. Exact coordinates, neighbouring tiles, and map previews remain hidden.</PV_BiomeFilter_DialogDesc>
+  <PV_BiomeFilter_AllowAll>Allow All Biomes</PV_BiomeFilter_AllowAll>
+  <PV_BiomeFilter_ExcludeExtreme>Exclude Extreme</PV_BiomeFilter_ExcludeExtreme>
+  <PV_BiomeFilter_NoBiomesFound>No settleable biomes loaded.</PV_BiomeFilter_NoBiomesFound>
+  <PV_BiomeFilter_SummaryAll>All settleable biomes allowed</PV_BiomeFilter_SummaryAll>
+  <PV_BiomeFilter_SummaryExcluded>{0} biome(s) excluded</PV_BiomeFilter_SummaryExcluded>
+  <PV_BiomeFilter_Close>Close</PV_BiomeFilter_Close>
+
+  <!-- Odyssey DLC: Non-Destructive Gravcore Takeoff -->
+  <PV_Settings_OdysseyHeader>Odyssey — Gravcore Integrity</PV_Settings_OdysseyHeader>
+  <PV_Settings_OdysseyInactiveNote>Requires RimWorld: Odyssey DLC. Settings remain dormant until Odyssey is active.</PV_Settings_OdysseyInactiveNote>
+  <PV_Settings_OdysseyNonDestructiveTakeoff>Non-Destructive Gravcore Takeoff</PV_Settings_OdysseyNonDestructiveTakeoff>
+  <PV_Settings_OdysseyNonDestructiveTakeoff_Desc>Prevents gravship launches from permanently destroying or scarring world map tiles, keeping planetary terrain intact and re-settleable.</PV_Settings_OdysseyNonDestructiveTakeoff_Desc>
+  <PV_Settings_OdysseyPreserveColonies>Preserve Unanchored Settlements on Takeoff</PV_Settings_OdysseyPreserveColonies>
+  <PV_Settings_OdysseyPreserveColonies_Desc>Keeps player settlements and maps with remaining colonists intact during gravship takeoff without requiring a Grav Anchor. Empty temporary sites still close cleanly without scarring the tile.</PV_Settings_OdysseyPreserveColonies_Desc>
 </LanguageData>

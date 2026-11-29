@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <!-- Tutorial always bypasses Planetary Expedition Phase -->
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ScenarioDef[defName="Tutorial"]/modExtensions</xpath>
+    <match Class="PatchOperationAdd">
+      <xpath>Defs/ScenarioDef[defName="Tutorial"]/modExtensions</xpath>
+      <value>
+        <li Class="ProjectVigilance.Geoscape.Expedition.DefModExtension_ExpeditionStart">
+          <eligible>false</eligible>
+        </li>
+      </value>
+    </match>
+    <nomatch Class="PatchOperationAdd">
+      <xpath>Defs/ScenarioDef[defName="Tutorial"]</xpath>
+      <value>
+        <modExtensions>
+          <li Class="ProjectVigilance.Geoscape.Expedition.DefModExtension_ExpeditionStart">
+            <eligible>false</eligible>
+          </li>
+        </modExtensions>
+      </value>
+    </nomatch>
+  </Operation>
+
+  <!-- LostTribe defaults to Tribal theme when ForceExpedition is selected -->
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/ScenarioDef[defName="LostTribe"]/modExtensions</xpath>
+    <match Class="PatchOperationAdd">
+      <xpath>Defs/ScenarioDef[defName="LostTribe"]/modExtensions</xpath>
+      <value>
+        <li Class="ProjectVigilance.Geoscape.Expedition.DefModExtension_ExpeditionStart">
+          <theme>Tribal</theme>
+        </li>
+      </value>
+    </match>
+    <nomatch Class="PatchOperationAdd">
+      <xpath>Defs/ScenarioDef[defName="LostTribe"]</xpath>
+      <value>
+        <modExtensions>
+          <li Class="ProjectVigilance.Geoscape.Expedition.DefModExtension_ExpeditionStart">
+            <theme>Tribal</theme>
+          </li>
+        </modExtensions>
+      </value>
+    </nomatch>
+  </Operation>
+
+  <!-- Anomaly: bypass because storyline monolith anchors to the starting map -->
+  <Operation Class="PatchOperationFindMod">
+    <mods>
+      <li>Anomaly</li>
+    </mods>
+    <match Class="PatchOperationConditional">
+      <xpath>Defs/ScenarioDef[defName="TheAnomaly"]/modExtensions</xpath>
+      <match Class="PatchOperationAdd">
+        <xpath>Defs/ScenarioDef[defName="TheAnomaly"]/modExtensions</xpath>
+        <value>
+          <li Class="ProjectVigilance.Geoscape.Expedition.DefModExtension_ExpeditionStart">
+            <eligible>false</eligible>
+          </li>
+        </value>
+      </match>
+      <nomatch Class="PatchOperationAdd">
+        <xpath>Defs/ScenarioDef[defName="TheAnomaly"]</xpath>
+        <value>
+          <modExtensions>
+            <li Class="ProjectVigilance.Geoscape.Expedition.DefModExtension_ExpeditionStart">
+              <eligible>false</eligible>
+            </li>
+          </modExtensions>
+        </value>
+      </nomatch>
+    </match>
+  </Operation>
+
+  <!-- Odyssey: TheGravship always bypasses -->
+  <Operation Class="PatchOperationFindMod">
+    <mods>
+      <li>Odyssey</li>
+    </mods>
+    <match Class="PatchOperationConditional">
+      <xpath>Defs/ScenarioDef[defName="TheGravship"]/modExtensions</xpath>
+      <match Class="PatchOperationAdd">
+        <xpath>Defs/ScenarioDef[defName="TheGravship"]/modExtensions</xpath>
+        <value>
+          <li Class="ProjectVigilance.Geoscape.Expedition.DefModExtension_ExpeditionStart">
+            <eligible>false</eligible>
+          </li>
+        </value>
+      </match>
+      <nomatch Class="PatchOperationAdd">
+        <xpath>Defs/ScenarioDef[defName="TheGravship"]</xpath>
+        <value>
+          <modExtensions>
+            <li Class="ProjectVigilance.Geoscape.Expedition.DefModExtension_ExpeditionStart">
+              <eligible>false</eligible>
+            </li>
+          </modExtensions>
+        </value>
+      </nomatch>
+    </match>
+  </Operation>
+</Patch>

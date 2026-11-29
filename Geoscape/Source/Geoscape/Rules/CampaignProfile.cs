@@ -14,6 +14,32 @@ public enum StartingSiteSelectionMode
 }
 
 /// <summary>
+/// Controls whether new planetary campaigns begin with a provisional landing camp and orbital cargo reserve
+/// so the player can survey the region before staking a permanent colony claim.
+/// </summary>
+public enum ExpeditionStartMode
+{
+    /// <summary>Standard immediate colony drop with all starting cargo on the initial map.</summary>
+    Disabled,
+
+    /// <summary>Enables expedition start for eligible DropPods planetary scenarios.</summary>
+    ScenarioDefault,
+
+    /// <summary>Enables expedition start for all eligible planetary DropPods and Standing starts.</summary>
+    ForceExpedition
+}
+
+/// <summary>
+/// Tech-level theme governing the expedition claim item and reserve delivery method.
+/// </summary>
+public enum ExpeditionTheme
+{
+    Spacer,
+    Industrial,
+    Tribal
+}
+
+/// <summary>
 /// Pre-configured campaign rule profiles for one-click setup.
 /// </summary>
 public enum CampaignProfile

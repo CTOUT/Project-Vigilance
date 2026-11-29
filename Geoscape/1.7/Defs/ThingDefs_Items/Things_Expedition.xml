@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <ThingDef Name="PV_ExpeditionClaimItemBase" Abstract="True">
+    <thingClass>ThingWithComps</thingClass>
+    <category>Item</category>
+    <drawerType>MapMeshOnly</drawerType>
+    <resourceReadoutPriority>Middle</resourceReadoutPriority>
+    <useHitPoints>false</useHitPoints>
+    <selectable>true</selectable>
+    <altitudeLayer>Item</altitudeLayer>
+    <stackLimit>1</stackLimit>
+    <alwaysHaulable>true</alwaysHaulable>
+    <drawGUIOverlay>true</drawGUIOverlay>
+    <rotatable>false</rotatable>
+    <pathCost>14</pathCost>
+    <tradeability>None</tradeability>
+    <destroyOnDrop>false</destroyOnDrop>
+    <neverMultiSelect>false</neverMultiSelect>
+    <statBases>
+      <Mass>1.0</Mass>
+      <Flammability>0</Flammability>
+      <DeteriorationRate>0</DeteriorationRate>
+      <Beauty>0</Beauty>
+      <MarketValue>1</MarketValue>
+    </statBases>
+    <thingCategories>
+      <li>ItemsMisc</li>
+    </thingCategories>
+  </ThingDef>
+
+  <ThingDef ParentName="PV_ExpeditionClaimItemBase">
+    <defName>Geoscape_ColonyBeacon</defName>
+    <label>colony beacon</label>
+    <description>An indestructible orbital-link survey transponder carried by planetary expedition parties. Deploying it at a surveyed site stakes a permanent colony claim and signals orbit to drop staged landing cargo.</description>
+    <graphicData>
+      <texPath>Things/Item/Resource/ComponentSpacer</texPath>
+      <graphicClass>Graphic_Single</graphicClass>
+    </graphicData>
+  </ThingDef>
+
+  <ThingDef ParentName="PV_ExpeditionClaimItemBase">
+    <defName>Geoscape_ClaimMarker</defName>
+    <label>colony claim marker</label>
+    <description>An indestructible survey marker carried by industrial expedition parties. Planting it at a surveyed site establishes a permanent settlement claim and summons staged supply wagons.</description>
+    <graphicData>
+      <texPath>Things/Item/Resource/ComponentIndustrial</texPath>
+      <graphicClass>Graphic_Single</graphicClass>
+    </graphicData>
+  </ThingDef>
+
+  <ThingDef ParentName="PV_ExpeditionClaimItemBase">
+    <defName>Geoscape_ClaimStandard</defName>
+    <label>tribal claim standard</label>
+    <description>An indestructible carved totem standard carried by tribal scouting parties. Raising it at a chosen site consecrates a permanent homeland and calls forward the tribe's cached stores.</description>
+    <graphicData>
+      <texPath>Things/Item/Resource/WoodLog</texPath>
+      <graphicClass>Graphic_Single</graphicClass>
+    </graphicData>
+  </ThingDef>
+</Defs>

@@ -1,0 +1,101 @@
+using System.Runtime.CompilerServices;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using ProjectVigilance.Geoscape;
+using ProjectVigilance.Geoscape.Patches;
+using RimWorld;
+using RimWorld.Planet;
+
+namespace Geoscape.Tests;
+
+[TestClass]
+[DoNotParallelize]
+public sealed class OdysseyGravshipTakeoffTests
+{
+    [TestInitialize]
+    public void Init()
+    {
+        GeoscapeTestHarness.ResetAllStaticState();
+        OdysseyGravshipTakeoff_Patch.SuppressGravshipTileScars = false;
+    }
+
+    [TestCleanup]
+    public void Cleanup()
+    {
+        OdysseyGravshipTakeoff_Patch.SuppressGravshipTileScars = false;
+        GeoscapeTestHarness.ResetAllStaticState();
+    }
+
+    [TestMethod]
+    [DataRow(true, true, true, false, false, true)]
+    [DataRow(false, false, true, false, false, true)]
+    [DataRow(true, true, false, true, false, true)]
+    [DataRow(true, true, false, false, true, true)]
+    [DataRow(true, true, false, false, false, false)]
+    [DataRow(true, false, false, true, true, false)]
+    [DataRow(false, true, false, true, true, false)]
+    public void ShouldPreserveMapOnGravshipTakeoff_EvaluatesPolicyMatrix(
+        bool nonDestructiveEnabled,
+        bool preserveColoniesEnabled,
+        bool mapHasGravAnchor,
+        bool isPlayerHome,
+        bool hasRemainingPlayerPawns,
+        bool expected)
+    {
+        bool actual = OdysseyGravshipTakeoff_Patch.ShouldPreserveMapOnGravshipTakeoff(
+            nonDestructiveEnabled,
+            preserveColoniesEnabled,
+            mapHasGravAnchor,
+            isPlayerHome,
+            hasRemainingPlayerPawns);
+
+        Assert.AreEqual(expected, actual);
+    }
+
+    [TestMethod]
+    [DataRow("GravshipLaunch", true)]
+    [DataRow("gravshiplaunch", true)]
+    [DataRow("AbandonedSettlement", true)]
+    [DataRow("Settlement", false)]
+    [DataRow("Site", false)]
+    [DataRow("", false)]
+    [DataRow(null, false)]
+    public void ShouldSuppressTileScarWorldObject_MatchesOnlyScarDefs(string? defName, bool expected)
+    {
+        Assert.AreEqual(expected, OdysseyGravshipTakeoff_Patch.ShouldSuppressTileScarWorldObject(defName));
+    }
+
+    [TestMethod]
+    public void WorldObjectsHolder_Add_Patch_SuppressesScarsOnlyWhileScopedFlagActive()
+    {
+        WorldObject scar = (WorldObject)RuntimeHelpers.GetUninitializedObject(typeof(WorldObject));
+        scar.def = new WorldObjectDef { defName = "GravshipLaunch" };
+
+        WorldObject settlement = (WorldObject)RuntimeHelpers.GetUninitializedObject(typeof(WorldObject));
+        settlement.def = new WorldObjectDef { defName = "Settlement" };
+
+        Assert.IsTrue(
+            OdysseyGravshipTakeoff_Patch.WorldObjectsHolder_Add_Patch.Prefix(scar),
+            "Outside gravship AbandonMap scope, WorldObjectsHolder.Add must not suppress objects.");
+
+        OdysseyGravshipTakeoff_Patch.SuppressGravshipTileScars = true;
+
+        Assert.IsFalse(
+            OdysseyGravshipTakeoff_Patch.WorldObjectsHolder_Add_Patch.Prefix(scar),
+            "Inside gravship AbandonMap scope, GravshipLaunch scar must be suppressed.");
+        Assert.IsTrue(
+            OdysseyGravshipTakeoff_Patch.WorldObjectsHolder_Add_Patch.Prefix(settlement),
+            "Non-scar WorldObjects must never be suppressed.");
+    }
+
+    [TestMethod]
+    public void GeoscapeSettings_ResetToDefaults_RestoresOdysseyTakeoffDefaults()
+    {
+        GeoscapeMod.Settings.nonDestructiveGravcoreTakeoff = false;
+        GeoscapeMod.Settings.preserveUnanchoredColoniesOnTakeoff = false;
+
+        GeoscapeMod.Settings.ResetToDefaults();
+
+        Assert.IsTrue(GeoscapeMod.Settings.nonDestructiveGravcoreTakeoff);
+        Assert.IsTrue(GeoscapeMod.Settings.preserveUnanchoredColoniesOnTakeoff);
+    }
+}
