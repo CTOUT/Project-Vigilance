@@ -2,7 +2,7 @@
 
 ## Executive Summary
 
-Audit of all custom user interfaces implemented in **Project Vigilance** against the [anti-ui-slop skill](file:///D:/Repos/GitHub/CTOUT/Project-Vigilance/.github/skills/anti-ui-slop/SKILL.md) (`reference/audit.md`) and RimWorld's native UI standards (`Verse.Widgets`, `Listing_Standard`, standard margins, and game font metrics).
+Audit of all custom user interfaces implemented in **Project Vigilance** against the [anti-ui-slop skill](../../.github/skills/anti-ui-slop/SKILL.md) (`reference/audit.md`) and RimWorld's native UI standards (`Verse.Widgets`, `Listing_Standard`, standard margins, and game font metrics).
 
 Findings are strictly grounded in observable implementation evidence and rendered behaviour. Each surface is evaluated for:
 
@@ -26,7 +26,7 @@ Modal presented when loading an existing campaign save for the first time withou
 | **1.2** | **Visual Hierarchy**      | Buttons (`Widgets.ButtonText`) are placed at the top of each card (`cardInner.y`) _before_ the player reads what the option does. Clicking instantly commits and closes the modal.                                                                 | Move buttons to the card bottom or make whole card selectable with a single clear confirmation button at dialog footer, matching vanilla Storyteller / Ideology selection. |
 | **1.3** | **Interaction Semantics** | Window has `doCloseX = true`. When player clicks 'X', `PreClose()` silently executes `ApplyAdoptionProfile(FogOfWar, "Dismissal Fallback")`. RimWorld players expect 'X' to cancel or close without side-effects.                                  | Set `doCloseX = false` (forcing explicit player choice) or provide an explicit "Dismiss to Vanilla Defaults" button.                                                       |
 
-Relevant source: [Dialog_GeoscapeModAdoption.cs](file:///D:/Repos/GitHub/CTOUT/Project-Vigilance/Geoscape/Source/Geoscape/Rules/Dialog_GeoscapeModAdoption.cs#L41-L140)
+Relevant source: [Dialog_GeoscapeModAdoption.cs](../../Geoscape/Source/Geoscape/Rules/Dialog_GeoscapeModAdoption.cs#L41-L140)
 
 ---
 
@@ -40,7 +40,7 @@ Full-screen campaign setup page inserted between Storyteller selection and World
 | **2.2** | **Typography & Multi-line Stacking** | `DrawSummaryLine` hardcodes row height to `22f` and increments `y += 24f`. Long lines like `Nighttime Vigilance: Active (...)` (~87 chars) wrap to line 2 on narrower aspect ratios, causing text to overlap the row below.        | Compute dynamic line height with `Text.CalcHeight(value, width - 230f)` and advance `y` by `Mathf.Max(24f, textHeight + 2f)`. |
 | **2.3** | **Interactive States**               | In `DrawProfileCard`, `Widgets.ButtonInvisible` is called, followed afterwards by `Widgets.DrawHighlightIfMouseover`. In Unity IMGUI, calling highlight after input processing causes a 1-frame highlight visual flicker on click. | Group input handling and mouseover highlight together in standard order before drawing borders.                               |
 
-Relevant source: [Page_GeoscapeRules.cs](file:///D:/Repos/GitHub/CTOUT/Project-Vigilance/Geoscape/Source/Geoscape/Rules/Page_GeoscapeRules.cs#L54-L219)
+Relevant source: [Page_GeoscapeRules.cs](../../Geoscape/Source/Geoscape/Rules/Page_GeoscapeRules.cs#L54-L219)
 
 ---
 
@@ -56,9 +56,9 @@ Anomaly-style modal window for tuning simulation rules, lookout radii, and incur
 
 Relevant sources:
 
-- [Dialog_GeoscapeCampaignRules.cs](file:///D:/Repos/GitHub/CTOUT/Project-Vigilance/Geoscape/Source/Geoscape/Rules/Dialog_GeoscapeCampaignRules.cs#L58-L96)
-- [CampaignRulesPanel.cs](file:///D:/Repos/GitHub/CTOUT/Project-Vigilance/Geoscape/Source/Geoscape/Rules/CampaignRulesPanel.cs#L12-L268)
-- [CampaignRuleWidgets.cs](file:///D:/Repos/GitHub/CTOUT/Project-Vigilance/Geoscape/Source/Geoscape/Rules/CampaignRuleWidgets.cs#L223-L254)
+- [Dialog_GeoscapeCampaignRules.cs](../../Geoscape/Source/Geoscape/Rules/Dialog_GeoscapeCampaignRules.cs#L58-L96)
+- [CampaignRulesPanel.cs](../../Geoscape/Source/Geoscape/Rules/CampaignRulesPanel.cs#L12-L268)
+- [CampaignRuleWidgets.cs](../../Geoscape/Source/Geoscape/Rules/CampaignRuleWidgets.cs#L223-L254)
 
 ---
 
@@ -74,8 +74,8 @@ Tabbed settings interface with live interactive 180x180 tactical radar CRT HUD p
 
 Relevant sources:
 
-- [GeoscapeSettings.cs](file:///D:/Repos/GitHub/CTOUT/Project-Vigilance/Geoscape/Source/Geoscape/GeoscapeSettings.cs#L63-L450)
-- [RadarScopePreview.cs](file:///D:/Repos/GitHub/CTOUT/Project-Vigilance/Geoscape/Source/Geoscape/UI/RadarScopePreview.cs#L31-L140)
+- [GeoscapeSettings.cs](../../Geoscape/Source/Geoscape/GeoscapeSettings.cs#L63-L450)
+- [RadarScopePreview.cs](../../Geoscape/Source/Geoscape/UI/RadarScopePreview.cs#L31-L140)
 
 ---
 
@@ -90,8 +90,8 @@ Tactical encounter resolution letter, retreat actions, and right-click Geoscape 
 
 Relevant sources:
 
-- [ChoiceLetter_TacticalEncounter.cs](file:///D:/Repos/GitHub/CTOUT/Project-Vigilance/Geoscape/Source/Geoscape/World/ChoiceLetter_TacticalEncounter.cs#L54-L125)
-- [FloatMenuMakerWorld_ChoicesAtFor_Patch.cs](file:///D:/Repos/GitHub/CTOUT/Project-Vigilance/Geoscape/Source/Geoscape/Patches/FloatMenuMakerWorld_ChoicesAtFor_Patch.cs#L115-L589)
+- [ChoiceLetter_TacticalEncounter.cs](../../Geoscape/Source/Geoscape/World/ChoiceLetter_TacticalEncounter.cs#L54-L125)
+- [FloatMenuMakerWorld_ChoicesAtFor_Patch.cs](../../Geoscape/Source/Geoscape/Patches/FloatMenuMakerWorld_ChoicesAtFor_Patch.cs#L115-L589)
 
 ---
 

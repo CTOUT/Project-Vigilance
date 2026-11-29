@@ -94,9 +94,13 @@ public static class CampaignRulesPanel
             listing.Gap(4f);
             bool canEditFilter = campaign == null && GeoscapeMod.Settings != null;
             int excludedCount = GeoscapeMod.Settings?.blindLandingExcludedBiomes?.Count ?? 0;
-            string buttonLabel = excludedCount == 0
-                ? VigilanceLoc.Tr("PV_BiomeFilter_ButtonAll", "Drop-Zone Biome Filter: All Biomes")
-                : VigilanceLoc.Tr("PV_BiomeFilter_ButtonExcluded", "Drop-Zone Biome Filter: {0} excluded", excludedCount.ToString());
+            bool allExcluded = StartingSiteFeedbackUtility.AreAllSettleableBiomesExcluded(
+                GeoscapeMod.Settings?.blindLandingExcludedBiomes);
+            string buttonLabel = allExcluded
+                ? VigilanceLoc.Tr("PV_BiomeFilter_ButtonAllExcluded", "Drop-Zone Biome Filter: None enabled (fallback: All)")
+                : excludedCount == 0
+                    ? VigilanceLoc.Tr("PV_BiomeFilter_ButtonAll", "Drop-Zone Biome Filter: All Biomes")
+                    : VigilanceLoc.Tr("PV_BiomeFilter_ButtonExcluded", "Drop-Zone Biome Filter: {0} excluded", excludedCount.ToString());
             string tooltip = VigilanceLoc.Tr(
                 "PV_BiomeFilter_ButtonTooltip",
                 "Optionally exclude harsh biomes (such as Sea Ice or Ice Sheet) from automated blind landfall without revealing coordinates, neighbours, or map previews.");
@@ -107,6 +111,10 @@ public static class CampaignRulesPanel
                 if (!canEditFilter)
                 {
                     GUI.color = VigilanceUiWidgets.DisabledTextColor;
+                }
+                else if (allExcluded)
+                {
+                    GUI.color = new Color(1f, 0.80f, 0.36f);
                 }
 
                 if (Widgets.ButtonText(buttonRect, buttonLabel, active: canEditFilter) && canEditFilter)

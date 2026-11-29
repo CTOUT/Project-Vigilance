@@ -63,11 +63,13 @@ public sealed class Dialog_BlindLandingBiomeFilter : Window
             y += descHeight + 8f;
 
             // Preset buttons
-            float halfWidth = (inRect.width - 8f) * 0.5f;
-            Rect allowAllRect = new(inRect.x, y, halfWidth, 28f);
-            Rect excludeExtremeRect = new(inRect.x + halfWidth + 8f, y, halfWidth, 28f);
+            const float buttonGap = 6f;
+            float thirdWidth = (inRect.width - (buttonGap * 2f)) / 3f;
+            Rect allowAllRect = new(inRect.x, y, thirdWidth, 28f);
+            Rect excludeExtremeRect = new(inRect.x + thirdWidth + buttonGap, y, thirdWidth, 28f);
+            Rect excludeAllRect = new(inRect.x + ((thirdWidth + buttonGap) * 2f), y, thirdWidth, 28f);
 
-            if (Widgets.ButtonText(allowAllRect, VigilanceLoc.Tr("PV_BiomeFilter_AllowAll", "Allow All Biomes")))
+            if (Widgets.ButtonText(allowAllRect, VigilanceLoc.Tr("PV_BiomeFilter_AllowAll", "Allow All")))
             {
                 settings.blindLandingExcludedBiomes.Clear();
                 SoundDefOf.Click?.PlayOneShotOnCamera();
@@ -83,7 +85,33 @@ public sealed class Dialog_BlindLandingBiomeFilter : Window
                 SoundDefOf.Click?.PlayOneShotOnCamera();
             }
 
+            if (Widgets.ButtonText(excludeAllRect, VigilanceLoc.Tr("PV_BiomeFilter_ExcludeAll", "Exclude All")))
+            {
+                settings.blindLandingExcludedBiomes.Clear();
+                for (int i = 0; i < biomes.Count; i++)
+                {
+                    settings.blindLandingExcludedBiomes.Add(biomes[i].defName);
+                }
+                SoundDefOf.Click?.PlayOneShotOnCamera();
+            }
+
             y += 34f;
+
+            bool allExcluded = biomes.Count > 0 && CountAllowedBiomes() == 0;
+            if (allExcluded)
+            {
+                string warnText = VigilanceLoc.Tr(
+                    "PV_BiomeFilter_WarnAllExcluded",
+                    "Warning: At least one biome must be enabled. If all biomes remain excluded, blind landfall will treat all biomes as enabled.");
+                float warnHeight = Text.CalcHeight(warnText, inRect.width - 12f) + 8f;
+                Rect warnRect = new(inRect.x, y, inRect.width, warnHeight);
+                Widgets.DrawBoxSolid(warnRect, new Color(0.32f, 0.22f, 0.06f, 0.85f));
+                GUI.color = new Color(1f, 0.84f, 0.40f);
+                Widgets.Label(warnRect.ContractedBy(6f, 4f), warnText);
+                GUI.color = Color.white;
+                y += warnHeight + 6f;
+            }
+
             Widgets.DrawLineHorizontal(inRect.x, y, inRect.width);
             y += 6f;
 
@@ -141,12 +169,26 @@ public sealed class Dialog_BlindLandingBiomeFilter : Window
             Widgets.DrawLineHorizontal(inRect.x, footerY - 6f, inRect.width);
 
             int excludedCount = settings.blindLandingExcludedBiomes.Count;
-            string summary = excludedCount == 0
-                ? VigilanceLoc.Tr("PV_BiomeFilter_SummaryAll", "All settleable biomes allowed")
-                : VigilanceLoc.Tr("PV_BiomeFilter_SummaryExcluded", "{0} biome(s) excluded", excludedCount.ToString());
+            string summary;
+            Color summaryColor;
+            if (allExcluded)
+            {
+                summary = VigilanceLoc.Tr("PV_BiomeFilter_SummaryAllExcluded", "0 biomes enabled (fallback: all allowed)");
+                summaryColor = new Color(1f, 0.80f, 0.36f);
+            }
+            else if (excludedCount == 0)
+            {
+                summary = VigilanceLoc.Tr("PV_BiomeFilter_SummaryAll", "All settleable biomes allowed");
+                summaryColor = new Color(0.75f, 0.88f, 0.96f);
+            }
+            else
+            {
+                summary = VigilanceLoc.Tr("PV_BiomeFilter_SummaryExcluded", "{0} biome(s) excluded", excludedCount.ToString());
+                summaryColor = new Color(0.75f, 0.88f, 0.96f);
+            }
 
             Text.Anchor = TextAnchor.MiddleLeft;
-            GUI.color = new Color(0.75f, 0.88f, 0.96f);
+            GUI.color = summaryColor;
             Widgets.Label(new Rect(inRect.x, footerY, inRect.width - 110f, 30f), summary);
             GUI.color = Color.white;
             Text.Anchor = TextAnchor.UpperLeft;
@@ -156,6 +198,21 @@ public sealed class Dialog_BlindLandingBiomeFilter : Window
                 Close();
             }
         }
+    }
+
+    private int CountAllowedBiomes()
+    {
+        int allowed = 0;
+        for (int i = 0; i < biomes.Count; i++)
+        {
+            if (!StartingSiteFeedbackUtility.IsBiomeExcludedForBlindLanding(
+                biomes[i].defName,
+                settings.blindLandingExcludedBiomes))
+            {
+                allowed++;
+            }
+        }
+        return allowed;
     }
 
     private void SetBiomeAllowed(string biomeDefName, bool allowed)

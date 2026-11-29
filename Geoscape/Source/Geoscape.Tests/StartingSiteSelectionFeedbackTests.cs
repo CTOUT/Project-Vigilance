@@ -272,10 +272,72 @@ public sealed class StartingSiteSelectionFeedbackTests
             maxAttempts: 5,
             candidateProvider: () => new PlanetTile(100 + (++calls)),
             biomeDefNameResolver: _ => "SeaIce",
-            excludedBiomes: new[] { "SeaIce" });
+            excludedBiomes: new[] { "SeaIce" },
+            worldScanProvider: _ => PlanetTile.Invalid);
 
         Assert.AreEqual(101, picked.tileId, "Must fall back to first valid candidate to avoid soft-lock.");
         Assert.AreEqual(5, calls);
+    }
+
+    [TestMethod]
+    public void PickBlindLandingStartingTile_FastPathExhausted_UsesWorldSurfaceScanForAllowedBiome()
+    {
+        int fastCalls = 0;
+        bool scanCalled = false;
+
+        PlanetTile picked = StartingSiteFeedbackUtility.PickBlindLandingStartingTile(
+            maxAttempts: 3,
+            candidateProvider: () => new PlanetTile(10 + (++fastCalls)),
+            biomeDefNameResolver: _ => "TemperateForest",
+            excludedBiomes: new[] { "TemperateForest" },
+            worldScanProvider: excluded =>
+            {
+                scanCalled = true;
+                Assert.IsTrue(excluded.Contains("TemperateForest"));
+                return new PlanetTile(777);
+            },
+            settleableBiomeDefNames: new[] { "TemperateForest", "GlacialPlains" });
+
+        Assert.AreEqual(3, fastCalls);
+        Assert.IsTrue(scanCalled, "Surface scan must run when RimWorld's temperate-biased picker only yields excluded biomes.");
+        Assert.AreEqual(777, picked.tileId);
+    }
+
+    [TestMethod]
+    public void PickBlindLandingStartingTile_AllSettleableBiomesExcluded_TreatsAllBiomesAsEnabled()
+    {
+        int calls = 0;
+        bool scanCalled = false;
+
+        PlanetTile picked = StartingSiteFeedbackUtility.PickBlindLandingStartingTile(
+            maxAttempts: 5,
+            candidateProvider: () =>
+            {
+                calls++;
+                return new PlanetTile(55);
+            },
+            biomeDefNameResolver: _ => "TemperateForest",
+            excludedBiomes: new[] { "TemperateForest", "SeaIce" },
+            worldScanProvider: _ =>
+            {
+                scanCalled = true;
+                return new PlanetTile(999);
+            },
+            settleableBiomeDefNames: new[] { "TemperateForest", "SeaIce" });
+
+        Assert.AreEqual(55, picked.tileId);
+        Assert.AreEqual(1, calls, "When every settleable biome is excluded, must fall back immediately as if all biomes are enabled.");
+        Assert.IsFalse(scanCalled);
+    }
+
+    [TestMethod]
+    public void AreAllSettleableBiomesExcluded_DetectsFullExclusionCaseInsensitively()
+    {
+        string[] settleable = { "TemperateForest", "SeaIce", "Desert" };
+
+        Assert.IsFalse(StartingSiteFeedbackUtility.AreAllSettleableBiomesExcluded(Array.Empty<string>(), settleable));
+        Assert.IsFalse(StartingSiteFeedbackUtility.AreAllSettleableBiomesExcluded(new[] { "SeaIce", "Desert" }, settleable));
+        Assert.IsTrue(StartingSiteFeedbackUtility.AreAllSettleableBiomesExcluded(new[] { "temperateforest", "SEAICE", "desert" }, settleable));
     }
 
     [TestMethod]

@@ -13,10 +13,10 @@ namespace ProjectVigilance.Geoscape.Sensory;
 public static class StartingSiteFeedbackUtility
 {
     /// <summary>
-    /// Maximum candidate tiles sampled when filtering blind-landing sites by biome before
-    /// falling back to a guaranteed valid tile to prevent soft-locks on extreme worlds.
+    /// Maximum candidate tiles sampled from RimWorld's default starting-tile finder before falling
+    /// back to a direct planetary surface scan for allowed biomes.
     /// </summary>
-    public const int DefaultBiomeFilterMaxAttempts = 200;
+    public const int DefaultBiomeFilterMaxAttempts = 40;
 
     /// <summary>
     /// Canonical extreme biome defNames excluded by the "Exclude Extreme" quick preset.
@@ -149,15 +149,68 @@ public static class StartingSiteFeedbackUtility
     }
 
     /// <summary>
+    /// Returns true if every settleable biome in the provided list (or loaded DefDatabase) is excluded.
+    /// When no settleable biomes are loaded (e.g., headless unit tests), returns false.
+    /// </summary>
+    public static bool AreAllSettleableBiomesExcluded(
+        IReadOnlyCollection<string>? excludedBiomes = null,
+        IReadOnlyList<string>? settleableBiomeDefNames = null)
+    {
+        IReadOnlyCollection<string>? excluded = excludedBiomes ?? GeoscapeMod.Settings?.blindLandingExcludedBiomes;
+        if (excluded == null || excluded.Count == 0)
+        {
+            return false;
+        }
+
+        if (settleableBiomeDefNames != null)
+        {
+            if (settleableBiomeDefNames.Count == 0)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < settleableBiomeDefNames.Count; i++)
+            {
+                if (!IsBiomeExcludedForBlindLanding(settleableBiomeDefNames[i], excluded))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        List<BiomeDef> settleable = GetSettleableBiomes();
+        if (settleable.Count == 0)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < settleable.Count; i++)
+        {
+            if (!IsBiomeExcludedForBlindLanding(settleable[i].defName, excluded))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// Selects a viable random starting tile while respecting the player's blind-landing biome filter.
-    /// Keeps coordinates, neighbouring tiles, and map previews strictly hidden. Falls back gracefully
-    /// to the first valid candidate if every sampled tile is excluded.
+    /// Keeps coordinates, neighbouring tiles, and map previews strictly hidden.
+    /// If all settleable biomes are excluded, treats all biomes as enabled. If RimWorld's temperate-biased
+    /// RandomStartingTile() yields no allowed biome, scans the surface grid directly so rare, harsh,
+    /// or modded biomes remain selectable.
     /// </summary>
     public static PlanetTile PickBlindLandingStartingTile(
         int maxAttempts = DefaultBiomeFilterMaxAttempts,
         Func<PlanetTile>? candidateProvider = null,
         Func<PlanetTile, string?>? biomeDefNameResolver = null,
-        IReadOnlyCollection<string>? excludedBiomes = null)
+        IReadOnlyCollection<string>? excludedBiomes = null,
+        Func<HashSet<string>, PlanetTile>? worldScanProvider = null,
+        IReadOnlyList<string>? settleableBiomeDefNames = null)
     {
         Func<PlanetTile> nextCandidate = candidateProvider ?? (() => TileFinder.RandomStartingTile());
         IReadOnlyCollection<string>? excluded = excludedBiomes ?? GeoscapeMod.Settings?.blindLandingExcludedBiomes;
@@ -166,6 +219,13 @@ public static class StartingSiteFeedbackUtility
             return nextCandidate();
         }
 
+        if (AreAllSettleableBiomesExcluded(excluded, settleableBiomeDefNames))
+        {
+            Log.Warning("[Project Vigilance] All settleable biomes are excluded in Drop-Zone Biome Filter; treating all biomes as enabled.");
+            return nextCandidate();
+        }
+
+        HashSet<string> excludedSet = new(excluded, StringComparer.OrdinalIgnoreCase);
         Func<PlanetTile, string?> resolveBiome = biomeDefNameResolver ?? ResolveTileBiomeDefName;
         int attempts = Math.Max(1, maxAttempts);
         PlanetTile fallback = PlanetTile.Invalid;
@@ -184,18 +244,69 @@ public static class StartingSiteFeedbackUtility
             }
 
             string? biomeDefName = resolveBiome(candidate);
-            if (!IsBiomeExcludedForBlindLanding(biomeDefName, excluded))
+            if (string.IsNullOrEmpty(biomeDefName) || !excludedSet.Contains(biomeDefName))
             {
                 return candidate;
             }
         }
 
+        // RimWorld's TileFinder.RandomStartingTile() strongly favours temperate biomes and will never
+        // return harsh, cold, arid, or exotic biomes. Scan the planet surface directly for valid allowed tiles.
+        Func<HashSet<string>, PlanetTile> scanWorld = worldScanProvider ?? FindAllowedStartingTileOnSurface;
+        PlanetTile scannedTile = scanWorld(excludedSet);
+        if (scannedTile.Valid)
+        {
+            return scannedTile;
+        }
+
         if (fallback.Valid)
         {
-            Log.Warning($"[Project Vigilance] Blind landing biome filter found no unexcluded biome after {attempts} attempts; falling back to valid tile {fallback}.");
+            Log.Warning($"[Project Vigilance] Blind landing biome filter found no unexcluded biome on this planet; falling back to valid tile {fallback}.");
         }
 
         return fallback;
+    }
+
+    private static PlanetTile FindAllowedStartingTileOnSurface(HashSet<string> excludedSet)
+    {
+        SurfaceLayer? surface = Find.WorldGrid?.Surface;
+        if (surface == null)
+        {
+            return PlanetTile.Invalid;
+        }
+
+        int tilesCount = surface.TilesCount;
+        PlanetTile chosen = PlanetTile.Invalid;
+        int matchCount = 0;
+
+        for (int i = 0; i < tilesCount; i++)
+        {
+            Tile? worldTile = surface[i];
+            BiomeDef? biome = worldTile?.PrimaryBiome;
+            if (biome == null || !biome.canBuildBase || biome.impassable)
+            {
+                continue;
+            }
+
+            if (excludedSet.Contains(biome.defName))
+            {
+                continue;
+            }
+
+            PlanetTile candidate = new(i, surface);
+            if (!TileFinder.IsValidTileForNewSettlement(candidate, null, false))
+            {
+                continue;
+            }
+
+            matchCount++;
+            if (Rand.Range(0, matchCount) == 0)
+            {
+                chosen = candidate;
+            }
+        }
+
+        return chosen;
     }
 
     private static string? ResolveTileBiomeDefName(PlanetTile tile)

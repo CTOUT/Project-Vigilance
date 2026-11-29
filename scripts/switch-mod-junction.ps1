@@ -16,7 +16,7 @@
     Operation mode: 'Workshop', 'Dev', or 'Status' (default).
 
 .PARAMETER ModsDir
-    Path to the local RimWorld `Mods` directory. Defaults to 'D:\Games\Steam\steamapps\common\RimWorld\Mods'.
+    Path to the local RimWorld `Mods` directory. Auto-detected from `$env:RIMWORLD_MODS_DIR` or Steam libraries when omitted.
 #>
 
 [CmdletBinding()]
@@ -24,10 +24,15 @@ param(
     [ValidateSet('Workshop', 'Dev', 'Status')]
     [string]$Mode = 'Status',
 
-    [string]$ModsDir = 'D:\Games\Steam\steamapps\common\RimWorld\Mods'
+    [string]$ModsDir
 )
 
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot 'Resolve-RimWorldPaths.ps1')
+if (-not $ModsDir) {
+    $ModsDir = (Resolve-RimWorldPaths).ModsDir
+}
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $modules = @(

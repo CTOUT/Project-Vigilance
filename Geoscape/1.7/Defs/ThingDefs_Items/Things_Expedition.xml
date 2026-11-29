@@ -33,7 +33,7 @@
     <label>colony beacon</label>
     <description>An indestructible orbital-link survey transponder carried by planetary expedition parties. Deploying it at a surveyed site stakes a permanent colony claim and signals orbit to drop staged landing cargo.</description>
     <graphicData>
-      <texPath>Things/Item/Resource/ComponentSpacer</texPath>
+      <texPath>ProjectVigilance/Geoscape/Items/Expedition/ColonyBeacon</texPath>
       <graphicClass>Graphic_Single</graphicClass>
     </graphicData>
   </ThingDef>
@@ -43,7 +43,7 @@
     <label>colony claim marker</label>
     <description>An indestructible survey marker carried by industrial expedition parties. Planting it at a surveyed site establishes a permanent settlement claim and summons staged supply wagons.</description>
     <graphicData>
-      <texPath>Things/Item/Resource/ComponentIndustrial</texPath>
+      <texPath>ProjectVigilance/Geoscape/Items/Expedition/ClaimMarker</texPath>
       <graphicClass>Graphic_Single</graphicClass>
     </graphicData>
   </ThingDef>
@@ -53,7 +53,7 @@
     <label>tribal claim standard</label>
     <description>An indestructible carved totem standard carried by tribal scouting parties. Raising it at a chosen site consecrates a permanent homeland and calls forward the tribe's cached stores.</description>
     <graphicData>
-      <texPath>Things/Item/Resource/WoodLog</texPath>
+      <texPath>ProjectVigilance/Geoscape/Items/Expedition/ClaimStandard</texPath>
       <graphicClass>Graphic_Single</graphicClass>
     </graphicData>
   </ThingDef>

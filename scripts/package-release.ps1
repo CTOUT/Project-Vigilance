@@ -238,9 +238,10 @@ Write-Host "==> [Project Vigilance] Suite packaging complete!" -ForegroundColor 
 Write-Host "    Staging Directory: $suiteStagingRoot" -ForegroundColor Gray
 Write-Host "    Consolidated ZIP:  $suiteZipFile ($suiteZipSizeKb KB)" -ForegroundColor Gray
 
-$defaultModsDir = 'D:\Games\Steam\steamapps\common\RimWorld\Mods'
+. (Join-Path $PSScriptRoot 'Resolve-RimWorldPaths.ps1')
+$defaultModsDir = (Resolve-RimWorldPaths).ModsDir
 if ($StageWorkshopJunction -or (-not $SkipJunctionUpdate -and (Test-Path -LiteralPath $defaultModsDir))) {
     Write-Host "--> Switching RimWorld Mods/ junctions to clean Workshop staging..." -ForegroundColor Yellow
     $switchJunctionScript = Join-Path $PSScriptRoot 'switch-mod-junction.ps1'
-    & $switchJunctionScript -Mode Workshop
+    & $switchJunctionScript -Mode Workshop -ModsDir $defaultModsDir
 }

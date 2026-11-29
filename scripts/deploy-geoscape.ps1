@@ -12,8 +12,7 @@
 
 .PARAMETER RimWorldModsPath
     The target directory where RimWorld mods are located.
-    Defaults to 'D:\Games\Steam\steamapps\common\RimWorld\Mods' on Windows,
-    and '~/.local/share/Steam/steamapps/common/RimWorld/Mods' on Linux/macOS.
+    Auto-detected from `$env:RIMWORLD_MODS_DIR` or Steam libraries when omitted.
 
 .PARAMETER Dev
     When set, points RimWorld Mods links directly at raw <Module>/ folders instead of clean dist/ staging.
@@ -29,15 +28,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$isUnix = $IsLinux -or $IsMacOS
-
-if (-not $RimWorldModsPath) {
-    if ($isUnix) {
-        $RimWorldModsPath = [System.IO.Path]::Combine($HOME, '.local', 'share', 'Steam', 'steamapps', 'common', 'RimWorld', 'Mods')
-    } else {
-        $RimWorldModsPath = 'D:\Games\Steam\steamapps\common\RimWorld\Mods'
-    }
-}
+. (Join-Path $PSScriptRoot 'Resolve-RimWorldPaths.ps1')
+$RimWorldModsPath = (Resolve-RimWorldPaths -ExplicitModsDir $RimWorldModsPath).ModsDir
 
 Write-Host "==> [Project Vigilance] Starting modular suite deployment pipeline..." -ForegroundColor Cyan
 

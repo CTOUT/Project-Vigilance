@@ -28,28 +28,12 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$isUnix = $IsLinux -or $IsMacOS
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot '..')
 
-if (-not $RimWorldPath) {
-    if ($isUnix) {
-        $flatpakPath = Join-Path $HOME '.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/common/RimWorld'
-        $standardPath = Join-Path $HOME '.local/share/Steam/steamapps/common/RimWorld'
-        $RimWorldPath = if (Test-Path $flatpakPath) { $flatpakPath } else { $standardPath }
-    } else {
-        $RimWorldPath = 'D:\Games\Steam\steamapps\common\RimWorld'
-    }
-}
-
-if (-not $HarmonyPath) {
-    if ($isUnix) {
-        $flatpakHarmony = Join-Path $HOME '.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/workshop/content/294100/2009463077/1.7/Assemblies/0Harmony.dll'
-        $standardHarmony = Join-Path $HOME '.local/share/Steam/steamapps/workshop/content/294100/2009463077/1.7/Assemblies/0Harmony.dll'
-        $HarmonyPath = if (Test-Path $flatpakHarmony) { $flatpakHarmony } else { $standardHarmony }
-    } else {
-        $HarmonyPath = 'D:\Games\Steam\steamapps\workshop\content\294100\2009463077\1.7\Assemblies\0Harmony.dll'
-    }
-}
+. (Join-Path $PSScriptRoot 'Resolve-RimWorldPaths.ps1')
+$resolvedPaths = Resolve-RimWorldPaths -ExplicitRimWorldPath $RimWorldPath -ExplicitHarmonyPath $HarmonyPath
+$RimWorldPath = $resolvedPaths.RimWorldDir
+$HarmonyPath = $resolvedPaths.HarmonyDll
 
 if (-not $OutputDir) {
     $OutputDir = Join-Path (Join-Path $repoRoot 'lib') 'ref'
