@@ -42,4 +42,4 @@ Milestone 1.3 playtesting and automated testing revealed key architectural edge 
 ## Implementation Reference
 
 The resulting workspace rules are codified in:
-[rimworld-development.md](file:///D:/Repos/GitHub/Project-Vigilance/.agents/rules/rimworld-development.md)
+[rimworld-development.md](file:///D:/Repos/GitHub/CTOUT/Project-Vigilance/.agents/rules/rimworld-development.md)
