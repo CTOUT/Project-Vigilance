@@ -138,6 +138,63 @@ public static class ExpeditionStartAndClaim_Patch
         }
     }
 
+    /// <summary>
+    /// Stages bulk starting resources from ScenPart_ScatterThingsNearPlayerStart (e.g. 450 Steel, 300 Wood)
+    /// into WorldComponent_OrbitalReserve during an active Planetary Expedition Phase rather than scattering
+    /// them onto the provisional survey camp.
+    /// </summary>
+    [HarmonyPatch(typeof(ScenPart_ScatterThings), nameof(ScenPart_ScatterThings.GenerateIntoMap))]
+    public static class ScenPart_ScatterThings_GenerateIntoMap_Patch
+    {
+        [HarmonyPrefix]
+        public static bool Prefix(
+            ScenPart_ScatterThings? __instance,
+            Map? map,
+            ThingDef? ___thingDef,
+            ThingDef? ___stuff,
+            int ___count,
+            QualityCategory? ___quality)
+        {
+            if (__instance is not ScenPart_ScatterThingsNearPlayerStart || map == null || ___thingDef == null || ___count <= 0)
+            {
+                return true;
+            }
+
+            WorldComponent_OrbitalReserve? reserve = WorldComponent_OrbitalReserve.Instance;
+            if (reserve == null || !reserve.IsExpeditionActive || !map.Tile.Valid || map.Tile.tileId != reserve.ProvisionalTileId)
+            {
+                return true;
+            }
+
+            List<Thing> staged = new();
+            int remaining = ___count;
+            int stackLimit = Math.Max(1, ___thingDef.stackLimit);
+            ThingDef? resolvedStuff = ___stuff ?? (___thingDef.MadeFromStuff ? GenStuff.DefaultStuffFor(___thingDef) : null);
+
+            while (remaining > 0)
+            {
+                int batch = Math.Min(remaining, stackLimit);
+                Thing thing = ThingMaker.MakeThing(___thingDef, resolvedStuff);
+                thing.stackCount = batch;
+                if (___quality.HasValue && thing.TryGetComp<CompQuality>() is CompQuality compQuality)
+                {
+                    compQuality.SetQuality(___quality.Value, ArtGenerationContext.Outsider);
+                }
+
+                staged.Add(thing);
+                remaining -= batch;
+            }
+
+            int added = reserve.AddReserveThings(staged);
+            if (added > 0)
+            {
+                Log.Message($"[Project Vigilance] Staged {___count}x {___thingDef.defName} ({added} stack(s)) from near-start scatter into orbital reserve.");
+            }
+
+            return false;
+        }
+    }
+
     [HarmonyPatch(typeof(ScenPart_PlayerPawnsArriveMethod), nameof(ScenPart_PlayerPawnsArriveMethod.PostMapGenerate))]
     public static class ScenPart_PlayerPawnsArriveMethod_PostMapGenerate_Patch
     {

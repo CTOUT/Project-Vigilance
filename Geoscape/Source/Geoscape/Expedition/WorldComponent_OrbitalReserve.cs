@@ -68,6 +68,26 @@ public sealed class WorldComponent_OrbitalReserve : WorldComponent, IThingHolder
         OnExpeditionLanded?.Invoke(provisionalTileId, reserve.Count, theme);
     }
 
+    public int AddReserveThings(IEnumerable<Thing> reserveThings)
+    {
+        if (!expeditionActive || reserveThings == null)
+        {
+            return 0;
+        }
+
+        reserve ??= new ThingOwner<Thing>(this);
+        int added = 0;
+        foreach (Thing thing in reserveThings)
+        {
+            if (thing != null && !thing.Destroyed && reserve.TryAddOrTransfer(thing, canMergeWithExistingStacks: false))
+            {
+                added++;
+            }
+        }
+
+        return added;
+    }
+
     public bool TryFindClaimItemInCaravan(Caravan? caravan, out Thing? claimItem)
     {
         claimItem = null;

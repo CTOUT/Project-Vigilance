@@ -71,6 +71,19 @@ public sealed class ExpeditionStartTests
     }
 
     [TestMethod]
+    public void IsOrbitalOrForcedMapPartTypeName_AllowsScenarioBasePlanetLayer_BypassesOrbitalStarts()
+    {
+        Assert.IsFalse(ExpeditionEligibility.IsOrbitalOrForcedMapPartTypeName("ScenPart_PlanetLayer"));
+        Assert.IsFalse(ExpeditionEligibility.IsOrbitalOrForcedMapPartTypeName("ScenPart_StartingThing_Defined"));
+        Assert.IsFalse(ExpeditionEligibility.IsOrbitalOrForcedMapPartTypeName(null));
+
+        Assert.IsTrue(ExpeditionEligibility.IsOrbitalOrForcedMapPartTypeName("ScenPart_ForcedMap"));
+        Assert.IsTrue(ExpeditionEligibility.IsOrbitalOrForcedMapPartTypeName("ScenPart_GravshipStart"));
+        Assert.IsTrue(ExpeditionEligibility.IsOrbitalOrForcedMapPartTypeName("SaveOurShip2_OrbitalStart"));
+        Assert.IsTrue(ExpeditionEligibility.IsOrbitalOrForcedMapPartTypeName("SOS2_ShipStart"));
+    }
+
+    [TestMethod]
     public void SplitByMass_UnderBudget_KeepsAllItemsInKit()
     {
         List<ExpeditionCargoSplitter.CargoEntry> entries = new()

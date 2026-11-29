@@ -87,6 +87,22 @@ public static class ExpeditionEligibility
         return null;
     }
 
+    public static bool IsOrbitalOrForcedMapPartTypeName(string? typeName)
+    {
+        if (string.IsNullOrEmpty(typeName))
+        {
+            return false;
+        }
+
+        // Note: ScenPart_PlanetLayer is inherited by ScenarioBase on all standard RimWorld 1.7 + Odyssey
+        // scenarios simply to register the Orbit planet layer; actual orbital starts are identified by
+        // ScenPart_ForcedMap, Gravship arrival, non-surface start tile, or DefModExtension_ExpeditionStart.
+        return typeName.Contains("ForcedMap", StringComparison.OrdinalIgnoreCase) ||
+               typeName.Contains("Gravship", StringComparison.OrdinalIgnoreCase) ||
+               typeName.Contains("SaveOurShip", StringComparison.OrdinalIgnoreCase) ||
+               typeName.Contains("SOS2", StringComparison.OrdinalIgnoreCase);
+    }
+
     public static bool HasOrbitalOrForcedMapParts(Scenario? scenario)
     {
         if (scenario == null)
@@ -101,12 +117,7 @@ public static class ExpeditionEligibility
                 continue;
             }
 
-            string typeName = part.GetType().Name;
-            if (typeName.Contains("PlanetLayer", StringComparison.OrdinalIgnoreCase) ||
-                typeName.Contains("ForcedMap", StringComparison.OrdinalIgnoreCase) ||
-                typeName.Contains("Gravship", StringComparison.OrdinalIgnoreCase) ||
-                typeName.Contains("SaveOurShip", StringComparison.OrdinalIgnoreCase) ||
-                typeName.Contains("SOS2", StringComparison.OrdinalIgnoreCase))
+            if (IsOrbitalOrForcedMapPartTypeName(part.GetType().Name))
             {
                 return true;
             }
