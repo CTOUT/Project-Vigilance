@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using RimWorld;
@@ -552,7 +552,7 @@ public partial class SensoryManager
 
     public void MarkSurroundingTilesExplored(PlanetTile centerTile, float radiusInTiles, bool isSonar = false)
     {
-        if (!centerTile.Valid)
+        if (!IsSurfaceTile(centerTile))
         {
             return;
         }

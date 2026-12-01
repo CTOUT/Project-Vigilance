@@ -87,6 +87,17 @@ public static class ExpeditionEligibility
         return null;
     }
 
+    public static bool IsSettlementLimitReachedExcludingProvisional(
+        int totalPlayerSettlements,
+        bool hasActiveProvisionalSettlement,
+        int maxColonies)
+    {
+        int counted = hasActiveProvisionalSettlement
+            ? Math.Max(0, totalPlayerSettlements - 1)
+            : Math.Max(0, totalPlayerSettlements);
+        return counted >= Math.Max(1, maxColonies);
+    }
+
     public static bool IsOrbitalOrForcedMapPartTypeName(string? typeName)
     {
         if (string.IsNullOrEmpty(typeName))

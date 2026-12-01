@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using ProjectVigilance.Geoscape.Sensory;
 using ProjectVigilance.Geoscape.World;
@@ -220,6 +220,17 @@ public sealed class GeoscapeCampaignRules : WorldComponent
 
         if (schemaVersion == 0 && !loadedFromSave)
         {
+            if (GeoscapeRules.IsTutorialBypassActive)
+            {
+                rules.CopyFromDefaults(GeoscapeMod.Settings);
+                rules.Visibility.Value = VisibilityMode.Omniscient;
+                rules.StartingSiteSelection.Value = StartingSiteSelectionMode.ManualTargeting;
+                rules.ExpeditionStart.Value = ExpeditionStartMode.Disabled;
+                schemaVersion = CurrentSchemaVersion;
+                pendingCreationSource = "Tutorial bypass";
+                return;
+            }
+
             bool isWorldGen = Current.CreatingWorld != null;
             var source = SelectSnapshotSource(isWorldGen, NewCampaignRuleDraft.Current, GeoscapeMod.Settings);
 
@@ -405,6 +416,15 @@ public sealed class GeoscapeCampaignRules : WorldComponent
 
     private void BeginModAdoption()
     {
+        if (GeoscapeRules.IsTutorialBypassActive)
+        {
+            rules.Visibility.Value = VisibilityMode.Omniscient;
+            rules.StartingSiteSelection.Value = StartingSiteSelectionMode.ManualTargeting;
+            rules.ExpeditionStart.Value = ExpeditionStartMode.Disabled;
+            schemaVersion = CurrentSchemaVersion;
+            return;
+        }
+
         reviewWindowEndsAtTick = CurrentTick + ReviewWindowTicks;
         schemaVersion = CurrentSchemaVersion;
 

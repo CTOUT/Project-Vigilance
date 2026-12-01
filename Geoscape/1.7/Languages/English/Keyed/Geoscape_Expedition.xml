@@ -19,6 +19,8 @@ Form a caravan to survey the surrounding region and use 'Stake Colony Claim' on 
   <PV_Expedition_ClaimRequiresItem>Requires {0} in caravan inventory.</PV_Expedition_ClaimRequiresItem>
   <PV_Expedition_StakeHereLabel>Stake Claim Here</PV_Expedition_StakeHereLabel>
   <PV_Expedition_StakeHereDesc>Make this provisional landing camp your permanent colony and deliver all staged landing reserves immediately.</PV_Expedition_StakeHereDesc>
+  <PV_Expedition_PickUpBeacon>Pick up {0}</PV_Expedition_PickUpBeacon>
+  <PV_Expedition_PickUpCannotReach>Cannot pick up {0}: unreachable</PV_Expedition_PickUpCannotReach>
   <PV_Expedition_ReplaceBeaconLabel>Request Replacement {0}</PV_Expedition_ReplaceBeaconLabel>
   <PV_Expedition_ReplaceBeaconDesc>Request a replacement {0} if the original was lost during the expedition.</PV_Expedition_ReplaceBeaconDesc>
   <PV_Expedition_ReplaceDelivered>Replacement {0} delivered.</PV_Expedition_ReplaceDelivered>
@@ -26,5 +28,7 @@ Form a caravan to survey the surrounding region and use 'Stake Colony Claim' on 
   <PV_Expedition_ProvisionalInspect>Provisional Landing Camp — {0} staged cargo stack(s) awaiting colony claim</PV_Expedition_ProvisionalInspect>
   <PV_Expedition_ClaimedTitle>Colony Claim Staked</PV_Expedition_ClaimedTitle>
   <PV_Expedition_ClaimedBodyWithCargo>Your permanent colony claim has been established and {0} staged cargo stack(s) are inbound to the drop zone.</PV_Expedition_ClaimedBodyWithCargo>
+  <PV_Expedition_ClaimedBodyTribal>Your permanent homeland has been consecrated. Tribal pack-animal supply bearers are arriving with your {0} cached cargo stack(s).</PV_Expedition_ClaimedBodyTribal>
   <PV_Expedition_ClaimedBodyNoCargo>Your permanent colony claim has been established.</PV_Expedition_ClaimedBodyNoCargo>
+  <PV_Expedition_TribalBearersUnloaded>Tribal supply bearers have unloaded your cached stores and are departing.</PV_Expedition_TribalBearersUnloaded>
 </LanguageData>

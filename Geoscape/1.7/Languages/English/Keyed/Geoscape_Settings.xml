@@ -91,4 +91,11 @@ Package ID: {1}</PV_Diag_ModTooltip>
   <PV_Settings_OdysseyNonDestructiveTakeoff_Desc>Prevents gravship launches from permanently destroying or scarring world map tiles, keeping planetary terrain intact and re-settleable.</PV_Settings_OdysseyNonDestructiveTakeoff_Desc>
   <PV_Settings_OdysseyPreserveColonies>Preserve Unanchored Settlements on Takeoff</PV_Settings_OdysseyPreserveColonies>
   <PV_Settings_OdysseyPreserveColonies_Desc>Keeps player settlements and maps with remaining colonists intact during gravship takeoff without requiring a Grav Anchor. Empty temporary sites still close cleanly without scarring the tile.</PV_Settings_OdysseyPreserveColonies_Desc>
+  <PV_Settings_OdysseyOrbitalNadirSurvey>Orbital Nadir Geography Survey (Haze)</PV_Settings_OdysseyOrbitalNadirSurvey>
+  <PV_Settings_OdysseyOrbitalNadirSurvey_Desc>Projects a bounded static-geography Haze window directly beneath player-occupied orbital stations or ships so you can pick a landing site without leaking moving contacts.</PV_Settings_OdysseyOrbitalNadirSurvey_Desc>
+  <PV_Settings_OdysseyOrbitalNadirRadius>Orbital nadir survey radius: {0} hexes</PV_Settings_OdysseyOrbitalNadirRadius>
+
+  <!-- Developer Diagnostics -->
+  <PV_Diag_DevQuicktestApply>Apply Vigilance settings to Dev Quicktest</PV_Diag_DevQuicktestApply>
+  <PV_Diag_DevQuicktestApplyDesc>Developer Mode only: applies current Geoscape campaign defaults (Visibility, Planetary Expedition Phase, and Drop-Zone Biome Filter) when launching via Dev Quicktest.</PV_Diag_DevQuicktestApplyDesc>
 </LanguageData>

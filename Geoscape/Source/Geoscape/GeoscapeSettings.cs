@@ -81,6 +81,7 @@ public partial class GeoscapeSettings : ModSettings
     public ExpeditionStartMode expeditionStartMode = ExpeditionStartMode.Disabled;
     public float expeditionKitCarryFraction = 0.60f;
     public int expeditionBeaconCooldownDays = 3;
+    public bool applySettingsToDevQuicktest = false;
     public List<string> blindLandingExcludedBiomes = new();
     public bool enableOverlappingEntitySelectionMenu = true;
     public bool enableIntelligentRightClick = true;
@@ -92,6 +93,8 @@ public partial class GeoscapeSettings : ModSettings
     public bool enableInterFactionCollisions = true;
     public bool nonDestructiveGravcoreTakeoff = true;
     public bool preserveUnanchoredColoniesOnTakeoff = true;
+    public bool enableOrbitalNadirSurvey = true;
+    public int orbitalNadirSurveyRadius = 12;
     public ShroudEffectLevel shroudEffects = ShroudEffectLevel.Subtle;
     public float shroudAtmosphereIntensity = 0.45f;
     public bool reduceShroudMotion = false;
@@ -251,6 +254,7 @@ public partial class GeoscapeSettings : ModSettings
         expeditionKitCarryFraction = Mathf.Clamp(expeditionKitCarryFraction, 0.25f, 1.0f);
         Scribe_Values.Look(ref expeditionBeaconCooldownDays, "expeditionBeaconCooldownDays", 3);
         expeditionBeaconCooldownDays = Mathf.Clamp(expeditionBeaconCooldownDays, 1, 10);
+        Scribe_Values.Look(ref applySettingsToDevQuicktest, "applySettingsToDevQuicktest", false);
         Scribe_Collections.Look(ref blindLandingExcludedBiomes, "blindLandingExcludedBiomes", LookMode.Value);
         blindLandingExcludedBiomes ??= new List<string>();
         Scribe_Values.Look(ref enableOverlappingEntitySelectionMenu, "enableOverlappingEntitySelectionMenu", true);
@@ -263,6 +267,9 @@ public partial class GeoscapeSettings : ModSettings
         Scribe_Values.Look(ref enableInterFactionCollisions, "enableInterFactionCollisions", true);
         Scribe_Values.Look(ref nonDestructiveGravcoreTakeoff, "nonDestructiveGravcoreTakeoff", true);
         Scribe_Values.Look(ref preserveUnanchoredColoniesOnTakeoff, "preserveUnanchoredColoniesOnTakeoff", true);
+        Scribe_Values.Look(ref enableOrbitalNadirSurvey, "enableOrbitalNadirSurvey", true);
+        Scribe_Values.Look(ref orbitalNadirSurveyRadius, "orbitalNadirSurveyRadius", 12);
+        orbitalNadirSurveyRadius = Mathf.Clamp(orbitalNadirSurveyRadius, 4, 25);
         Scribe_Values.Look(ref shroudEffects, "shroudEffects", ShroudEffectLevel.Subtle);
         float loadedIntensity = Scribe.mode == LoadSaveMode.LoadingVars ? -1f : shroudAtmosphereIntensity;
         Scribe_Values.Look(ref loadedIntensity, "shroudAtmosphereIntensity", -1f);
@@ -631,6 +638,7 @@ public partial class GeoscapeSettings : ModSettings
         expeditionStartMode = ExpeditionStartMode.Disabled;
         expeditionKitCarryFraction = 0.60f;
         expeditionBeaconCooldownDays = 3;
+        applySettingsToDevQuicktest = false;
         blindLandingExcludedBiomes ??= new List<string>();
         blindLandingExcludedBiomes.Clear();
         enableOverlappingEntitySelectionMenu = true;
@@ -639,6 +647,8 @@ public partial class GeoscapeSettings : ModSettings
         maxContextualColoniesShown = 2;
         nonDestructiveGravcoreTakeoff = true;
         preserveUnanchoredColoniesOnTakeoff = true;
+        enableOrbitalNadirSurvey = true;
+        orbitalNadirSurveyRadius = 12;
         shroudEffects = ShroudEffectLevel.Subtle;
         shroudAtmosphereIntensity = 0.45f;
         reduceShroudMotion = false;

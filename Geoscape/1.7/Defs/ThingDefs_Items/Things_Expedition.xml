@@ -26,6 +26,9 @@
     <thingCategories>
       <li>ItemsMisc</li>
     </thingCategories>
+    <comps>
+      <li Class="ProjectVigilance.Geoscape.Expedition.CompProperties_ExpeditionClaimItem" />
+    </comps>
   </ThingDef>
 
   <ThingDef ParentName="PV_ExpeditionClaimItemBase">

@@ -257,6 +257,24 @@ public partial class GeoscapeSettings
                     "PV_Settings_OdysseyPreserveColonies_Desc",
                     "Keeps player settlements and maps with remaining colonists intact during gravship takeoff without requiring a Grav Anchor. Empty temporary sites still close cleanly without scarring the tile."),
                 odysseyActive && nonDestructiveGravcoreTakeoff);
+
+            DrawToggleableCheckbox(
+                rightCol,
+                VigilanceLoc.Tr("PV_Settings_OdysseyOrbitalNadirSurvey", "Orbital Nadir Geography Survey (Haze)"),
+                ref enableOrbitalNadirSurvey,
+                VigilanceLoc.Tr(
+                    "PV_Settings_OdysseyOrbitalNadirSurvey_Desc",
+                    "Projects a bounded static-geography Haze window directly beneath player-occupied orbital stations or ships so you can pick a landing site without leaking moving contacts."),
+                odysseyActive);
+
+            if (odysseyActive && enableOrbitalNadirSurvey)
+            {
+                rightCol.Label(VigilanceLoc.Tr(
+                    "PV_Settings_OdysseyOrbitalNadirRadius",
+                    "Orbital nadir survey radius: {0} hexes",
+                    orbitalNadirSurveyRadius.ToString()));
+                orbitalNadirSurveyRadius = Mathf.RoundToInt(rightCol.Slider(orbitalNadirSurveyRadius, 4f, 25f));
+            }
         }
         rightCol.End();
 

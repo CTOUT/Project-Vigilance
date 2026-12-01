@@ -19,11 +19,15 @@ public sealed class ExpeditionStartTests
     {
         GeoscapeTestHarness.ResetAllStaticState();
         TileScarGuard.IsSuppressingTileScars = false;
+        TribalSupplyDeliveryUtility.ResetStaticState();
+        GeoscapeRules.TutorialModeOverrideForTesting = null;
     }
 
     [TestCleanup]
     public void Cleanup()
     {
+        GeoscapeRules.TutorialModeOverrideForTesting = null;
+        TribalSupplyDeliveryUtility.ResetStaticState();
         TileScarGuard.IsSuppressingTileScars = false;
         GeoscapeTestHarness.ResetAllStaticState();
     }
@@ -81,6 +85,25 @@ public sealed class ExpeditionStartTests
         Assert.IsTrue(ExpeditionEligibility.IsOrbitalOrForcedMapPartTypeName("ScenPart_GravshipStart"));
         Assert.IsTrue(ExpeditionEligibility.IsOrbitalOrForcedMapPartTypeName("SaveOurShip2_OrbitalStart"));
         Assert.IsTrue(ExpeditionEligibility.IsOrbitalOrForcedMapPartTypeName("SOS2_ShipStart"));
+    }
+
+    [TestMethod]
+    public void IsSettlementLimitReachedExcludingProvisional_ExemptsProvisionalCamp()
+    {
+        Assert.IsFalse(ExpeditionEligibility.IsSettlementLimitReachedExcludingProvisional(
+            totalPlayerSettlements: 1,
+            hasActiveProvisionalSettlement: true,
+            maxColonies: 1));
+
+        Assert.IsTrue(ExpeditionEligibility.IsSettlementLimitReachedExcludingProvisional(
+            totalPlayerSettlements: 1,
+            hasActiveProvisionalSettlement: false,
+            maxColonies: 1));
+
+        Assert.IsTrue(ExpeditionEligibility.IsSettlementLimitReachedExcludingProvisional(
+            totalPlayerSettlements: 2,
+            hasActiveProvisionalSettlement: true,
+            maxColonies: 1));
     }
 
     [TestMethod]
@@ -182,11 +205,92 @@ public sealed class ExpeditionStartTests
         GeoscapeMod.Settings.expeditionStartMode = ExpeditionStartMode.ForceExpedition;
         GeoscapeMod.Settings.expeditionKitCarryFraction = 0.85f;
         GeoscapeMod.Settings.expeditionBeaconCooldownDays = 7;
+        GeoscapeMod.Settings.applySettingsToDevQuicktest = true;
+        GeoscapeMod.Settings.enableOrbitalNadirSurvey = false;
+        GeoscapeMod.Settings.orbitalNadirSurveyRadius = 22;
 
         GeoscapeMod.Settings.ResetToDefaults();
 
         Assert.AreEqual(ExpeditionStartMode.Disabled, GeoscapeMod.Settings.expeditionStartMode);
         Assert.AreEqual(0.60f, GeoscapeMod.Settings.expeditionKitCarryFraction, 0.001f);
         Assert.AreEqual(3, GeoscapeMod.Settings.expeditionBeaconCooldownDays);
+        Assert.IsFalse(GeoscapeMod.Settings.applySettingsToDevQuicktest);
+        Assert.IsTrue(GeoscapeMod.Settings.enableOrbitalNadirSurvey);
+        Assert.AreEqual(12, GeoscapeMod.Settings.orbitalNadirSurveyRadius);
+    }
+
+    [TestMethod]
+    public void WorldDrawLayer_RadarCoverage_ShouldFinalizeSubMesh_RejectsEmptySubMeshes()
+    {
+        Assert.IsFalse(ProjectVigilance.Geoscape.Sensory.WorldDrawLayer_RadarCoverage.ShouldFinalizeSubMesh(0, 0));
+        Assert.IsFalse(ProjectVigilance.Geoscape.Sensory.WorldDrawLayer_RadarCoverage.ShouldFinalizeSubMesh(3, 0));
+        Assert.IsFalse(ProjectVigilance.Geoscape.Sensory.WorldDrawLayer_RadarCoverage.ShouldFinalizeSubMesh(0, 3));
+        Assert.IsTrue(ProjectVigilance.Geoscape.Sensory.WorldDrawLayer_RadarCoverage.ShouldFinalizeSubMesh(3, 3));
+    }
+
+    [TestMethod]
+    public void SensoryManager_LayerGuards_RejectInvalidTileAndAcceptHeadlessSurfaceTile()
+    {
+        Assert.IsFalse(ProjectVigilance.Geoscape.Sensory.SensoryManager.IsSurfaceTile(RimWorld.Planet.PlanetTile.Invalid));
+        Assert.IsFalse(ProjectVigilance.Geoscape.Sensory.SensoryManager.IsSpaceTile(RimWorld.Planet.PlanetTile.Invalid));
+        Assert.IsTrue(ProjectVigilance.Geoscape.Sensory.SensoryManager.IsSurfaceTile(new RimWorld.Planet.PlanetTile(42)));
+        Assert.IsFalse(ProjectVigilance.Geoscape.Sensory.SensoryManager.IsSpaceTile(new RimWorld.Planet.PlanetTile(42)));
+    }
+
+    [TestMethod]
+    public void DevQuicktestSettings_ShouldApply_RequiresBothDevModeAndOptIn()
+    {
+        Assert.IsFalse(DevQuicktestSettings_Patch.ShouldApplyToDevQuicktest(devModeActive: false, settingEnabled: false));
+        Assert.IsFalse(DevQuicktestSettings_Patch.ShouldApplyToDevQuicktest(devModeActive: false, settingEnabled: true));
+        Assert.IsFalse(DevQuicktestSettings_Patch.ShouldApplyToDevQuicktest(devModeActive: true, settingEnabled: false));
+        Assert.IsTrue(DevQuicktestSettings_Patch.ShouldApplyToDevQuicktest(devModeActive: true, settingEnabled: true));
+    }
+
+    [TestMethod]
+    public void TribalSupplyDeliveryUtility_ComputeBearerCount_ScalesWithMassAndClampsToRange()
+    {
+        Assert.AreEqual(0, TribalSupplyDeliveryUtility.ComputeBearerCount(stackCount: 0, totalMassKg: 0f));
+        Assert.AreEqual(1, TribalSupplyDeliveryUtility.ComputeBearerCount(stackCount: 1, totalMassKg: 500f));
+        Assert.AreEqual(1, TribalSupplyDeliveryUtility.ComputeBearerCount(stackCount: 5, totalMassKg: 80f));
+        Assert.AreEqual(2, TribalSupplyDeliveryUtility.ComputeBearerCount(stackCount: 5, totalMassKg: 200f));
+        Assert.AreEqual(3, TribalSupplyDeliveryUtility.ComputeBearerCount(stackCount: 10, totalMassKg: 900f));
+    }
+
+    [TestMethod]
+    public void TribalSupplyDeliveryUtility_ProtectionRegistry_TracksAndClearsBearers()
+    {
+        Verse.Pawn fakeBearer = (Verse.Pawn)RuntimeHelpers.GetUninitializedObject(typeof(Verse.Pawn));
+        fakeBearer.thingIDNumber = 424242;
+
+        Assert.IsFalse(TribalSupplyDeliveryUtility.HasActiveBearers);
+        Assert.IsFalse(TribalSupplyDeliveryUtility.IsProtectedSupplyBearer(fakeBearer));
+
+        TribalSupplyDeliveryUtility.RegisterBearer(fakeBearer);
+        Assert.IsTrue(TribalSupplyDeliveryUtility.HasActiveBearers);
+        Assert.IsTrue(TribalSupplyDeliveryUtility.IsProtectedSupplyBearer(fakeBearer));
+
+        TribalSupplyDeliveryUtility.UnregisterBearer(fakeBearer);
+        Assert.IsFalse(TribalSupplyDeliveryUtility.HasActiveBearers);
+        Assert.IsFalse(TribalSupplyDeliveryUtility.IsProtectedSupplyBearer(fakeBearer));
+    }
+
+    [TestMethod]
+    public void GeoscapeRules_TutorialBypass_ForcesOmniscientManualTargetingAndDisablesExpedition()
+    {
+        GeoscapeMod.Settings.visibilityMode = ProjectVigilance.Geoscape.Sensory.VisibilityMode.FogOfWar;
+        GeoscapeMod.Settings.startingSiteSelection = StartingSiteSelectionMode.AutomatedLandfall;
+        GeoscapeMod.Settings.expeditionStartMode = ExpeditionStartMode.ForceExpedition;
+
+        GeoscapeRules.TutorialModeOverrideForTesting = true;
+        Assert.IsTrue(GeoscapeRules.IsTutorialBypassActive);
+        Assert.AreEqual(ProjectVigilance.Geoscape.Sensory.VisibilityMode.Omniscient, GeoscapeRules.VisibilityMode);
+        Assert.AreEqual(StartingSiteSelectionMode.ManualTargeting, GeoscapeRules.StartingSiteSelection);
+        Assert.AreEqual(ExpeditionStartMode.Disabled, GeoscapeRules.ExpeditionStart);
+
+        GeoscapeRules.TutorialModeOverrideForTesting = false;
+        Assert.IsFalse(GeoscapeRules.IsTutorialBypassActive);
+        Assert.AreEqual(ProjectVigilance.Geoscape.Sensory.VisibilityMode.FogOfWar, GeoscapeRules.VisibilityMode);
+        Assert.AreEqual(StartingSiteSelectionMode.AutomatedLandfall, GeoscapeRules.StartingSiteSelection);
+        Assert.AreEqual(ExpeditionStartMode.ForceExpedition, GeoscapeRules.ExpeditionStart);
     }
 }

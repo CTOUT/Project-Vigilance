@@ -323,6 +323,14 @@ public class WorldDrawLayer_RadarCoverage : WorldDrawLayer
                 for (int s = 0; s < dimSubMeshes.Count; s++)
                 {
                     LayerSubMesh dm = dimSubMeshes[s];
+                    if (!ShouldFinalizeSubMesh(dm.verts.Count, dm.tris.Count))
+                    {
+                        dm.disabled = true;
+                        dm.finalized = false;
+                        continue;
+                    }
+
+                    dm.disabled = false;
                     dm.FinalizeMesh(MeshParts.All);
                     dm.finalized = true;
                 }
@@ -591,15 +599,28 @@ public class WorldDrawLayer_RadarCoverage : WorldDrawLayer
         yield break;
     }
 
+    internal static bool ShouldFinalizeSubMesh(int vertCount, int triCount) =>
+        vertCount > 0 && triCount > 0;
+
     private void FinalizeUnfinalizedSubMeshes()
     {
         for (int i = 0; i < subMeshes.Count; i++)
         {
             LayerSubMesh? sm = subMeshes[i];
-            if (sm != null && !sm.finalized)
+            if (sm == null || sm.finalized)
             {
-                sm.FinalizeMesh(MeshParts.All);
+                continue;
             }
+
+            if (!ShouldFinalizeSubMesh(sm.verts.Count, sm.tris.Count))
+            {
+                sm.disabled = true;
+                sm.finalized = false;
+                continue;
+            }
+
+            sm.disabled = false;
+            sm.FinalizeMesh(MeshParts.All);
         }
     }
 
@@ -994,6 +1015,14 @@ public class WorldDrawLayer_RadarCoverage : WorldDrawLayer
             }
 
             LayerSubMesh dm = dimSubMeshes[s];
+            if (!ShouldFinalizeSubMesh(dm.verts.Count, dm.tris.Count))
+            {
+                dm.disabled = true;
+                dm.finalized = false;
+                continue;
+            }
+
+            dm.disabled = false;
             dm.finalized = false;
             dm.FinalizeMesh(MeshParts.Colors);
             dm.finalized = true;

@@ -32,7 +32,7 @@ public static class ExpeditionStartAndClaim_Patch
             List<Thing>? startingItems,
             PlayerPawnsArriveMethod ___method)
         {
-            if (map == null || startingItems == null)
+            if (map == null || startingItems == null || GeoscapeRules.IsTutorialBypassActive)
             {
                 return;
             }
@@ -43,9 +43,7 @@ public static class ExpeditionStartAndClaim_Patch
                 return;
             }
 
-            ExpeditionStartMode mode = GeoscapeCampaignRules.Active?.Rules.ExpeditionStart.Value
-                ?? GeoscapeMod.Settings?.expeditionStartMode
-                ?? ExpeditionStartMode.Disabled;
+            ExpeditionStartMode mode = GeoscapeRules.ExpeditionStart;
 
             Scenario? scenario = Find.Scenario;
             DefModExtension_ExpeditionStart? ext = ExpeditionEligibility.TryResolveScenarioExtension(scenario);
@@ -252,6 +250,51 @@ public static class ExpeditionStartAndClaim_Patch
         }
     }
 
+    /// <summary>
+    /// Exempts the provisional landing camp from RimWorld's player colony cap while the
+    /// Planetary Expedition Phase is active, so players with MaxNumberOfColonies = 1 can
+    /// stake their permanent claim on another tile without manually abandoning the camp first.
+    /// </summary>
+    [HarmonyPatch(typeof(SettleUtility), nameof(SettleUtility.PlayerSettlementsCountLimitReached), MethodType.Getter)]
+    public static class SettleUtility_PlayerSettlementsCountLimitReached_Patch
+    {
+        [HarmonyPostfix]
+        public static void Postfix(ref bool __result)
+        {
+            if (!__result)
+            {
+                return;
+            }
+
+            WorldComponent_OrbitalReserve? reserve = WorldComponent_OrbitalReserve.Instance;
+            if (reserve == null || !reserve.IsExpeditionActive || Find.WorldObjects?.Settlements == null)
+            {
+                return;
+            }
+
+            int totalPlayerSettlements = 0;
+            bool hasProvisional = false;
+            List<Settlement> settlements = Find.WorldObjects.Settlements;
+            for (int i = 0; i < settlements.Count; i++)
+            {
+                Settlement s = settlements[i];
+                if (s != null && !s.Destroyed && s.Faction == Faction.OfPlayerSilentFail)
+                {
+                    totalPlayerSettlements++;
+                    if (reserve.IsProvisionalSettlement(s))
+                    {
+                        hasProvisional = true;
+                    }
+                }
+            }
+
+            __result = ExpeditionEligibility.IsSettlementLimitReachedExcludingProvisional(
+                totalPlayerSettlements,
+                hasProvisional,
+                Prefs.MaxNumberOfPlayerSettlements);
+        }
+    }
+
     [HarmonyPatch(typeof(Settlement), nameof(Settlement.PostMapGenerate))]
     public static class Settlement_PostMapGenerate_Patch
     {
@@ -281,8 +324,9 @@ public static class ExpeditionStartAndClaim_Patch
             }
 
             IntVec3 dropSpot = MapGenerator.PlayerStartSpot.IsValid ? MapGenerator.PlayerStartSpot : map.Center;
+            ExpeditionTheme activeTheme = reserve.Theme;
             int delivered = reserve.DeliverReserveToMap(map, dropSpot);
-            SendClaimedLetter(__instance.Tile, delivered);
+            SendClaimedLetter(__instance.Tile, delivered, activeTheme);
         }
     }
 
@@ -318,23 +362,7 @@ public static class ExpeditionStartAndClaim_Patch
                         "PV_Expedition_StakeHereDesc",
                         "Make this provisional landing camp your permanent colony and deliver all staged landing reserves immediately."),
                     icon = SettleUtility.SettleCommandTex,
-                    action = () =>
-                    {
-                        Map map = __instance.Map;
-                        if (reserve.TryFindClaimItemOnMap(map, out Thing? claimItem) && claimItem != null && !claimItem.Destroyed)
-                        {
-                            claimItem.Destroy(DestroyMode.Vanish);
-                        }
-
-                        IntVec3 dropSpot = map.Center;
-                        if (map.mapPawns?.FreeColonistsSpawnedCount > 0)
-                        {
-                            dropSpot = map.mapPawns.FreeColonistsSpawned[0].Position;
-                        }
-
-                        int delivered = reserve.DeliverReserveToMap(map, dropSpot);
-                        SendClaimedLetter(__instance.Tile, delivered);
-                    }
+                    action = () => StakeClaimOnProvisionalMap(__instance.Map, reserve)
                 };
             }
 
@@ -348,7 +376,11 @@ public static class ExpeditionStartAndClaim_Patch
                         IntVec3 spot = map.mapPawns?.FreeColonistsSpawnedCount > 0
                             ? map.mapPawns.FreeColonistsSpawned[0].Position
                             : map.Center;
-                        DropPodUtility.DropThingsNear(spot, map, new[] { replacement }, allowFogged: false, canRoofPunch: true, forbid: false);
+                        if (DropCellFinder.TryFindDropSpotNear(spot, map, out IntVec3 safeSpot, allowFogged: false, canRoofPunch: false, allowIndoors: false))
+                        {
+                            spot = safeSpot;
+                        }
+                        DropPodUtility.DropThingsNear(spot, map, new[] { replacement }, allowFogged: false, canRoofPunch: false, forbid: false);
                     });
 
                 if (replaceCmd != null && yieldedLabels.Add(replaceCmd.defaultLabel))
@@ -467,14 +499,127 @@ public static class ExpeditionStartAndClaim_Patch
         return cmd;
     }
 
-    private static void SendClaimedLetter(PlanetTile tile, int deliveredCount)
+    /// <summary>
+    /// Exposes "Stake Claim Here" directly on a colonist carrying the expedition claim item
+    /// in their inventory while on the provisional landing camp map.
+    /// </summary>
+    [HarmonyPatch(typeof(Pawn), nameof(Pawn.GetGizmos))]
+    public static class Pawn_GetGizmos_Patch
+    {
+        [HarmonyPostfix]
+        public static IEnumerable<Gizmo> Postfix(IEnumerable<Gizmo> __result, Pawn? __instance)
+        {
+            HashSet<string>? yieldedLabels = null;
+            WorldComponent_OrbitalReserve? reserve = WorldComponent_OrbitalReserve.Instance;
+            bool eligible = __instance != null &&
+                            reserve != null &&
+                            reserve.IsExpeditionActive &&
+                            __instance.Spawned &&
+                            __instance.IsColonistPlayerControlled &&
+                            __instance.Map != null &&
+                            __instance.Map.Tile.Valid &&
+                            __instance.Map.Tile.tileId == reserve.ProvisionalTileId &&
+                            PawnCarriesClaimItem(__instance, reserve.ClaimItemDefName);
+
+            foreach (Gizmo gizmo in __result)
+            {
+                if (eligible && gizmo is Command cmd && !string.IsNullOrEmpty(cmd.defaultLabel))
+                {
+                    yieldedLabels ??= new HashSet<string>(StringComparer.Ordinal);
+                    yieldedLabels.Add(cmd.defaultLabel);
+                }
+                yield return gizmo;
+            }
+
+            if (!eligible || __instance == null || reserve == null)
+            {
+                yield break;
+            }
+
+            string stakeLabel = VigilanceLoc.Tr("PV_Expedition_StakeHereLabel", "Stake Claim Here");
+            if (yieldedLabels == null || yieldedLabels.Add(stakeLabel))
+            {
+                Pawn carrier = __instance;
+                Map? map = carrier.Map;
+                yield return new Command_Action
+                {
+                    defaultLabel = stakeLabel,
+                    defaultDesc = VigilanceLoc.Tr(
+                        "PV_Expedition_StakeHereDesc",
+                        "Make this provisional landing camp your permanent colony and deliver all staged landing reserves immediately."),
+                    icon = SettleUtility.SettleCommandTex,
+                    action = () => StakeClaimOnProvisionalMap(map, reserve, carrier.Position)
+                };
+            }
+        }
+
+        private static bool PawnCarriesClaimItem(Pawn pawn, string claimDefName)
+        {
+            ThingOwner<Thing>? inv = pawn.inventory?.innerContainer;
+            if (inv == null || inv.Count == 0)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < inv.Count; i++)
+            {
+                Thing thing = inv[i];
+                if (thing != null && !thing.Destroyed &&
+                    string.Equals(thing.def?.defName, claimDefName, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
+    internal static void StakeClaimOnProvisionalMap(
+        Map? map,
+        WorldComponent_OrbitalReserve? reserve,
+        IntVec3? preferredAnchor = null)
+    {
+        if (map == null || reserve == null || !reserve.IsExpeditionActive)
+        {
+            return;
+        }
+
+        IntVec3 dropSpot = preferredAnchor.HasValue && preferredAnchor.Value.IsValid
+            ? preferredAnchor.Value
+            : map.Center;
+
+        if (reserve.TryFindClaimItemOnMap(map, out Thing? claimItem) && claimItem != null && !claimItem.Destroyed)
+        {
+            if (!preferredAnchor.HasValue && claimItem.Spawned && claimItem.Position.IsValid)
+            {
+                dropSpot = claimItem.Position;
+            }
+            claimItem.Destroy(DestroyMode.Vanish);
+        }
+        else if (!preferredAnchor.HasValue && map.mapPawns?.FreeColonistsSpawnedCount > 0)
+        {
+            dropSpot = map.mapPawns.FreeColonistsSpawned[0].Position;
+        }
+
+        ExpeditionTheme activeTheme = reserve.Theme;
+        int delivered = reserve.DeliverReserveToMap(map, dropSpot);
+        SendClaimedLetter(map.Tile, delivered, activeTheme);
+    }
+
+    private static void SendClaimedLetter(PlanetTile tile, int deliveredCount, ExpeditionTheme theme)
     {
         string title = VigilanceLoc.Tr("PV_Expedition_ClaimedTitle", "Colony Claim Staked");
         string body = deliveredCount > 0
-            ? VigilanceLoc.Tr(
-                "PV_Expedition_ClaimedBodyWithCargo",
-                "Your permanent colony claim has been established and {0} staged cargo stack(s) are inbound to the drop zone.",
-                deliveredCount.ToString())
+            ? theme == ExpeditionTheme.Tribal
+                ? VigilanceLoc.Tr(
+                    "PV_Expedition_ClaimedBodyTribal",
+                    "Your permanent homeland has been consecrated. Tribal pack-animal supply bearers are arriving with your {0} cached cargo stack(s).",
+                    deliveredCount.ToString())
+                : VigilanceLoc.Tr(
+                    "PV_Expedition_ClaimedBodyWithCargo",
+                    "Your permanent colony claim has been established and {0} staged cargo stack(s) are inbound to the drop zone.",
+                    deliveredCount.ToString())
             : VigilanceLoc.Tr(
                 "PV_Expedition_ClaimedBodyNoCargo",
                 "Your permanent colony claim has been established.");

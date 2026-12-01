@@ -1,10 +1,11 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using RimWorld;
 using RimWorld.Planet;
 using UnityEngine;
 using Verse;
+using ProjectVigilance.Geoscape.Orbital;
 using ProjectVigilance.Geoscape.World;
 
 namespace ProjectVigilance.Geoscape.Sensory;
@@ -61,7 +62,7 @@ public partial class SensoryManager
             for (int i = 0; i < activeSensors.Count; i++)
             {
                 ISensorProvider sensor = activeSensors[i];
-                if (!sensor.SensorTile.Valid)
+                if (!IsSurfaceTile(sensor.SensorTile))
                 {
                     continue;
                 }
@@ -129,6 +130,11 @@ public partial class SensoryManager
                         }
                     }
                 }
+            }
+
+            if (mode == VisibilityMode.FogOfWar && SweepOrbitalNadirSurvey())
+            {
+                sensorsChanged = true;
             }
 
             if (sensorsChanged)
@@ -838,6 +844,74 @@ public partial class SensoryManager
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// Projects player-occupied orbital/space maps (e.g., Odyssey Orbital Relay or orbiting gravship)
+    /// straight down onto the planetary Surface layer as a bounded static-geography Haze window
+    /// (Rule 17: no live Clear vision or moving-contact tracking).
+    /// </summary>
+    private bool SweepOrbitalNadirSurvey()
+    {
+        if (GeoscapeMod.Settings == null || !GeoscapeMod.Settings.enableOrbitalNadirSurvey)
+        {
+            return false;
+        }
+
+        List<Map>? maps = Find.Maps;
+        PlanetLayer? surfaceLayer = Find.World?.grid?.Surface;
+        if (maps == null || maps.Count == 0 || surfaceLayer == null)
+        {
+            return false;
+        }
+
+        if (!ModsConfig.OdysseyActive)
+        {
+            return false;
+        }
+
+        int radius = Math.Clamp(GeoscapeMod.Settings.orbitalNadirSurveyRadius, 4, 25);
+        Faction? playerFaction = Find.FactionManager != null ? Faction.OfPlayerSilentFail : null;
+        bool revealedAny = false;
+
+        for (int i = 0; i < maps.Count; i++)
+        {
+            Map map = maps[i];
+            if (map?.Parent == null || !IsSpaceTile(map.Parent.Tile))
+            {
+                continue;
+            }
+
+            bool playerOccupied = map.IsPlayerHome ||
+                                  (playerFaction != null && map.Parent.Faction == playerFaction) ||
+                                  (map.mapPawns != null && map.mapPawns.AnyFreeColonistSpawned);
+            if (!playerOccupied)
+            {
+                continue;
+            }
+
+            Vector3 dir = Find.WorldGrid.GetTileCenter(map.Parent.Tile);
+            if (dir.sqrMagnitude < 0.0001f)
+            {
+                continue;
+            }
+
+            PlanetTile surfaceNadir = OrbitalFlightModel.FindClosestSurfaceTile(dir.normalized, surfaceLayer);
+            if (!IsSurfaceTile(surfaceNadir))
+            {
+                continue;
+            }
+
+            var cacheKey = (surfaceNadir.tileId, false);
+            if (!stationaryExploredRadius.TryGetValue(cacheKey, out int prevRadius) || prevRadius < radius)
+            {
+                MarkSurroundingTilesExplored(surfaceNadir, radius, isSonar: false);
+                stationaryExploredRadius[cacheKey] = radius;
+                revealedAny = true;
+            }
+        }
+
+        return revealedAny;
     }
 
 }

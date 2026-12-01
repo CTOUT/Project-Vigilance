@@ -216,21 +216,27 @@ public sealed class WorldComponent_OrbitalReserve : WorldComponent, IThingHolder
 
         if (payload.Count > 0)
         {
-            bool instantDrop = theme != ExpeditionTheme.Spacer;
-            IntVec3 targetCell = dropSpot.IsValid && dropSpot.InBounds(map) ? dropSpot : map.Center;
-            DropPodUtility.DropThingsNear(
-                targetCell,
-                map,
-                payload,
-                openDelay: 110,
-                canInstaDropDuringInit: false,
-                leaveSlag: false,
-                canRoofPunch: true,
-                forbid: false,
-                allowFogged: false,
-                faction: Faction.OfPlayerSilentFail);
-            deliveredCount = payload.Count;
-            _ = instantDrop;
+            IntVec3 anchor = dropSpot.IsValid && dropSpot.InBounds(map) ? dropSpot : map.Center;
+            IntVec3 targetCell = ResolveSafeDropSpot(map, anchor);
+            if (theme == ExpeditionTheme.Tribal)
+            {
+                deliveredCount = TribalSupplyDeliveryUtility.DispatchPackAnimalDelivery(map, targetCell, payload);
+            }
+            else
+            {
+                DropPodUtility.DropThingsNear(
+                    targetCell,
+                    map,
+                    payload,
+                    openDelay: 110,
+                    canInstaDropDuringInit: false,
+                    leaveSlag: false,
+                    canRoofPunch: false,
+                    forbid: false,
+                    allowFogged: false,
+                    faction: Faction.OfPlayerSilentFail);
+                deliveredCount = payload.Count;
+            }
         }
 
         int previousProvisionalTile = provisionalTileId;
@@ -249,6 +255,67 @@ public sealed class WorldComponent_OrbitalReserve : WorldComponent, IThingHolder
         }
 
         return deliveredCount;
+    }
+
+    private static IntVec3 ResolveSafeDropSpot(Map map, IntVec3 anchor)
+    {
+        if (CellFinder.TryFindRandomCellNear(
+                anchor,
+                map,
+                18,
+                cell => IsSafeOutdoorDropCell(cell, map, minPawnClearanceSq: 16),
+                out IntVec3 clearOutdoor))
+        {
+            return clearOutdoor;
+        }
+
+        if (DropCellFinder.TryFindDropSpotNear(
+                anchor,
+                map,
+                out IntVec3 safeNear,
+                allowFogged: false,
+                canRoofPunch: false,
+                allowIndoors: false))
+        {
+            return safeNear;
+        }
+
+        IntVec3 tradeSpot = DropCellFinder.TradeDropSpot(map);
+        return tradeSpot.IsValid ? tradeSpot : anchor;
+    }
+
+    private static bool IsSafeOutdoorDropCell(IntVec3 cell, Map map, int minPawnClearanceSq)
+    {
+        if (!cell.InBounds(map) || cell.Fogged(map) || cell.Roofed(map) || !cell.Standable(map))
+        {
+            return false;
+        }
+
+        if (cell.GetFirstBuilding(map) != null)
+        {
+            return false;
+        }
+
+        if (!DropCellFinder.IsGoodDropSpot(cell, map, allowFogged: false, canRoofPunch: false, allowIndoors: false))
+        {
+            return false;
+        }
+
+        IReadOnlyList<Pawn>? pawns = map.mapPawns?.AllPawnsSpawned;
+        if (pawns != null)
+        {
+            for (int i = 0; i < pawns.Count; i++)
+            {
+                Pawn pawn = pawns[i];
+                if (pawn != null && !pawn.Dead && pawn.Faction == Faction.OfPlayerSilentFail &&
+                    pawn.Position.DistanceToSquared(cell) < minPawnClearanceSq)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     private static void TryAbandonEmptyProvisionalCamp(int tileId)

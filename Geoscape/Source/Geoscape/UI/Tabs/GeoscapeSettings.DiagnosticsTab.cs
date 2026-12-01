@@ -240,6 +240,17 @@ public partial class GeoscapeSettings
                     : "Project Vigilance settings reset to default values.";
                 Messages.Message(msg, MessageTypeDefOf.NeutralEvent, historical: false);
             }
+
+            if (Prefs.DevMode)
+            {
+                cfgCol.Gap(8f);
+                cfgCol.CheckboxLabeled(
+                    VigilanceLoc.Tr("PV_Diag_DevQuicktestApply", "Apply Vigilance settings to Dev Quicktest"),
+                    ref applySettingsToDevQuicktest,
+                    VigilanceLoc.Tr(
+                        "PV_Diag_DevQuicktestApplyDesc",
+                        "Developer Mode only: applies current Geoscape campaign defaults (Visibility, Planetary Expedition Phase, and Drop-Zone Biome Filter) when launching via Dev Quicktest."));
+            }
         }
         cfgCol.End();
 

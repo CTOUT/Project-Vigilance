@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using RimWorld;
@@ -423,11 +423,43 @@ public partial class SensoryManager : WorldComponent
         return maxRange;
     }
 
+    /// <summary>
+    /// Returns true when the given tile belongs to the planetary Surface layer (or when WorldGrid is
+    /// absent in headless unit tests). Prevents Orbit/space-layer tileIds (0..2561) from polluting Surface bitsets.
+    /// </summary>
+    public static bool IsSurfaceTile(PlanetTile tile)
+    {
+        if (!tile.Valid)
+        {
+            return false;
+        }
+
+        if (Find.World?.grid == null)
+        {
+            return true;
+        }
+
+        return tile.LayerDef == null || tile.LayerDef == PlanetLayerDefOf.Surface;
+    }
+
+    /// <summary>
+    /// Returns true when the given tile belongs to a space/orbital planet layer (e.g., Odyssey Orbit).
+    /// </summary>
+    public static bool IsSpaceTile(PlanetTile tile)
+    {
+        if (!tile.Valid || Find.World?.grid == null)
+        {
+            return false;
+        }
+
+        return tile.LayerDef != null && tile.LayerDef.isSpace;
+    }
+
     public IReadOnlyList<ISensorProvider> GetActiveSensors()
     {
         activeSensorsCache.Clear();
 
-        // 1. Natural Colony & Camp Scout Horizons (Settlements, Camps, and Outposts with active maps)
+        // 1. Natural Colony & Camp Scout Horizons (Surface settlements, camps, and outposts with active maps)
         if (Find.Maps != null)
         {
             var maps = Find.Maps;
@@ -435,7 +467,7 @@ public partial class SensoryManager : WorldComponent
             {
                 Map map = maps[i];
                 Faction? playerFaction = (Find.World != null && Find.FactionManager != null) ? Faction.OfPlayerSilentFail : null;
-                if (map.Parent != null && map.Parent.Tile.Valid &&
+                if (map.Parent != null && IsSurfaceTile(map.Parent.Tile) &&
                     (map.IsPlayerHome || (playerFaction != null && map.Parent.Faction == playerFaction) || (map.mapPawns != null && map.mapPawns.AnyFreeColonistSpawned)))
                 {
                     int parentId = map.Parent.ID;
@@ -452,14 +484,14 @@ public partial class SensoryManager : WorldComponent
             }
         }
 
-        // 2. Natural Caravan Lookouts (Player caravans)
+        // 2. Natural Caravan Lookouts (Player caravans on the planetary surface)
         var caravans = Find.World?.worldObjects?.Caravans;
         if (caravans != null)
         {
             for (int i = 0; i < caravans.Count; i++)
             {
                 Caravan caravan = caravans[i];
-                if (caravan.Faction?.IsPlayer == true && caravan.Tile.Valid && caravan.Spawned && !caravan.Destroyed)
+                if (caravan.Faction?.IsPlayer == true && IsSurfaceTile(caravan.Tile) && caravan.Spawned && !caravan.Destroyed)
                 {
                     int caravanId = caravan.ID;
                     if (!caravanSensors.TryGetValue(caravanId, out var sensor))

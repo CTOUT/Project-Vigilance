@@ -15,6 +15,11 @@ public static class Page_CreateWorldParams_Patches
     {
         public static void Postfix()
         {
+            if (GeoscapeRules.IsTutorialBypassActive)
+            {
+                return;
+            }
+
             GeoscapeRuleSet draft = NewCampaignRuleDraft.GetOrCreate(GeoscapeMod.Settings);
             CampaignWizardPageUtility.SyncPageLinkage(draft);
         }
@@ -25,6 +30,11 @@ public static class Page_CreateWorldParams_Patches
     {
         public static void Prefix()
         {
+            if (GeoscapeRules.IsTutorialBypassActive)
+            {
+                return;
+            }
+
             GeoscapeRuleSet draft = NewCampaignRuleDraft.GetOrCreate(GeoscapeMod.Settings);
             if (CampaignWizardPageUtility.ShouldSkipStartingSite(draft))
             {
