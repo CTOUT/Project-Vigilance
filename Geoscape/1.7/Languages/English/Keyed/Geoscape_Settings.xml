@@ -91,9 +91,10 @@ Package ID: {1}</PV_Diag_ModTooltip>
   <PV_Settings_OdysseyNonDestructiveTakeoff_Desc>Prevents gravship launches from permanently destroying or scarring world map tiles, keeping planetary terrain intact and re-settleable.</PV_Settings_OdysseyNonDestructiveTakeoff_Desc>
   <PV_Settings_OdysseyPreserveColonies>Preserve Unanchored Settlements on Takeoff</PV_Settings_OdysseyPreserveColonies>
   <PV_Settings_OdysseyPreserveColonies_Desc>Keeps player settlements and maps with remaining colonists intact during gravship takeoff without requiring a Grav Anchor. Empty temporary sites still close cleanly without scarring the tile.</PV_Settings_OdysseyPreserveColonies_Desc>
-  <PV_Settings_OdysseyOrbitalNadirSurvey>Orbital Nadir Geography Survey (Haze)</PV_Settings_OdysseyOrbitalNadirSurvey>
-  <PV_Settings_OdysseyOrbitalNadirSurvey_Desc>Projects a bounded static-geography Haze window directly beneath player-occupied orbital stations or ships so you can pick a landing site without leaking moving contacts.</PV_Settings_OdysseyOrbitalNadirSurvey_Desc>
-  <PV_Settings_OdysseyOrbitalNadirRadius>Orbital nadir survey radius: {0} hexes</PV_Settings_OdysseyOrbitalNadirRadius>
+  <PV_Settings_OdysseyBlindFlightDiversion>Blind Shrouded Landing Diversion</PV_Settings_OdysseyBlindFlightDiversion>
+  <PV_Settings_OdysseyBlindFlightDiversion_Desc>Allows launching into shrouded Fog of War hexes within fuel range; if the target hex is unlandable (e.g. ocean or impassable mountain), the pilot automatically diverts to the nearest viable tile within fuel range.</PV_Settings_OdysseyBlindFlightDiversion_Desc>
+  <PV_Flight_BlindDivert>Target sector unviable — pilot diverted to nearest safe landing zone within fuel range.</PV_Flight_BlindDivert>
+  <PV_Flight_NoViableLandingInRange>No viable landing terrain found within fuel range of the selected sector.</PV_Flight_NoViableLandingInRange>
 
   <!-- Developer Diagnostics -->
   <PV_Diag_DevQuicktestApply>Apply Vigilance settings to Dev Quicktest</PV_Diag_DevQuicktestApply>

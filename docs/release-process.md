@@ -39,18 +39,24 @@ Before creating a release, ensure all items in the target milestone are complete
 
 ---
 
-## 3. Version Bump & Synchronisation
+## 3. Hybrid Per-Module Versioning & Selective Release Uplift
 
-Update version numbers across the following files (or run `scripts/prepare-release.ps1 -Version X.Y.Z`):
+Project Vigilance uses a **hybrid per-module versioning policy** to avoid republishing unchanged modules or forcing Steam Workshop subscribers to re-download identical files:
 
-| File                                                                        | Target Property / Location                                                            |
-| :-------------------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
-| [`Directory.Build.props`](../Directory.Build.props)                         | Centralised `<Version>`, `<AssemblyVersion>`, `<FileVersion>` across all 5 packages   |
-| [`package.json`](../package.json)                                           | `"version": "X.Y.Z"`                                                                  |
-| [`CHANGELOG.md`](../CHANGELOG.md)                                           | Convert `## [Unreleased]` into `## [X.Y.Z] - YYYY-MM-DD` and add footer compare links |
-| [`TODO.md`](../TODO.md)                                                     | Move shipped milestone items to `## Completed Milestones` and prune active roadmap    |
-| [`README.md`](../README.md) & [`Geoscape/README.md`](../Geoscape/README.md) | Release badge (`Release-vX.Y.Z`) and playtest header links                            |
-| [`scripts/package-release.ps1`](../scripts/package-release.ps1)             | Default `$Version = 'X.Y.Z'`                                                          |
+- **Path-Scoped Build Provenance (`Directory.Build.targets`):** `GenerateBuildMetadata` scopes `BuildNumber`, `CommitHash`, `CommitDate`, and `IsDirty` to each module's own directory (`Core/`, `Geoscape/`, `Orbital/`, `Aquatics/`, `Thermal/`) and emits `[assembly: AssemblyMetadata("ProjectVigilance.ModuleVersion", "v<Version>.<ModuleBuild>+<ModuleSha>[-dirty]")]` so the `Diagnostics` tab reflects each module's true independent history.
+- **Per-Module `<Version>` Overrides:** `Directory.Build.props` defines the baseline suite `<Version>`, while individual `<Module>.csproj` files may override `<Version>` / `<AssemblyVersion>` / `<FileVersion>` when only a subset of modules receives a release uplift.
+- **Selective Steam Workshop Publishing:** Only upload Steam Workshop items whose module directory changed since the previous release tag (`git diff --stat <prev-tag>..HEAD -- <Module>/`). Unchanged modules remain at their previously published Workshop version and build number.
+
+Update suite-level release metadata across the following files (or run `scripts/prepare-release.ps1 -Version X.Y.Z`):
+
+| File                                                                        | Target Property / Location                                                                  |
+| :-------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------ |
+| [`Directory.Build.props`](../Directory.Build.props) / `<Module>.csproj`     | Baseline `<Version>` or per-module `<Version>`, `<AssemblyVersion>`, `<FileVersion>` uplift |
+| [`package.json`](../package.json)                                           | `"version": "X.Y.Z"`                                                                        |
+| [`CHANGELOG.md`](../CHANGELOG.md)                                           | Convert `## [Unreleased]` into `## [X.Y.Z] - YYYY-MM-DD` and add footer compare links       |
+| [`TODO.md`](../TODO.md)                                                     | Move shipped milestone items to `## Completed Milestones` and prune active roadmap          |
+| [`README.md`](../README.md) & [`Geoscape/README.md`](../Geoscape/README.md) | Release badge (`Release-vX.Y.Z`) and playtest header links                                  |
+| [`scripts/package-release.ps1`](../scripts/package-release.ps1)             | Default `$Version = 'X.Y.Z'`                                                                |
 
 ---
 

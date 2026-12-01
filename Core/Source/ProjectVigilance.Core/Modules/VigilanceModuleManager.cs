@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using ProjectVigilance.Geoscape.Sensory;
 using RimWorld.Planet;
 using UnityEngine;
@@ -39,6 +41,7 @@ public static class VigilanceModuleManager
 {
     private static readonly object syncLock = new();
     private static readonly HashSet<VigilanceModuleId> registeredModules = new();
+    private static readonly Dictionary<VigilanceModuleId, string> registeredModuleVersions = new();
     private static readonly Dictionary<VigilanceModuleId, bool> testModuleOverrides = new();
     private static bool coreEmbeddedFallback;
     private static bool? testCoreEmbeddedFallbackOverride;
@@ -146,12 +149,47 @@ public static class VigilanceModuleManager
         }
     }
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public static void RegisterActiveModule(VigilanceModuleId id)
     {
+        string? moduleVersion = ReadModuleVersionMetadata(Assembly.GetCallingAssembly());
         lock (syncLock)
         {
             registeredModules.Add(id);
+            if (!string.IsNullOrWhiteSpace(moduleVersion))
+            {
+                registeredModuleVersions[id] = moduleVersion!;
+            }
         }
+    }
+
+    public static string? GetModuleVersion(VigilanceModuleId id)
+    {
+        lock (syncLock)
+        {
+            return registeredModuleVersions.TryGetValue(id, out string? version) ? version : null;
+        }
+    }
+
+    public static string? ReadModuleVersionMetadata(Assembly? assembly)
+    {
+        if (assembly == null)
+        {
+            return null;
+        }
+
+        object[] attrs = assembly.GetCustomAttributes(typeof(AssemblyMetadataAttribute), inherit: false);
+        for (int i = 0; i < attrs.Length; i++)
+        {
+            if (attrs[i] is AssemblyMetadataAttribute meta &&
+                string.Equals(meta.Key, "ProjectVigilance.ModuleVersion", StringComparison.Ordinal) &&
+                !string.IsNullOrWhiteSpace(meta.Value))
+            {
+                return meta.Value;
+            }
+        }
+
+        return null;
     }
 
     public static void SetModuleActiveOverride(VigilanceModuleId? id, bool? active)

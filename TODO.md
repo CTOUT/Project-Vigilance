@@ -48,8 +48,8 @@
 - [x] **Deterministic Git Build Numbers & In-Game Provenance:**
   - Replaced wall-clock `DateTime.UtcNow` timestamps in `Geoscape.csproj` with centralised, commit-deterministic `GenerateBuildMetadata` in `Directory.Build.targets` across all 5 modules (`Version`, Git commit height `BuildNumber`, `CommitHash`, `CommitDate`, `IsDirty`).
   - Updated startup console telemetry and `GeoscapeSettings` `Diagnostics` tab to display deterministic `v<Version>.<BuildNumber>+<CommitHash>[-dirty] | <Config> | <CommitDate>` provenance.
-- [ ] **Per-Module Versioning & Selective Release Uplift Policy:**
-  - Evaluate whether unchanged modules (`Core`, `Orbital`, `Aquatics`, `Thermal`, `Geoscape`) should retain independent per-module version/build numbers (e.g. path-scoped Git commit height / manifest version) rather than lockstep suite-wide uplifts when only a subset of modules changes.
+- [x] **Per-Module Versioning & Selective Release Uplift Policy:**
+  - Adopted hybrid per-module versioning: `Directory.Build.targets` scopes Git build height, commit hash, commit date, and dirty flag per module directory (`Core/`, `Geoscape/`, `Orbital/`, `Aquatics/`, `Thermal/`), emits per-assembly `ProjectVigilance.ModuleVersion` metadata surfaced in the `Diagnostics` tab via `VigilanceModuleManager`, and documents selective Steam Workshop publishing in `docs/release-process.md`.
 - [x] **GPU Shroud Atmosphere Shader (`PV_ShroudShell.frag.glsl`) & Intensity Slider:**
   - Replace CPU per-vertex nebula colour re-uploads in `WorldDrawLayer_ShroudShell` with a native RimWorld 1.7 `#version 450` GLSL fragment shader driven by `_GameSeconds` and a live uniform (`_ShroudParams`) for zero-CPU per-pixel nebula drift and frontier edge glow.
   - Replace or augment the subtle `ShroudEffectLevel` preset dropdown with a continuous **Shroud Atmosphere Intensity** slider (`0%` flat obsidian to `100%` vivid nebula) with instant uniform sync and zero-motion support (`reduceShroudMotion`).
@@ -200,7 +200,7 @@
 - [ ] Build amphibious transport capabilities (Triton analogue for aquatic sites).
 - [ ] **Orbit-Layer Craft Visibility Policy (4-Tier Domain Rule):** Expose Phase 4 Air & Sub-Orbital craft (interceptors, Skyranger dropships, atmospheric UFOs) alongside Space/Orbital entities (`IOrbitalEntity`) and strategic colonies (`MapParent`) on the `Orbit` camera layer, keeping tactical ground foot/animal caravans and unmanned outposts culled to the `Surface` layer.
 - [ ] **Aerial Recon Sweeps & External Craft Sensor Hooks:** Grant interceptors, Skyranger dropships, and external vehicle/shuttle integrations (Odyssey shuttles, Vehicles Framework via `PatchOperationFindMod` + `DefModExtension_Sensor`) bounded corridor recon along flight paths gated by fuel, altitude, and airspace SAM/ASAT risk ([`docs/all_source_intelligence_and_exploration_plan.md`](docs/all_source_intelligence_and_exploration_plan.md)).
-- [ ] **Blind Flight Diversion & Point-of-No-Return Fuel Envelopes:** Add craft-agnostic `BlindFlightDiversionUtility` (allow surface-to-surface launches into shrouded hexes without hover sonar-probing, auto-diverting at commit time via BFS to the nearest viable landing tile within fuel range and revealing inspected tiles as `Haze`) and `FlightFuelEnvelope` (render an inner amber round-trip "Point of No Return" / Bingo Fuel ring alongside max one-way range, with one-way mission advisories/confirmations for Interceptors, Skyrangers, Avengers, and Gravships).
+- [ ] **Point-of-No-Return Fuel Envelopes & Craft Flight Integration:** Build `FlightFuelEnvelope` (render an inner amber round-trip "Point of No Return" / Bingo Fuel ring alongside max one-way range, with one-way mission advisories/confirmations for Interceptors, Skyrangers, Avengers, and Gravships) and extend `BlindFlightDiversionUtility` to Phase 4 craft.
 - [ ] **Standalone Test:** Validate interception combat and dropship deployment against standard pirate shuttles without Module 1.
 
 ---

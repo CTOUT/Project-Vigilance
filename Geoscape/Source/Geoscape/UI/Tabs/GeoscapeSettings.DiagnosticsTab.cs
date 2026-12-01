@@ -82,9 +82,17 @@ public partial class GeoscapeSettings
             string versionInfo = string.Empty;
             if (isActive)
             {
-                versionInfo = mod.Id == ProjectVigilance.Core.Modules.VigilanceModuleId.Geoscape
-                    ? $" ({GeoscapeMod.FormatBuildDetails()})"
-                    : $" (v{BuildInfo.Version}.{BuildInfo.BuildNumber})";
+                if (mod.Id == ProjectVigilance.Core.Modules.VigilanceModuleId.Geoscape)
+                {
+                    versionInfo = $" ({GeoscapeMod.FormatBuildDetails()})";
+                }
+                else
+                {
+                    string? moduleVersion = ProjectVigilance.Core.Modules.VigilanceModuleManager.GetModuleVersion(mod.Id);
+                    versionInfo = !string.IsNullOrEmpty(moduleVersion)
+                        ? $" ({moduleVersion})"
+                        : $" (v{BuildInfo.Version})";
+                }
             }
 
             Widgets.Label(new Rect(rowRect.x + 4f, rowRect.y + 2f, leftWidth - 4f, rowHeight - 2f), $"• {mod.DisplayName}{versionInfo}");

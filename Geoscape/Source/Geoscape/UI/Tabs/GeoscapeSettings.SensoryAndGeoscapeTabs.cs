@@ -260,21 +260,12 @@ public partial class GeoscapeSettings
 
             DrawToggleableCheckbox(
                 rightCol,
-                VigilanceLoc.Tr("PV_Settings_OdysseyOrbitalNadirSurvey", "Orbital Nadir Geography Survey (Haze)"),
-                ref enableOrbitalNadirSurvey,
+                VigilanceLoc.Tr("PV_Settings_OdysseyBlindFlightDiversion", "Blind Shrouded Landing Diversion"),
+                ref enableBlindFlightDiversion,
                 VigilanceLoc.Tr(
-                    "PV_Settings_OdysseyOrbitalNadirSurvey_Desc",
-                    "Projects a bounded static-geography Haze window directly beneath player-occupied orbital stations or ships so you can pick a landing site without leaking moving contacts."),
+                    "PV_Settings_OdysseyBlindFlightDiversion_Desc",
+                    "Allows launching into shrouded Fog of War hexes within fuel range; if the target hex is unlandable (e.g. ocean or impassable mountain), the pilot automatically diverts to the nearest viable tile within fuel range."),
                 odysseyActive);
-
-            if (odysseyActive && enableOrbitalNadirSurvey)
-            {
-                rightCol.Label(VigilanceLoc.Tr(
-                    "PV_Settings_OdysseyOrbitalNadirRadius",
-                    "Orbital nadir survey radius: {0} hexes",
-                    orbitalNadirSurveyRadius.ToString()));
-                orbitalNadirSurveyRadius = Mathf.RoundToInt(rightCol.Slider(orbitalNadirSurveyRadius, 4f, 25f));
-            }
         }
         rightCol.End();
 

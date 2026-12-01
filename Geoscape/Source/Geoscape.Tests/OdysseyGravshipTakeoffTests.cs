@@ -52,6 +52,34 @@ public sealed class OdysseyGravshipTakeoffTests
     }
 
     [TestMethod]
+    public void ShouldPreserveMapOnGravshipTakeoff_EmptyOrbitalRelayClosesCleanly()
+    {
+        Assert.IsFalse(OdysseyGravshipTakeoff_Patch.ShouldPreserveMapOnGravshipTakeoff(
+            nonDestructiveEnabled: true,
+            preserveColoniesEnabled: true,
+            mapHasGravAnchor: false,
+            isPlayerHome: true,
+            hasRemainingPlayerPawns: false,
+            isTemporaryOrbitalRelay: true));
+
+        Assert.IsTrue(OdysseyGravshipTakeoff_Patch.ShouldPreserveMapOnGravshipTakeoff(
+            nonDestructiveEnabled: true,
+            preserveColoniesEnabled: true,
+            mapHasGravAnchor: false,
+            isPlayerHome: true,
+            hasRemainingPlayerPawns: true,
+            isTemporaryOrbitalRelay: true));
+
+        Assert.IsTrue(OdysseyGravshipTakeoff_Patch.ShouldPreserveMapOnGravshipTakeoff(
+            nonDestructiveEnabled: true,
+            preserveColoniesEnabled: true,
+            mapHasGravAnchor: true,
+            isPlayerHome: true,
+            hasRemainingPlayerPawns: false,
+            isTemporaryOrbitalRelay: true));
+    }
+
+    [TestMethod]
     [DataRow("GravshipLaunch", true)]
     [DataRow("gravshiplaunch", true)]
     [DataRow("AbandonedSettlement", true)]

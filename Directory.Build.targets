@@ -1,6 +1,18 @@
 <Project>
   <Target Name="GenerateBuildMetadata" BeforeTargets="BeforeCompile" Condition="'$(MSBuildProjectName)' != 'Geoscape.Tests'">
-    <Exec Command="git rev-list --count HEAD"
+    <PropertyGroup>
+      <_ModuleRootDir Condition="'$(MSBuildProjectName)' == 'ProjectVigilance.Core'">Core</_ModuleRootDir>
+      <_ModuleRootDir Condition="'$(MSBuildProjectName)' == 'Geoscape'">Geoscape</_ModuleRootDir>
+      <_ModuleRootDir Condition="'$(MSBuildProjectName)' == 'ProjectVigilance.Orbital'">Orbital</_ModuleRootDir>
+      <_ModuleRootDir Condition="'$(MSBuildProjectName)' == 'ProjectVigilance.Aquatics'">Aquatics</_ModuleRootDir>
+      <_ModuleRootDir Condition="'$(MSBuildProjectName)' == 'ProjectVigilance.Thermal'">Thermal</_ModuleRootDir>
+      <_GitPathScope Condition="'$(_ModuleRootDir)' != ''"> -- $(_ModuleRootDir)</_GitPathScope>
+      <_GitHashFmt Condition="$([MSBuild]::IsOSPlatform('Windows'))">%25%25h</_GitHashFmt>
+      <_GitHashFmt Condition="'$(_GitHashFmt)' == ''">%25h</_GitHashFmt>
+      <_GitDateFmt Condition="$([MSBuild]::IsOSPlatform('Windows'))">%25%25cs</_GitDateFmt>
+      <_GitDateFmt Condition="'$(_GitDateFmt)' == ''">%25cs</_GitDateFmt>
+    </PropertyGroup>
+    <Exec Command="git rev-list --count HEAD$(_GitPathScope)"
           WorkingDirectory="$(MSBuildThisFileDirectory)"
           ConsoleToMSBuild="true"
           StandardOutputImportance="low"
@@ -9,7 +21,7 @@
           ContinueOnError="true">
       <Output TaskParameter="ConsoleOutput" PropertyName="_GitBuildNumber" />
     </Exec>
-    <Exec Command="git rev-parse --short=7 HEAD"
+    <Exec Command="git log -n 1 --abbrev=7 --format=$(_GitHashFmt) HEAD$(_GitPathScope)"
           WorkingDirectory="$(MSBuildThisFileDirectory)"
           ConsoleToMSBuild="true"
           StandardOutputImportance="low"
@@ -18,11 +30,7 @@
           ContinueOnError="true">
       <Output TaskParameter="ConsoleOutput" PropertyName="_GitCommitHash" />
     </Exec>
-    <PropertyGroup>
-      <_GitDateFmt Condition="$([MSBuild]::IsOSPlatform('Windows'))">%25%25cs</_GitDateFmt>
-      <_GitDateFmt Condition="'$(_GitDateFmt)' == ''">%25cs</_GitDateFmt>
-    </PropertyGroup>
-    <Exec Command="git show -s --format=$(_GitDateFmt) HEAD"
+    <Exec Command="git log -n 1 --format=$(_GitDateFmt) HEAD$(_GitPathScope)"
           WorkingDirectory="$(MSBuildThisFileDirectory)"
           ConsoleToMSBuild="true"
           StandardOutputImportance="low"
@@ -31,7 +39,7 @@
           ContinueOnError="true">
       <Output TaskParameter="ConsoleOutput" PropertyName="_GitCommitDate" />
     </Exec>
-    <Exec Command="git status --porcelain"
+    <Exec Command="git status --porcelain$(_GitPathScope)"
           WorkingDirectory="$(MSBuildThisFileDirectory)"
           ConsoleToMSBuild="true"
           StandardOutputImportance="low"
@@ -52,14 +60,18 @@
       <GitCommitDate Condition="'$(GitCommitDate)' == ''">unknown</GitCommitDate>
       <GitIsDirty Condition="'$(_GitStatusOutput)' != ''">true</GitIsDirty>
       <GitIsDirty Condition="'$(GitIsDirty)' == ''">false</GitIsDirty>
+      <_GitDirtySuffix Condition="'$(GitIsDirty)' == 'true'">-dirty</_GitDirtySuffix>
+      <_ModuleVersionLabel>v$(Version).$(GitBuildNumber)+$(GitCommitHash)$(_GitDirtySuffix)</_ModuleVersionLabel>
       <BuildInfoFile>$(IntermediateOutputPath)BuildMetadata.g.cs</BuildInfoFile>
     </PropertyGroup>
 
     <ItemGroup>
       <BuildInfoLines Include="// &lt;auto-generated /&gt;" />
+      <BuildInfoLines Include="[assembly: System.Reflection.AssemblyMetadata(&quot;ProjectVigilance.ModuleVersion&quot;, &quot;$(_ModuleVersionLabel)&quot;)]" />
       <BuildInfoLines Include="namespace $(BuildInfoNamespace)%3b" />
       <BuildInfoLines Include="internal static class BuildInfo" />
       <BuildInfoLines Include="{" />
+      <BuildInfoLines Include="    public const string ModuleRoot = &quot;$(_ModuleRootDir)&quot;%3b" />
       <BuildInfoLines Include="    public const string Version = &quot;$(Version)&quot;%3b" />
       <BuildInfoLines Include="    public const string BuildNumber = &quot;$(GitBuildNumber)&quot;%3b" />
       <BuildInfoLines Include="    public const string CommitHash = &quot;$(GitCommitHash)&quot;%3b" />

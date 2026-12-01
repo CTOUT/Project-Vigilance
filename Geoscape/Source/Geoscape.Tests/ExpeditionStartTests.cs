@@ -206,8 +206,7 @@ public sealed class ExpeditionStartTests
         GeoscapeMod.Settings.expeditionKitCarryFraction = 0.85f;
         GeoscapeMod.Settings.expeditionBeaconCooldownDays = 7;
         GeoscapeMod.Settings.applySettingsToDevQuicktest = true;
-        GeoscapeMod.Settings.enableOrbitalNadirSurvey = false;
-        GeoscapeMod.Settings.orbitalNadirSurveyRadius = 22;
+        GeoscapeMod.Settings.enableBlindFlightDiversion = false;
 
         GeoscapeMod.Settings.ResetToDefaults();
 
@@ -215,8 +214,75 @@ public sealed class ExpeditionStartTests
         Assert.AreEqual(0.60f, GeoscapeMod.Settings.expeditionKitCarryFraction, 0.001f);
         Assert.AreEqual(3, GeoscapeMod.Settings.expeditionBeaconCooldownDays);
         Assert.IsFalse(GeoscapeMod.Settings.applySettingsToDevQuicktest);
-        Assert.IsTrue(GeoscapeMod.Settings.enableOrbitalNadirSurvey);
-        Assert.AreEqual(12, GeoscapeMod.Settings.orbitalNadirSurveyRadius);
+        Assert.IsTrue(GeoscapeMod.Settings.enableBlindFlightDiversion);
+    }
+
+    [TestMethod]
+    public void BlindFlightDiversionUtility_DirectlyViableTarget_ReturnsUnchangedWithoutDivert()
+    {
+        RimWorld.Planet.PlanetTile target = new(100);
+        RimWorld.Planet.PlanetTile resolved = ProjectVigilance.Geoscape.Sensory.BlindFlightDiversionUtility.ResolveNearestViableLandingTile(
+            target,
+            isViableAndWithinFuelRange: t => t.tileId == 100,
+            getNeighbors: (_, _) => { },
+            maxSearchRadius: 10,
+            out bool wasDiverted);
+
+        Assert.AreEqual(100, resolved.tileId);
+        Assert.IsFalse(wasDiverted);
+    }
+
+    [TestMethod]
+    public void BlindFlightDiversionUtility_UnviableTarget_DivertsToClosestViableInFuelRange()
+    {
+        // Linear chain: 10 (ocean) -> 11 (ocean) -> 12 (land, in fuel) -> 13 (land, out of fuel)
+        Dictionary<int, int[]> graph = new()
+        {
+            [10] = new[] { 11, 20 },
+            [11] = new[] { 10, 12 },
+            [12] = new[] { 11, 13 },
+            [20] = new[] { 10, 21 }, // 20 is land, but outside fuel range!
+            [21] = new[] { 20 }
+        };
+
+        RimWorld.Planet.PlanetTile resolved = ProjectVigilance.Geoscape.Sensory.BlindFlightDiversionUtility.ResolveNearestViableLandingTile(
+            new RimWorld.Planet.PlanetTile(10),
+            isViableAndWithinFuelRange: t => t.tileId == 12,
+            getNeighbors: (t, list) =>
+            {
+                if (graph.TryGetValue(t.tileId, out int[]? next))
+                {
+                    for (int i = 0; i < next.Length; i++)
+                    {
+                        list.Add(new RimWorld.Planet.PlanetTile(next[i]));
+                    }
+                }
+            },
+            maxSearchRadius: 5,
+            out bool wasDiverted);
+
+        Assert.AreEqual(12, resolved.tileId);
+        Assert.IsTrue(wasDiverted);
+    }
+
+    [TestMethod]
+    public void BlindFlightDiversionUtility_NoViableTileWithinFuelRange_ReturnsInvalid()
+    {
+        RimWorld.Planet.PlanetTile resolved = ProjectVigilance.Geoscape.Sensory.BlindFlightDiversionUtility.ResolveNearestViableLandingTile(
+            new RimWorld.Planet.PlanetTile(10),
+            isViableAndWithinFuelRange: _ => false,
+            getNeighbors: (t, list) =>
+            {
+                if (t.tileId < 15)
+                {
+                    list.Add(new RimWorld.Planet.PlanetTile(t.tileId + 1));
+                }
+            },
+            maxSearchRadius: 5,
+            out bool wasDiverted);
+
+        Assert.IsFalse(resolved.Valid);
+        Assert.IsFalse(wasDiverted);
     }
 
     [TestMethod]

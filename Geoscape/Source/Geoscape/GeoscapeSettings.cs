@@ -93,8 +93,7 @@ public partial class GeoscapeSettings : ModSettings
     public bool enableInterFactionCollisions = true;
     public bool nonDestructiveGravcoreTakeoff = true;
     public bool preserveUnanchoredColoniesOnTakeoff = true;
-    public bool enableOrbitalNadirSurvey = true;
-    public int orbitalNadirSurveyRadius = 12;
+    public bool enableBlindFlightDiversion = true;
     public ShroudEffectLevel shroudEffects = ShroudEffectLevel.Subtle;
     public float shroudAtmosphereIntensity = 0.45f;
     public bool reduceShroudMotion = false;
@@ -267,9 +266,7 @@ public partial class GeoscapeSettings : ModSettings
         Scribe_Values.Look(ref enableInterFactionCollisions, "enableInterFactionCollisions", true);
         Scribe_Values.Look(ref nonDestructiveGravcoreTakeoff, "nonDestructiveGravcoreTakeoff", true);
         Scribe_Values.Look(ref preserveUnanchoredColoniesOnTakeoff, "preserveUnanchoredColoniesOnTakeoff", true);
-        Scribe_Values.Look(ref enableOrbitalNadirSurvey, "enableOrbitalNadirSurvey", true);
-        Scribe_Values.Look(ref orbitalNadirSurveyRadius, "orbitalNadirSurveyRadius", 12);
-        orbitalNadirSurveyRadius = Mathf.Clamp(orbitalNadirSurveyRadius, 4, 25);
+        Scribe_Values.Look(ref enableBlindFlightDiversion, "enableBlindFlightDiversion", true);
         Scribe_Values.Look(ref shroudEffects, "shroudEffects", ShroudEffectLevel.Subtle);
         float loadedIntensity = Scribe.mode == LoadSaveMode.LoadingVars ? -1f : shroudAtmosphereIntensity;
         Scribe_Values.Look(ref loadedIntensity, "shroudAtmosphereIntensity", -1f);
@@ -647,8 +644,7 @@ public partial class GeoscapeSettings : ModSettings
         maxContextualColoniesShown = 2;
         nonDestructiveGravcoreTakeoff = true;
         preserveUnanchoredColoniesOnTakeoff = true;
-        enableOrbitalNadirSurvey = true;
-        orbitalNadirSurveyRadius = 12;
+        enableBlindFlightDiversion = true;
         shroudEffects = ShroudEffectLevel.Subtle;
         shroudAtmosphereIntensity = 0.45f;
         reduceShroudMotion = false;

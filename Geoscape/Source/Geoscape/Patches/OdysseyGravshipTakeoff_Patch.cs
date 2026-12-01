@@ -29,7 +29,8 @@ public static class OdysseyGravshipTakeoff_Patch
         bool preserveColoniesEnabled,
         bool mapHasGravAnchor,
         bool isPlayerHome,
-        bool hasRemainingPlayerPawns)
+        bool hasRemainingPlayerPawns,
+        bool isTemporaryOrbitalRelay = false)
     {
         if (mapHasGravAnchor)
         {
@@ -41,8 +42,17 @@ public static class OdysseyGravshipTakeoff_Patch
             return false;
         }
 
+        if (isTemporaryOrbitalRelay && !hasRemainingPlayerPawns)
+        {
+            return false;
+        }
+
         return isPlayerHome || hasRemainingPlayerPawns;
     }
+
+    internal static bool IsTemporaryOrbitalRelayMap(Map? map) =>
+        map != null &&
+        string.Equals(map.generatorDef?.defName, "OrbitalRelay", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Returns true if the world object defName represents a permanent tile-destroying
@@ -114,13 +124,15 @@ public static class OdysseyGravshipTakeoff_Patch
             bool isPlayerHome = ___map.IsPlayerHome ||
                                 (___map.Parent is Settlement settlement && settlement.Faction == Faction.OfPlayerSilentFail);
             bool hasRemainingPawns = HasUnboardedPlayerPawns(___map, engine);
+            bool isOrbitalRelay = IsTemporaryOrbitalRelayMap(___map);
 
             if (ShouldPreserveMapOnGravshipTakeoff(
                     settings.nonDestructiveGravcoreTakeoff,
                     settings.preserveUnanchoredColoniesOnTakeoff,
                     ___mapHasGravAnchor,
                     isPlayerHome,
-                    hasRemainingPawns))
+                    hasRemainingPawns,
+                    isOrbitalRelay))
             {
                 ___mapHasGravAnchor = true;
                 Log.Message($"[Project Vigilance] Non-destructive gravcore takeoff: preserving map at tile {___map.Tile} without Grav Anchor.");
