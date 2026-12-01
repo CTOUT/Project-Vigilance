@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
@@ -26,6 +26,11 @@ public static class WorldSelector_HandleWorldClicks_Patch
     {
         if (Event.current.type == EventType.MouseDown && Event.current.button == 1)
         {
+            if (Find.TilePicker?.Active == true || Find.WorldTargeter?.IsTargeting == true)
+            {
+                return true;
+            }
+
             var world = Current.Game != null ? Find.World : null;
             if (world == null)
             {
@@ -114,10 +119,35 @@ public static class WorldSelector_HandleWorldClicks_Patch
         return null;
     }
 
+    private static bool AreOnSameLayer(PlanetTile tileA, PlanetTile tileB)
+    {
+        if (!tileA.Valid || !tileB.Valid)
+        {
+            return false;
+        }
+
+        if (Find.World?.grid == null)
+        {
+            return true;
+        }
+
+        return tileA.Layer == tileB.Layer;
+    }
+
     private static int GetApproxDistance(WorldGrid? grid, PlanetTile tileA, PlanetTile tileB)
     {
+        if (!tileA.Valid || !tileB.Valid)
+        {
+            return int.MaxValue;
+        }
+
         if (grid != null)
         {
+            if (tileA.Layer != tileB.Layer)
+            {
+                return int.MaxValue;
+            }
+
             return Mathf.RoundToInt(grid.ApproxDistanceInTiles(tileA, tileB));
         }
         return Math.Abs(tileA.tileId - tileB.tileId);
@@ -159,8 +189,12 @@ public static class WorldSelector_HandleWorldClicks_Patch
         var worldObjectsHolder = world != null ? world.worldObjects : null;
         var worldGrid = world != null ? world.grid : null;
 
-        var playerCaravans = (caravans ?? (worldObjectsHolder?.Caravans?.Where(c => c != null && c.Faction?.IsPlayer == true && c.Spawned) ?? Enumerable.Empty<Caravan>())).ToList();
-        var playerSettlements = (settlements ?? (worldObjectsHolder?.Settlements?.Where(s => s != null && s.Faction?.IsPlayer == true && s.Map != null) ?? Enumerable.Empty<Settlement>())).ToList();
+        var playerCaravans = (caravans ?? (worldObjectsHolder?.Caravans?.Where(c => c != null && c.Faction?.IsPlayer == true && c.Spawned) ?? Enumerable.Empty<Caravan>()))
+            .Where(c => c != null && AreOnSameLayer(c.Tile, clickedTile))
+            .ToList();
+        var playerSettlements = (settlements ?? (worldObjectsHolder?.Settlements?.Where(s => s != null && s.Faction?.IsPlayer == true && s.Map != null) ?? Enumerable.Empty<Settlement>()))
+            .Where(s => s != null && AreOnSameLayer(s.Tile, clickedTile))
+            .ToList();
 
         if (playerCaravans.Count == 0 && playerSettlements.Count == 0)
         {

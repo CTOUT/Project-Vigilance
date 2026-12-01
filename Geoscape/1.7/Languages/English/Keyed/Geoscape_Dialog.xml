@@ -15,4 +15,10 @@
 
   <PV_Profile_Custom_Title>Custom</PV_Profile_Custom_Title>
   <PV_Profile_Custom_Desc>Fine-tuned custom ruleset configured through individual simulation toggles.</PV_Profile_Custom_Desc>
+
+  <!-- Odyssey Gravship Evacuation Choice -->
+  <PV_Odyssey_EvacuateSiteTitle>Unanchored Settlement Evacuation</PV_Odyssey_EvacuateSiteTitle>
+  <PV_Odyssey_EvacuateSiteBody>No colonists or prisoners remain at {0}. Would you like to abandon this site upon takeoff, or keep the settlement active?</PV_Odyssey_EvacuateSiteBody>
+  <PV_Odyssey_EvacuateAbandon>Abandon Site</PV_Odyssey_EvacuateAbandon>
+  <PV_Odyssey_EvacuateKeep>Keep Settlement Active</PV_Odyssey_EvacuateKeep>
 </LanguageData>

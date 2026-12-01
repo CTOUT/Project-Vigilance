@@ -80,6 +80,54 @@ public sealed class OdysseyGravshipTakeoffTests
     }
 
     [TestMethod]
+    public void ShouldPromptAbandonEmptyUnanchoredSettlement_OnlyPromptsForEmptySurfaceSettlement()
+    {
+        Assert.IsTrue(OdysseyGravshipTakeoff_Patch.ShouldPromptAbandonEmptyUnanchoredSettlement(
+            nonDestructiveEnabled: true,
+            preserveColoniesEnabled: true,
+            mapHasGravAnchor: false,
+            isPlayerHome: true,
+            hasRemainingPlayerPawns: false,
+            isTemporaryOrbitalRelay: false));
+
+        Assert.IsFalse(OdysseyGravshipTakeoff_Patch.ShouldPromptAbandonEmptyUnanchoredSettlement(
+            nonDestructiveEnabled: true,
+            preserveColoniesEnabled: true,
+            mapHasGravAnchor: false,
+            isPlayerHome: true,
+            hasRemainingPlayerPawns: true,
+            isTemporaryOrbitalRelay: false));
+
+        Assert.IsFalse(OdysseyGravshipTakeoff_Patch.ShouldPromptAbandonEmptyUnanchoredSettlement(
+            nonDestructiveEnabled: true,
+            preserveColoniesEnabled: true,
+            mapHasGravAnchor: true,
+            isPlayerHome: true,
+            hasRemainingPlayerPawns: false,
+            isTemporaryOrbitalRelay: false));
+
+        Assert.IsFalse(OdysseyGravshipTakeoff_Patch.ShouldPromptAbandonEmptyUnanchoredSettlement(
+            nonDestructiveEnabled: true,
+            preserveColoniesEnabled: true,
+            mapHasGravAnchor: false,
+            isPlayerHome: true,
+            hasRemainingPlayerPawns: false,
+            isTemporaryOrbitalRelay: true));
+    }
+
+    [TestMethod]
+    public void PendingAbandonChoice_ConsumesOncePerMap()
+    {
+        OdysseyGravshipTakeoff_Patch.ClearPendingAbandonChoice();
+        OdysseyGravshipTakeoff_Patch.SetPendingAbandonChoice(mapUniqueId: 42, abandonSite: true);
+
+        Assert.IsFalse(OdysseyGravshipTakeoff_Patch.TryConsumePendingAbandonChoice(99, out _));
+        Assert.IsTrue(OdysseyGravshipTakeoff_Patch.TryConsumePendingAbandonChoice(42, out bool abandon));
+        Assert.IsTrue(abandon);
+        Assert.IsFalse(OdysseyGravshipTakeoff_Patch.TryConsumePendingAbandonChoice(42, out _));
+    }
+
+    [TestMethod]
     [DataRow("GravshipLaunch", true)]
     [DataRow("gravshiplaunch", true)]
     [DataRow("AbandonedSettlement", true)]
