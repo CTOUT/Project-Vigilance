@@ -21,4 +21,9 @@
   <PV_Odyssey_EvacuateSiteBody>No colonists or prisoners remain at {0}. Would you like to abandon this site upon takeoff, or keep the settlement active?</PV_Odyssey_EvacuateSiteBody>
   <PV_Odyssey_EvacuateAbandon>Abandon Site</PV_Odyssey_EvacuateAbandon>
   <PV_Odyssey_EvacuateKeep>Keep Settlement Active</PV_Odyssey_EvacuateKeep>
+  <PV_Odyssey_PreserveLaunchTitle>Confirm Gravship Launch</PV_Odyssey_PreserveLaunchTitle>
+  <PV_Odyssey_PreserveLaunchBody>Launch gravship from {0}? Remaining colonists will keep this settlement active without requiring a Grav Anchor.</PV_Odyssey_PreserveLaunchBody>
+  <PV_Odyssey_PreserveLaunchAccept>Launch</PV_Odyssey_PreserveLaunchAccept>
+  <PV_Odyssey_PreserveLaunchCancel>Cancel</PV_Odyssey_PreserveLaunchCancel>
+  <PV_Flight_BlindJumpNoTarget>No viable landing site found within gravship fuel range.</PV_Flight_BlindJumpNoTarget>
 </LanguageData>

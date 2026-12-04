@@ -94,6 +94,9 @@ public partial class GeoscapeSettings : ModSettings
     public bool nonDestructiveGravcoreTakeoff = true;
     public bool preserveUnanchoredColoniesOnTakeoff = true;
     public bool enableBlindFlightDiversion = true;
+    public GravshipStartIntelMode gravshipStartIntelMode = GravshipStartIntelMode.PartialFlightPath;
+    public bool temporaryAbandonedSettlementCooldown = true;
+    public int abandonedSettlementCooldownDays = 10;
     public ShroudEffectLevel shroudEffects = ShroudEffectLevel.Subtle;
     public float shroudAtmosphereIntensity = 0.45f;
     public bool reduceShroudMotion = false;
@@ -267,6 +270,10 @@ public partial class GeoscapeSettings : ModSettings
         Scribe_Values.Look(ref nonDestructiveGravcoreTakeoff, "nonDestructiveGravcoreTakeoff", true);
         Scribe_Values.Look(ref preserveUnanchoredColoniesOnTakeoff, "preserveUnanchoredColoniesOnTakeoff", true);
         Scribe_Values.Look(ref enableBlindFlightDiversion, "enableBlindFlightDiversion", true);
+        Scribe_Values.Look(ref gravshipStartIntelMode, "gravshipStartIntelMode", GravshipStartIntelMode.PartialFlightPath);
+        Scribe_Values.Look(ref temporaryAbandonedSettlementCooldown, "temporaryAbandonedSettlementCooldown", true);
+        Scribe_Values.Look(ref abandonedSettlementCooldownDays, "abandonedSettlementCooldownDays", 10);
+        abandonedSettlementCooldownDays = Mathf.Clamp(abandonedSettlementCooldownDays, 1, 60);
         Scribe_Values.Look(ref shroudEffects, "shroudEffects", ShroudEffectLevel.Subtle);
         float loadedIntensity = Scribe.mode == LoadSaveMode.LoadingVars ? -1f : shroudAtmosphereIntensity;
         Scribe_Values.Look(ref loadedIntensity, "shroudAtmosphereIntensity", -1f);
@@ -645,6 +652,9 @@ public partial class GeoscapeSettings : ModSettings
         nonDestructiveGravcoreTakeoff = true;
         preserveUnanchoredColoniesOnTakeoff = true;
         enableBlindFlightDiversion = true;
+        gravshipStartIntelMode = GravshipStartIntelMode.PartialFlightPath;
+        temporaryAbandonedSettlementCooldown = true;
+        abandonedSettlementCooldownDays = 10;
         shroudEffects = ShroudEffectLevel.Subtle;
         shroudAtmosphereIntensity = 0.45f;
         reduceShroudMotion = false;

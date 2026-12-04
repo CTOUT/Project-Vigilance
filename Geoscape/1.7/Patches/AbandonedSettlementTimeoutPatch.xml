@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <!-- Allow AbandonedSettlement world objects to expire cleanly after a configurable cooldown so tiles remain re-settleable -->
+  <Operation Class="PatchOperationConditional">
+    <xpath>Defs/WorldObjectDef[defName="AbandonedSettlement"]/comps</xpath>
+    <match Class="PatchOperationAdd">
+      <xpath>Defs/WorldObjectDef[defName="AbandonedSettlement"]/comps</xpath>
+      <value>
+        <li Class="WorldObjectCompProperties_Timeout" />
+      </value>
+    </match>
+    <nomatch Class="PatchOperationAdd">
+      <xpath>Defs/WorldObjectDef[defName="AbandonedSettlement"]</xpath>
+      <value>
+        <comps>
+          <li Class="WorldObjectCompProperties_Timeout" />
+        </comps>
+      </value>
+    </nomatch>
+  </Operation>
+</Patch>

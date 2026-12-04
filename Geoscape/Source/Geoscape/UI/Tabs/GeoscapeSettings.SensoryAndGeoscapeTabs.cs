@@ -266,6 +266,25 @@ public partial class GeoscapeSettings
                     "PV_Settings_OdysseyBlindFlightDiversion_Desc",
                     "Allows launching into shrouded Fog of War hexes within fuel range; if the target hex is unlandable (e.g. ocean or impassable mountain), the pilot automatically diverts to the nearest viable tile within fuel range."),
                 odysseyActive);
+
+            DrawGravshipStartIntelSelector(rightCol, odysseyActive);
+            DrawToggleableCheckbox(
+                rightCol,
+                VigilanceLoc.Tr("PV_Settings_TempAbandonedSettlement", "Timed Abandoned Settlement Cooldown"),
+                ref temporaryAbandonedSettlementCooldown,
+                VigilanceLoc.Tr(
+                    "PV_Settings_TempAbandonedSettlement_Desc",
+                    "Abandoned settlements expire after a cooldown instead of permanently blocking the tile, preventing quick resource re-farming while keeping every hex re-settleable."),
+                enabled: true);
+
+            if (temporaryAbandonedSettlementCooldown)
+            {
+                rightCol.Label(VigilanceLoc.Tr(
+                    "PV_Settings_TempAbandonedSettlementDays",
+                    "Abandoned settlement cooldown: {0} days",
+                    abandonedSettlementCooldownDays.ToString()));
+                abandonedSettlementCooldownDays = Mathf.RoundToInt(rightCol.Slider(abandonedSettlementCooldownDays, 1f, 60f));
+            }
         }
         rightCol.End();
 
@@ -311,4 +330,50 @@ public partial class GeoscapeSettings
             rules.WriteToDefaults(this);
         }
     }
+
+    private void DrawGravshipStartIntelSelector(Listing_Standard column, bool odysseyActive)
+    {
+        Rect row = column.GetRect(26f);
+        TooltipHandler.TipRegion(
+            row,
+            VigilanceLoc.Tr(
+                "PV_Settings_OdysseyGravshipStartIntel_Desc",
+                "Controls how much surface terrain is revealed as Explored Haze when starting an Orbital Relay gravship campaign under Fog of War (always bounded within gravship fuel range). Hardcore Vigilance defaults to Obscured."));
+
+        string activeLabel = GetGravshipStartIntelLabel(gravshipStartIntelMode);
+        string btnText = VigilanceLoc.Tr("PV_Settings_OdysseyGravshipStartIntel", "Gravship Start Intel: {0}", activeLabel);
+
+        if (!odysseyActive)
+        {
+            GUI.color = DisabledControlColor;
+            Widgets.ButtonText(row, btnText, active: false);
+            GUI.color = Color.white;
+            return;
+        }
+
+        if (Widgets.ButtonText(row, btnText))
+        {
+            List<FloatMenuOption> options = new();
+            foreach (Rules.GravshipStartIntelMode mode in Enum.GetValues(typeof(Rules.GravshipStartIntelMode)))
+            {
+                Rules.GravshipStartIntelMode captured = mode;
+                options.Add(new FloatMenuOption(GetGravshipStartIntelLabel(captured), () =>
+                {
+                    gravshipStartIntelMode = captured;
+                }));
+            }
+            Find.WindowStack.Add(new FloatMenu(options));
+        }
+    }
+
+    private static string GetGravshipStartIntelLabel(Rules.GravshipStartIntelMode mode) => mode switch
+    {
+        Rules.GravshipStartIntelMode.PartialFlightPath =>
+            VigilanceLoc.Tr("PV_Settings_GravshipStartIntel_PartialFlightPath", "Partial (Flight Path)"),
+        Rules.GravshipStartIntelMode.FullRange =>
+            VigilanceLoc.Tr("PV_Settings_GravshipStartIntel_FullRange", "Full (Orbital Scan)"),
+        Rules.GravshipStartIntelMode.Obscured =>
+            VigilanceLoc.Tr("PV_Settings_GravshipStartIntel_Obscured", "Obscured (Blind)"),
+        _ => mode.ToString()
+    };
 }

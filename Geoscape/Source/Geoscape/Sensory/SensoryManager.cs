@@ -170,6 +170,7 @@ public partial class SensoryManager : WorldComponent
     private byte[]? identifiedBytes;
     private int nextContactTrackingId = 1;
     private bool hasCompletedInitialTickRefresh;
+    private bool hasAttemptedGravshipStartSeed;
 
     /// <summary>
     /// Monotonically incremented whenever tile exploration, identification, active vision,
@@ -234,6 +235,7 @@ public partial class SensoryManager : WorldComponent
         Patches.WorldObject_Visibility_Patch.ClearVisibilityCaches();
         ExternalFogCompatibility.ResetAndRescan();
         hasCompletedInitialTickRefresh = false;
+        hasAttemptedGravshipStartSeed = fromLoad;
 
         // Eagerly initialize explored bitset and execute sensory sweep
         // so player colonies and caravans are revealed before the globe renders.
@@ -255,6 +257,10 @@ public partial class SensoryManager : WorldComponent
         }
         EnsureExploredArray();
         EnsureFeatureCenterTilesIndexed();
+        if (!fromLoad && GravshipStartIntelUtility.TrySeedOrbitalRelayStartIntel(this))
+        {
+            hasAttemptedGravshipStartSeed = true;
+        }
         PerformSensorySweep();
 
         if (Find.World?.grid?.Surface != null)
@@ -270,6 +276,12 @@ public partial class SensoryManager : WorldComponent
     public override void WorldComponentTick()
     {
         base.WorldComponentTick();
+
+        if (!hasAttemptedGravshipStartSeed && Find.TickManager.TicksGame <= 1)
+        {
+            hasAttemptedGravshipStartSeed = true;
+            GravshipStartIntelUtility.TrySeedOrbitalRelayStartIntel(this);
+        }
 
         if (!hasCompletedInitialTickRefresh && Find.TickManager.TicksGame <= 1)
         {

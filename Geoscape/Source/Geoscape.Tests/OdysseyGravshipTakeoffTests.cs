@@ -128,6 +128,59 @@ public sealed class OdysseyGravshipTakeoffTests
     }
 
     [TestMethod]
+    public void ShouldShowPreserveLaunchConfirmation_OnlyWhenUnanchoredColonyHasRemainingPawns()
+    {
+        Assert.IsTrue(OdysseyGravshipTakeoff_Patch.ShouldShowPreserveLaunchConfirmation(
+            nonDestructiveEnabled: true,
+            preserveColoniesEnabled: true,
+            mapHasGravAnchor: false,
+            isPlayerHome: true,
+            hasRemainingPlayerPawns: true));
+
+        Assert.IsFalse(OdysseyGravshipTakeoff_Patch.ShouldShowPreserveLaunchConfirmation(
+            nonDestructiveEnabled: true,
+            preserveColoniesEnabled: true,
+            mapHasGravAnchor: false,
+            isPlayerHome: true,
+            hasRemainingPlayerPawns: false));
+
+        Assert.IsFalse(OdysseyGravshipTakeoff_Patch.ShouldShowPreserveLaunchConfirmation(
+            nonDestructiveEnabled: true,
+            preserveColoniesEnabled: true,
+            mapHasGravAnchor: true,
+            isPlayerHome: true,
+            hasRemainingPlayerPawns: true));
+    }
+
+    [TestMethod]
+    public void TileHighlightVisibility_AllowsShroudedHighlightDuringActiveTilePicker()
+    {
+        PlanetTile tile = new(42);
+        Assert.IsFalse(ProjectVigilance.Geoscape.Sensory.TileHighlightVisibilityUtility.ShouldRenderSingleTileHighlight(
+            tile,
+            ProjectVigilance.Geoscape.Sensory.VisibilityMode.FogOfWar,
+            isPlaying: true,
+            isExplored: false,
+            isTilePickerActive: false));
+
+        Assert.IsTrue(ProjectVigilance.Geoscape.Sensory.TileHighlightVisibilityUtility.ShouldRenderSingleTileHighlight(
+            tile,
+            ProjectVigilance.Geoscape.Sensory.VisibilityMode.FogOfWar,
+            isPlaying: true,
+            isExplored: false,
+            isTilePickerActive: true,
+            isTileWithinLaunchRange: true));
+
+        Assert.IsFalse(ProjectVigilance.Geoscape.Sensory.TileHighlightVisibilityUtility.ShouldRenderSingleTileHighlight(
+            tile,
+            ProjectVigilance.Geoscape.Sensory.VisibilityMode.FogOfWar,
+            isPlaying: true,
+            isExplored: false,
+            isTilePickerActive: true,
+            isTileWithinLaunchRange: false));
+    }
+
+    [TestMethod]
     [DataRow("GravshipLaunch", true)]
     [DataRow("gravshiplaunch", true)]
     [DataRow("AbandonedSettlement", true)]

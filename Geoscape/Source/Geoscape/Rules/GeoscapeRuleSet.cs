@@ -25,6 +25,7 @@ public sealed class GeoscapeRuleSet : IExposable
     public readonly CampaignRule<bool> EarlyWarningLetters;
     public readonly CampaignRule<StartingSiteSelectionMode> StartingSiteSelection;
     public readonly CampaignRule<ExpeditionStartMode> ExpeditionStart;
+    public readonly CampaignRule<GravshipStartIntelMode> GravshipStartIntel;
 
     private readonly List<ICampaignRule> allRules;
     public IReadOnlyList<ICampaignRule> All => allRules;
@@ -178,6 +179,17 @@ public sealed class GeoscapeRuleSet : IExposable
             effects: RuleTransitionEffects.None,
             valueFormatter: FormatExpeditionStartMode);
 
+        GravshipStartIntel = new CampaignRule<GravshipStartIntelMode>(
+            "gravshipStartIntelMode",
+            "Gravship start intel",
+            "Controls how much surface terrain is revealed as Explored Haze when starting on an Odyssey Orbital Relay under Fog of War.",
+            RuleMutability.Immutable,
+            hardDefault: GravshipStartIntelMode.PartialFlightPath,
+            defaultSelector: d => d.gravshipStartIntelMode,
+            defaultWriter: (d, val) => d.gravshipStartIntelMode = val,
+            effects: RuleTransitionEffects.None,
+            valueFormatter: FormatGravshipStartIntelMode);
+
         allRules = new List<ICampaignRule>(13)
         {
             Visibility,
@@ -192,7 +204,8 @@ public sealed class GeoscapeRuleSet : IExposable
             ResetThreatCooldownOnArrival,
             EarlyWarningLetters,
             StartingSiteSelection,
-            ExpeditionStart
+            ExpeditionStart,
+            GravshipStartIntel
         };
     }
 
@@ -228,6 +241,14 @@ public sealed class GeoscapeRuleSet : IExposable
         ExpeditionStartMode.Disabled        => "Disabled",
         ExpeditionStartMode.ScenarioDefault => "Scenario Default",
         ExpeditionStartMode.ForceExpedition => "Force Expedition",
+        _ => m.ToString()
+    };
+
+    private static string FormatGravshipStartIntelMode(GravshipStartIntelMode m) => m switch
+    {
+        GravshipStartIntelMode.PartialFlightPath => "Partial (Flight Path)",
+        GravshipStartIntelMode.FullRange         => "Full (Orbital Scan)",
+        GravshipStartIntelMode.Obscured          => "Obscured (Blind)",
         _ => m.ToString()
     };
 
@@ -273,6 +294,7 @@ public sealed class GeoscapeRuleSet : IExposable
         EarlyWarningLetters.Value = other.EarlyWarningLetters.Value;
         StartingSiteSelection.Value = other.StartingSiteSelection.Value;
         ExpeditionStart.Value = other.ExpeditionStart.Value;
+        GravshipStartIntel.Value = other.GravshipStartIntel.Value;
         ClampIdentificationRadii();
     }
 
@@ -305,6 +327,7 @@ public sealed class GeoscapeRuleSet : IExposable
                 ResetThreatCooldownOnArrival.Value = false;
                 EarlyWarningLetters.Value = true;
                 StartingSiteSelection.Value = StartingSiteSelectionMode.AutomatedLandfall;
+                GravshipStartIntel.Value = GravshipStartIntelMode.PartialFlightPath;
                 break;
 
             case CampaignProfile.PlanetarySurveillance:
@@ -320,6 +343,7 @@ public sealed class GeoscapeRuleSet : IExposable
                 ResetThreatCooldownOnArrival.Value = false;
                 EarlyWarningLetters.Value = true;
                 StartingSiteSelection.Value = StartingSiteSelectionMode.ManualTargeting;
+                GravshipStartIntel.Value = GravshipStartIntelMode.PartialFlightPath;
                 break;
 
             case CampaignProfile.HardcoreVigilance:
@@ -335,6 +359,7 @@ public sealed class GeoscapeRuleSet : IExposable
                 ResetThreatCooldownOnArrival.Value = false;
                 EarlyWarningLetters.Value = true;
                 StartingSiteSelection.Value = StartingSiteSelectionMode.AutomatedLandfall;
+                GravshipStartIntel.Value = GravshipStartIntelMode.Obscured;
                 break;
 
             case CampaignProfile.Omniscient:
@@ -350,6 +375,7 @@ public sealed class GeoscapeRuleSet : IExposable
                 ResetThreatCooldownOnArrival.Value = false;
                 EarlyWarningLetters.Value = true;
                 StartingSiteSelection.Value = StartingSiteSelectionMode.ManualTargeting;
+                GravshipStartIntel.Value = GravshipStartIntelMode.PartialFlightPath;
                 break;
 
             case CampaignProfile.Custom:

@@ -215,4 +215,48 @@ public class SeamlessCameraZoomTests
             requiredNotches: 1,
             now: 20.05f));
     }
+
+    [TestMethod]
+    public void Overscroll_BlockedAndClearedWhileGravshipAnimationInProgress()
+    {
+        // Prime one notch before gravship animation begins
+        Assert.IsFalse(SeamlessCameraZoomUtility.TryAdvanceWorldOverscroll(
+            isAtBoundary: true,
+            zoomingIn: true,
+            scrollDeltaY: -3f,
+            requiredNotches: 2,
+            now: 40.0f));
+        Assert.IsTrue(SeamlessCameraZoomUtility.HasActiveVisualOverlay);
+
+        SeamlessCameraZoomUtility.SetGravshipAnimationOverrideForTesting(true);
+        Assert.IsTrue(SeamlessCameraZoomUtility.IsScrollBlockedByUI());
+        Assert.IsFalse(SeamlessCameraZoomUtility.TryAdvanceWorldOverscroll(
+            isAtBoundary: true,
+            zoomingIn: true,
+            scrollDeltaY: -3f,
+            requiredNotches: 2,
+            now: 40.1f));
+        Assert.IsFalse(SeamlessCameraZoomUtility.TryAdvanceMapOverscroll(
+            isAtBoundary: true,
+            zoomingOut: true,
+            scrollDeltaY: 3f,
+            requiredNotches: 1,
+            now: 40.15f));
+        Assert.IsFalse(SeamlessCameraZoomUtility.HasActiveVisualOverlay);
+
+        // Once animation finishes, normal overscroll resumes from zero
+        SeamlessCameraZoomUtility.SetGravshipAnimationOverrideForTesting(false);
+        Assert.IsFalse(SeamlessCameraZoomUtility.TryAdvanceWorldOverscroll(
+            isAtBoundary: true,
+            zoomingIn: true,
+            scrollDeltaY: -3f,
+            requiredNotches: 2,
+            now: 40.2f));
+        Assert.IsTrue(SeamlessCameraZoomUtility.TryAdvanceWorldOverscroll(
+            isAtBoundary: true,
+            zoomingIn: true,
+            scrollDeltaY: -3f,
+            requiredNotches: 2,
+            now: 40.3f));
+    }
 }

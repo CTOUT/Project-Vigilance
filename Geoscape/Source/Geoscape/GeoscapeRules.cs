@@ -75,4 +75,7 @@ public static class GeoscapeRules
         IsTutorialBypassActive
             ? ExpeditionStartMode.Disabled
             : GeoscapeCampaignRules.Active?.Rules.ExpeditionStart.Value ?? GeoscapeMod.Settings.expeditionStartMode;
+
+    public static GravshipStartIntelMode GravshipStartIntel =>
+        GeoscapeCampaignRules.Active?.Rules.GravshipStartIntel.Value ?? GeoscapeMod.Settings.gravshipStartIntelMode;
 }

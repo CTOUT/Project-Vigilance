@@ -93,8 +93,16 @@ Package ID: {1}</PV_Diag_ModTooltip>
   <PV_Settings_OdysseyPreserveColonies_Desc>Keeps player settlements and maps with remaining colonists intact during gravship takeoff without requiring a Grav Anchor. Empty temporary sites still close cleanly without scarring the tile.</PV_Settings_OdysseyPreserveColonies_Desc>
   <PV_Settings_OdysseyBlindFlightDiversion>Blind Shrouded Landing Diversion</PV_Settings_OdysseyBlindFlightDiversion>
   <PV_Settings_OdysseyBlindFlightDiversion_Desc>Allows launching into shrouded Fog of War hexes within fuel range; if the target hex is unlandable (e.g. ocean or impassable mountain), the pilot automatically diverts to the nearest viable tile within fuel range.</PV_Settings_OdysseyBlindFlightDiversion_Desc>
+  <PV_Settings_OdysseyGravshipStartIntel>Gravship Start Intel: {0}</PV_Settings_OdysseyGravshipStartIntel>
+  <PV_Settings_OdysseyGravshipStartIntel_Desc>Controls how much surface terrain is revealed as Explored Haze when starting an Orbital Relay gravship campaign under Fog of War (always bounded within gravship fuel range). Hardcore Vigilance defaults to Obscured.</PV_Settings_OdysseyGravshipStartIntel_Desc>
+  <PV_Settings_GravshipStartIntel_PartialFlightPath>Partial (Flight Path)</PV_Settings_GravshipStartIntel_PartialFlightPath>
+  <PV_Settings_GravshipStartIntel_FullRange>Full (Orbital Scan)</PV_Settings_GravshipStartIntel_FullRange>
+  <PV_Settings_GravshipStartIntel_Obscured>Obscured (Blind)</PV_Settings_GravshipStartIntel_Obscured>
   <PV_Flight_BlindDivert>Target sector unviable — pilot diverted to nearest safe landing zone within fuel range.</PV_Flight_BlindDivert>
   <PV_Flight_NoViableLandingInRange>No viable landing terrain found within fuel range of the selected sector.</PV_Flight_NoViableLandingInRange>
+  <PV_Settings_TempAbandonedSettlement>Timed Abandoned Settlement Cooldown</PV_Settings_TempAbandonedSettlement>
+  <PV_Settings_TempAbandonedSettlement_Desc>Abandoned settlements expire after a cooldown instead of permanently blocking the tile, preventing quick resource re-farming while keeping every hex re-settleable.</PV_Settings_TempAbandonedSettlement_Desc>
+  <PV_Settings_TempAbandonedSettlementDays>Abandoned settlement cooldown: {0} days</PV_Settings_TempAbandonedSettlementDays>
 
   <!-- Developer Diagnostics -->
   <PV_Diag_DevQuicktestApply>Apply Vigilance settings to Dev Quicktest</PV_Diag_DevQuicktestApply>

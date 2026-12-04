@@ -6,6 +6,7 @@ using ProjectVigilance.Geoscape.Sensory;
 using RimWorld;
 using RimWorld.Planet;
 using Verse;
+using Verse.Sound;
 
 namespace ProjectVigilance.Geoscape.Patches;
 
@@ -40,23 +41,60 @@ public static class GravshipLaunchTargeting_Patch
     [ThreadStatic]
     private static ActiveLaunchContext? activeContext;
 
+    private static ActiveLaunchContext? activeTargetingSession;
+
+    internal static bool IsTileWithinActiveGravshipRange(PlanetTile tile, out bool hasActiveGravshipTargeting)
+    {
+        ActiveLaunchContext? ctx = activeTargetingSession;
+        if (ctx == null || Find.TilePicker?.Active != true)
+        {
+            activeTargetingSession = null;
+            hasActiveGravshipTargeting = false;
+            return true;
+        }
+
+        hasActiveGravshipTargeting = true;
+        return IsWithinGravshipFuelAndRange(ctx.Console, ctx.Engine, ctx.OriginTile, tile);
+    }
+
     [HarmonyPatch(typeof(CompPilotConsole), nameof(CompPilotConsole.StartChoosingDestination_NewTemp))]
     public static class CompPilotConsole_StartChoosingDestination_Patch
     {
         [HarmonyPrefix]
-        public static void Prefix(CompPilotConsole? __instance, bool launching)
+        public static bool Prefix(CompPilotConsole? __instance, bool launching)
         {
             if (__instance?.engine == null || __instance.parent?.Map == null)
             {
                 activeContext = null;
-                return;
+                return true;
+            }
+
+            Map map = __instance.parent.Map;
+            if (launching &&
+                GeoscapeRules.VisibilityMode == VisibilityMode.FogOfWar &&
+                OdysseyGravshipTakeoff_Patch.IsTemporaryOrbitalRelayMap(map) &&
+                SensoryManager.Instance != null)
+            {
+                if (!SensoryManager.Instance.HasAnyExploredTile())
+                {
+                    GravshipStartIntelUtility.TrySeedOrbitalRelayStartIntel(SensoryManager.Instance);
+                }
+
+                if (!SensoryManager.Instance.HasAnyExploredTile())
+                {
+                    activeContext = null;
+                    activeTargetingSession = null;
+                    TryInitiateEmergencyOrbitalLaunch(__instance, __instance.engine);
+                    return false;
+                }
             }
 
             activeContext = new ActiveLaunchContext(
                 __instance,
                 __instance.engine,
-                __instance.parent.Map.Tile,
+                map.Tile,
                 launching);
+            return true;
         }
 
         [HarmonyFinalizer]
@@ -72,7 +110,8 @@ public static class GravshipLaunchTargeting_Patch
         [HarmonyPrefix]
         public static void Prefix(
             ref Func<PlanetTile, bool>? validator,
-            ref Action<PlanetTile>? tileChosen)
+            ref Action<PlanetTile>? tileChosen,
+            ref Action? noTileChosen)
         {
             ActiveLaunchContext? ctx = activeContext;
             if (ctx == null || !ctx.Launching || validator == null || tileChosen == null)
@@ -80,8 +119,17 @@ public static class GravshipLaunchTargeting_Patch
                 return;
             }
 
+            activeTargetingSession = ctx;
+
             Func<PlanetTile, bool> origValidator = validator;
             Action<PlanetTile> origTileChosen = tileChosen;
+            Action? origNoTileChosen = noTileChosen;
+
+            noTileChosen = () =>
+            {
+                activeTargetingSession = null;
+                origNoTileChosen?.Invoke();
+            };
 
             validator = tile =>
             {
@@ -99,6 +147,8 @@ public static class GravshipLaunchTargeting_Patch
 
             tileChosen = tile =>
             {
+                activeTargetingSession = null;
+
                 if (ShouldUseBlindDiversionForTile(tile) && !IsTileLandableForGravship(tile))
                 {
                     int searchRadius = Math.Max(
@@ -168,7 +218,13 @@ public static class GravshipLaunchTargeting_Patch
     }
 
     private static bool IsWithinGravshipFuelAndRange(
-        CompPilotConsole console,
+        CompPilotConsole? console,
+        Building_GravEngine engine,
+        PlanetTile originTile,
+        PlanetTile targetTile) =>
+        IsWithinGravshipFuelAndRange(engine, originTile, targetTile);
+
+    internal static bool IsWithinGravshipFuelAndRange(
         Building_GravEngine engine,
         PlanetTile originTile,
         PlanetTile targetTile)
@@ -203,7 +259,7 @@ public static class GravshipLaunchTargeting_Patch
         return distance <= maxLaunchDistance;
     }
 
-    private static int GetMaxLaunchDistanceForLayer(Building_GravEngine engine, PlanetLayer? layer)
+    internal static int GetMaxLaunchDistanceForLayer(Building_GravEngine engine, PlanetLayer? layer)
     {
         float factor = layer?.Def?.rangeDistanceFactor ?? 1f;
         if (factor <= 0f)
@@ -227,7 +283,7 @@ public static class GravshipLaunchTargeting_Patch
         return console.parent?.Map?.listerThings?.AnyThingWithDef(ThingDefOf.GravAnchor) == true;
     }
 
-    private static bool IsTileLandableForGravship(PlanetTile tile)
+    internal static bool IsTileLandableForGravship(PlanetTile tile)
     {
         if (!tile.Valid)
         {
@@ -244,5 +300,113 @@ public static class GravshipLaunchTargeting_Patch
         }
 
         return TileFinder.IsValidTileForNewSettlement(tile, null, false);
+    }
+
+    private static void TryInitiateEmergencyOrbitalLaunch(CompPilotConsole console, Building_GravEngine engine)
+    {
+        Map? map = engine.Map;
+        if (map == null || !map.Tile.Valid)
+        {
+            return;
+        }
+
+        PlanetTile chosen = PickRandomViableLandingTileInRange(console, engine, map.Tile);
+        if (!chosen.Valid)
+        {
+            Messages.Message(
+                VigilanceLoc.Tr("PV_Flight_BlindJumpNoTarget", "No viable landing site found within gravship fuel range."),
+                MessageTypeDefOf.RejectInput,
+                historical: false);
+            return;
+        }
+
+        WorldComponent_GravshipController.DestroyTreesAroundSubstructure(map, engine.ValidSubstructure);
+        engine.ConsumeFuel(chosen);
+        Find.GravshipController?.InitiateTakeoff(engine, chosen);
+        SoundDefOf.Gravship_Launch?.PlayOneShotOnCamera();
+    }
+
+    private static PlanetTile PickRandomViableLandingTileInRange(
+        CompPilotConsole console,
+        Building_GravEngine engine,
+        PlanetTile originTile)
+    {
+        SurfaceLayer? surface = Find.WorldGrid?.Surface;
+        if (surface == null)
+        {
+            return PlanetTile.Invalid;
+        }
+
+        IReadOnlyCollection<string>? excluded = GeoscapeMod.Settings?.blindLandingExcludedBiomes;
+        bool useBiomeFilter = excluded != null &&
+                              excluded.Count > 0 &&
+                              !StartingSiteFeedbackUtility.AreAllSettleableBiomesExcluded(excluded);
+        HashSet<string>? excludedSet = useBiomeFilter
+            ? new HashSet<string>(excluded!, StringComparer.OrdinalIgnoreCase)
+            : null;
+
+        int maxDist = GetMaxLaunchDistanceForLayer(engine, surface);
+        PlanetTile surfaceOrigin = originTile.Layer == surface
+            ? originTile
+            : surface.GetClosestTile_NewTemp(originTile);
+        if (!surfaceOrigin.Valid)
+        {
+            return PlanetTile.Invalid;
+        }
+
+        PlanetTile chosenFiltered = PlanetTile.Invalid;
+        int filteredMatches = 0;
+        PlanetTile chosenAny = PlanetTile.Invalid;
+        int anyMatches = 0;
+
+        List<PlanetTile> neighbors = new(8);
+        Queue<(PlanetTile tile, int dist)> queue = new();
+        HashSet<int> visited = new() { surfaceOrigin.tileId };
+        queue.Enqueue((surfaceOrigin, 0));
+
+        while (queue.Count > 0)
+        {
+            var (current, dist) = queue.Dequeue();
+
+            if (dist > 0 &&
+                PassesSameTileRule(console, originTile, current) &&
+                IsWithinGravshipFuelAndRange(console, engine, originTile, current) &&
+                TileFinder.IsValidTileForNewSettlement(current, null, false))
+            {
+                anyMatches++;
+                if (Rand.Range(0, anyMatches) == 0)
+                {
+                    chosenAny = current;
+                }
+
+                string? biomeDefName = surface[current.tileId]?.PrimaryBiome?.defName;
+                if (excludedSet == null || string.IsNullOrEmpty(biomeDefName) || !excludedSet.Contains(biomeDefName))
+                {
+                    filteredMatches++;
+                    if (Rand.Range(0, filteredMatches) == 0)
+                    {
+                        chosenFiltered = current;
+                    }
+                }
+            }
+
+            if (dist >= maxDist)
+            {
+                continue;
+            }
+
+            neighbors.Clear();
+            surface.GetTileNeighbors(current, neighbors);
+            for (int i = 0; i < neighbors.Count; i++)
+            {
+                PlanetTile next = neighbors[i];
+                if (next.Valid && visited.Add(next.tileId))
+                {
+                    queue.Enqueue((next, dist + 1));
+                }
+            }
+        }
+
+        return chosenFiltered.Valid ? chosenFiltered : chosenAny;
     }
 }

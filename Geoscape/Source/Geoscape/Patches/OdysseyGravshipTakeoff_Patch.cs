@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using HarmonyLib;
 using ProjectVigilance.Core.Localization;
+using ProjectVigilance.Geoscape.Sensory;
 using RimWorld;
 using RimWorld.Planet;
 using Verse;
@@ -16,6 +17,8 @@ namespace ProjectVigilance.Geoscape.Patches;
 /// </summary>
 public static class OdysseyGravshipTakeoff_Patch
 {
+    public const int AbandonedCampCooldownDays = 10;
+
     private static int pendingAbandonMapId = -1;
     private static bool pendingAbandonRequested;
 
@@ -55,6 +58,20 @@ public static class OdysseyGravshipTakeoff_Patch
     /// Returns true when launching from an unanchored player settlement with zero remaining
     /// colonists or prisoners, where the player should be offered a choice to abandon or keep the site.
     /// </summary>
+    public static bool ShouldShowPreserveLaunchConfirmation(
+        bool nonDestructiveEnabled,
+        bool preserveColoniesEnabled,
+        bool mapHasGravAnchor,
+        bool isPlayerHome,
+        bool hasRemainingPlayerPawns)
+    {
+        return nonDestructiveEnabled &&
+               preserveColoniesEnabled &&
+               !mapHasGravAnchor &&
+               isPlayerHome &&
+               hasRemainingPlayerPawns;
+    }
+
     public static bool ShouldPromptAbandonEmptyUnanchoredSettlement(
         bool nonDestructiveEnabled,
         bool preserveColoniesEnabled,
@@ -156,17 +173,17 @@ public static class OdysseyGravshipTakeoff_Patch
     public static class GravshipUtility_PreLaunchConfirmation_Patch
     {
         [HarmonyPrefix]
-        public static void Prefix(Building_GravEngine? engine, ref Action? launchAction)
+        public static bool Prefix(Building_GravEngine? engine, Action? launchAction)
         {
             if (!ModsConfig.OdysseyActive || engine?.Map == null || launchAction == null)
             {
-                return;
+                return true;
             }
 
             GeoscapeSettings? settings = GeoscapeMod.Settings;
             if (settings == null || !settings.nonDestructiveGravcoreTakeoff || !settings.preserveUnanchoredColoniesOnTakeoff)
             {
-                return;
+                return true;
             }
 
             Map map = engine.Map;
@@ -176,6 +193,32 @@ public static class OdysseyGravshipTakeoff_Patch
             bool hasRemainingPawns = HasUnboardedPlayerPawns(map, engine);
             bool isOrbitalRelay = IsTemporaryOrbitalRelayMap(map);
 
+            if (ShouldShowPreserveLaunchConfirmation(
+                    settings.nonDestructiveGravcoreTakeoff,
+                    settings.preserveUnanchoredColoniesOnTakeoff,
+                    mapHasGravAnchor,
+                    isPlayerHome,
+                    hasRemainingPawns))
+            {
+                string preserveSiteLabel = map.Parent?.LabelCap.ToString() ?? "this settlement";
+                Dialog_MessageBox preserveDialog = new(
+                    text: VigilanceLoc.Tr(
+                        "PV_Odyssey_PreserveLaunchBody",
+                        "Launch gravship from {0}? Remaining colonists will keep this settlement active without requiring a Grav Anchor.",
+                        preserveSiteLabel),
+                    buttonAText: VigilanceLoc.Tr("PV_Odyssey_PreserveLaunchAccept", "Launch"),
+                    buttonAAction: launchAction,
+                    buttonBText: VigilanceLoc.Tr("PV_Odyssey_PreserveLaunchCancel", "Cancel"),
+                    buttonBAction: null,
+                    title: VigilanceLoc.Tr("PV_Odyssey_PreserveLaunchTitle", "Confirm Gravship Launch"))
+                {
+                    doCloseX = true
+                };
+
+                Find.WindowStack?.Add(preserveDialog);
+                return false;
+            }
+
             if (!ShouldPromptAbandonEmptyUnanchoredSettlement(
                     settings.nonDestructiveGravcoreTakeoff,
                     settings.preserveUnanchoredColoniesOnTakeoff,
@@ -184,39 +227,44 @@ public static class OdysseyGravshipTakeoff_Patch
                     hasRemainingPawns,
                     isOrbitalRelay))
             {
-                return;
+                // On OrbitalRelay or empty temporary sites with non-destructive takeoff enabled,
+                // skip vanilla's misleading "destroyed without grav anchor" prompt and launch directly.
+                if (isOrbitalRelay || (!isPlayerHome && !hasRemainingPawns))
+                {
+                    launchAction();
+                    return false;
+                }
+
+                return true;
             }
 
-            Action originalLaunch = launchAction;
             int mapUniqueId = map.uniqueID;
             string siteLabel = map.Parent?.LabelCap.ToString() ?? "this settlement";
 
-            launchAction = () =>
-            {
-                Dialog_MessageBox dialog = new(
-                    text: VigilanceLoc.Tr(
-                        "PV_Odyssey_EvacuateSiteBody",
-                        "No colonists or prisoners remain at {0}. Would you like to abandon this site upon takeoff, or keep the settlement active?",
-                        siteLabel),
-                    buttonAText: VigilanceLoc.Tr("PV_Odyssey_EvacuateAbandon", "Abandon Site"),
-                    buttonAAction: () =>
-                    {
-                        SetPendingAbandonChoice(mapUniqueId, abandonSite: true);
-                        originalLaunch();
-                    },
-                    buttonBText: VigilanceLoc.Tr("PV_Odyssey_EvacuateKeep", "Keep Settlement Active"),
-                    buttonBAction: () =>
-                    {
-                        SetPendingAbandonChoice(mapUniqueId, abandonSite: false);
-                        originalLaunch();
-                    },
-                    title: VigilanceLoc.Tr("PV_Odyssey_EvacuateSiteTitle", "Unanchored Settlement Evacuation"))
+            Dialog_MessageBox dialog = new(
+                text: VigilanceLoc.Tr(
+                    "PV_Odyssey_EvacuateSiteBody",
+                    "No colonists or prisoners remain at {0}. Would you like to abandon this site upon takeoff, or keep the settlement active?",
+                    siteLabel),
+                buttonAText: VigilanceLoc.Tr("PV_Odyssey_EvacuateAbandon", "Abandon Site"),
+                buttonAAction: () =>
                 {
-                    doCloseX = true
-                };
-
-                Find.WindowStack?.Add(dialog);
+                    SetPendingAbandonChoice(mapUniqueId, abandonSite: true);
+                    launchAction();
+                },
+                buttonBText: VigilanceLoc.Tr("PV_Odyssey_EvacuateKeep", "Keep Settlement Active"),
+                buttonBAction: () =>
+                {
+                    SetPendingAbandonChoice(mapUniqueId, abandonSite: false);
+                    launchAction();
+                },
+                title: VigilanceLoc.Tr("PV_Odyssey_EvacuateSiteTitle", "Unanchored Settlement Evacuation"))
+            {
+                doCloseX = true
             };
+
+            Find.WindowStack?.Add(dialog);
+            return false;
         }
     }
 
@@ -268,22 +316,85 @@ public static class OdysseyGravshipTakeoff_Patch
     [HarmonyPatch(typeof(GravshipUtility), nameof(GravshipUtility.AbandonMap))]
     public static class GravshipUtility_AbandonMap_Patch
     {
-        [HarmonyPrefix]
-        public static void Prefix(out bool __state)
+        public struct AbandonState
         {
-            __state = ModsConfig.OdysseyActive && GeoscapeMod.Settings?.nonDestructiveGravcoreTakeoff == true;
-            if (__state)
+            public bool SuppressedScars;
+            public PlanetTile AbandonedSurfaceSettlementTile;
+        }
+
+        [HarmonyPrefix]
+        public static void Prefix(Map? map, out AbandonState __state)
+        {
+            bool suppress = ModsConfig.OdysseyActive && GeoscapeMod.Settings?.nonDestructiveGravcoreTakeoff == true;
+            PlanetTile abandonedSettlementTile = PlanetTile.Invalid;
+
+            if (suppress &&
+                map != null &&
+                map.Parent is Settlement &&
+                !IsTemporaryOrbitalRelayMap(map) &&
+                SensoryManager.IsSurfaceTile(map.Tile))
+            {
+                abandonedSettlementTile = map.Tile;
+            }
+
+            __state = new AbandonState
+            {
+                SuppressedScars = suppress,
+                AbandonedSurfaceSettlementTile = abandonedSettlementTile
+            };
+
+            if (suppress)
             {
                 TileScarGuard.PushSuppression();
             }
         }
 
         [HarmonyFinalizer]
-        public static void Finalizer(bool __state)
+        public static void Finalizer(AbandonState __state)
         {
-            if (__state)
+            if (__state.SuppressedScars)
             {
                 TileScarGuard.PopSuppression();
+            }
+
+            PlanetTile tile = __state.AbandonedSurfaceSettlementTile;
+            if (tile.Valid &&
+                Find.WorldObjects != null &&
+                !Find.WorldObjects.AnyWorldObjectAt(tile) &&
+                WorldObjectDefOf.AbandonedSettlement != null)
+            {
+                WorldObject abandoned = WorldObjectMaker.MakeWorldObject(WorldObjectDefOf.AbandonedSettlement);
+                abandoned.Tile = tile;
+                Find.WorldObjects.Add(abandoned);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Applies the configurable expiration timeout to any newly added AbandonedSettlement
+    /// (whether abandoned via caravan, manual abandon, or gravship takeoff) so tiles prevent
+    /// immediate resource re-farming without remaining permanently blocked.
+    /// </summary>
+    [HarmonyPatch(typeof(WorldObjectsHolder), nameof(WorldObjectsHolder.Add))]
+    public static class WorldObjectsHolder_Add_AbandonedSettlementTimeout_Patch
+    {
+        [HarmonyPostfix]
+        public static void Postfix(WorldObject? o)
+        {
+            if (o == null ||
+                o.Destroyed ||
+                o.def != WorldObjectDefOf.AbandonedSettlement ||
+                GeoscapeMod.Settings == null ||
+                !GeoscapeMod.Settings.temporaryAbandonedSettlementCooldown)
+            {
+                return;
+            }
+
+            TimeoutComp? timeout = o.GetComponent<TimeoutComp>();
+            if (timeout != null && !timeout.Active)
+            {
+                int days = Math.Clamp(GeoscapeMod.Settings.abandonedSettlementCooldownDays, 1, 60);
+                timeout.StartTimeout(days * GenDate.TicksPerDay);
             }
         }
     }

@@ -63,15 +63,16 @@
   - **Tribal & Industrial Reserve Delivery Presentation:** Align `Tribal` (`ForceExpedition`) reserve delivery with walk-in/edge-spawned supply bearers or cached stores instead of orbital drop pods.
   - **Manual Abandon Scar Guard on Provisional Camp:** Suppress `AbandonedSettlement` world-tile scars when a player manually abandons the provisional camp before staking a permanent claim elsewhere.
   - **Expedition Tuning Controls in Mod Options:** Expose `expeditionKitCarryFraction` and `expeditionBeaconCooldownDays` sliders in `GeoscapeSettings` UI.
-- [ ] **Blind Landing Drop-Zone Biome Filter:** Add an optional biome whitelist filter in `GeoscapeSettings` / `StartingSiteFeedbackUtility` for blind `FogOfWar` random landings so players can exclude extreme biomes (e.g. Sea Ice) while keeping exact coordinates, neighbours, and map previews strictly hidden ([`docs/all_source_intelligence_and_exploration_plan.md`](docs/all_source_intelligence_and_exploration_plan.md)).
+- [x] **Blind Landing Drop-Zone Biome Filter:** Add an optional biome whitelist filter in `GeoscapeSettings` / `StartingSiteFeedbackUtility` for blind `FogOfWar` random landings so players can exclude extreme biomes (e.g. Sea Ice) while keeping exact coordinates, neighbours, and map previews strictly hidden ([`docs/all_source_intelligence_and_exploration_plan.md`](docs/all_source_intelligence_and_exploration_plan.md)).
 - [ ] **Odyssey DLC Synergy & Non-Destructive Gravcore Takeoff:**
-  - Hook into 1.7 gravship components and orbital layer transit (`PlanetLayerDefs`).
-  - Patch gravcore launch sequence to eliminate permanent world tile destruction, preserving planetary terrain integrity during orbital deployments without external mod dependencies.
+  - Hook into 1.7 gravship components and orbital layer transit (`PlanetLayerDefs`), isolating Orbit-layer `tileId`s from Surface sensory bitsets and guarding cross-layer world right-click distance checks.
+  - Patch gravcore launch sequence to suppress permanent `GravshipLaunch` tile scars, auto-close evacuated starting `OrbitalRelay` platforms, auto-preserve unanchored surface colonies with remaining pawns, and prompt `Abandon Site` vs `Keep Settlement Active` when all pawns board from an unanchored surface settlement.
+  - Support blind shrouded gravship landing via `BlindFlightDiversionUtility` (commit-time BFS diversion to nearest viable landing tile within fuel range) and empty-submesh guards in `WorldDrawLayer_RadarCoverage`.
 - [x] **Codebase & Naming Terminology Alignment:**
   - Replaced all `VisibilityMode.ClassicHazeOfWar` and `CampaignProfile.ClassicHaze` references across 42 files with canonical `FogOfWar` and updated `Geoscape_Dialog.xml` profile keys.
   - Marked legacy enum aliases `[Obsolete]` (compile-enforced under `TreatWarningsAsErrors`) while preserving Scribe savegame backwards compatibility (`HygieneAndLocalizationGuardTests`).
 - [ ] **Milestone 1.6 Pre-Release QA & Packaging Gate:**
-  - Complete in-game verification for `TC-08`–`TC-10` in [`docs/milestone_1_6_test_plan.md`](docs/milestone_1_6_test_plan.md).
+  - Complete in-game verification for `TC-09` and `TC-11`–`TC-13` in [`docs/milestone_1_6_test_plan.md`](docs/milestone_1_6_test_plan.md).
   - Update `CHANGELOG.md` and Steam Workshop change notes, then verify `dotnet test`, `npx prettier --check "."`, and `npm run spellcheck`.
 
 ---

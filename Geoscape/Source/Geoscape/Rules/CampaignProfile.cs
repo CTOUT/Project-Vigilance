@@ -40,6 +40,22 @@ public enum ExpeditionTheme
 }
 
 /// <summary>
+/// Controls how much surface terrain is initially revealed as Explored Haze when starting
+/// an Odyssey Orbital Relay gravship campaign under Fog of War.
+/// </summary>
+public enum GravshipStartIntelMode
+{
+    /// <summary>Reveals a Haze-only ascent corridor from a viable surface origin within fuel range to the relay nadir.</summary>
+    PartialFlightPath,
+
+    /// <summary>Reveals all surface tiles within the gravship's traversable fuel and launch range as Haze.</summary>
+    FullRange,
+
+    /// <summary>Reveals no surface tiles (fully shrouded blind drop; default for Hardcore Vigilance).</summary>
+    Obscured
+}
+
+/// <summary>
 /// Pre-configured campaign rule profiles for one-click setup.
 /// </summary>
 public enum CampaignProfile

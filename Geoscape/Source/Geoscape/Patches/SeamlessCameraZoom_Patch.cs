@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using HarmonyLib;
 using ProjectVigilance.Core.Localization;
 using ProjectVigilance.Core.UI;
@@ -97,13 +98,25 @@ public static class SeamlessCameraZoomUtility
     private static Texture2D? cachedCloudPuffTex;
     private static Texture2D? cachedBorderGradHorizontal;
     private static Texture2D? cachedBorderGradVertical;
+    private static bool? gravshipAnimationOverrideForTesting;
 
     public static bool IsTransitionActive => isTransitionActive;
 
     internal static bool HasActiveVisualOverlay =>
         isTransitionActive || mapOverscrollNotches > 0f || worldOverscrollNotches > 0f;
 
+    internal static void SetGravshipAnimationOverrideForTesting(bool? value)
+    {
+        gravshipAnimationOverrideForTesting = value;
+    }
+
     public static void ResetStateForTesting()
+    {
+        gravshipAnimationOverrideForTesting = null;
+        ClearRuntimeScrollAndTransitionState();
+    }
+
+    private static void ClearRuntimeScrollAndTransitionState()
     {
         mapOverscrollNotches = 0f;
         worldOverscrollNotches = 0f;
@@ -119,6 +132,35 @@ public static class SeamlessCameraZoomUtility
         activeTransitionStyle = SeamlessZoomTransitionStyle.Instant;
         pendingGeoscapeTile = PlanetTile.Invalid;
         pendingBattlescapeMap = null;
+    }
+
+    internal static bool IsGravshipAnimationInProgress()
+    {
+        if (gravshipAnimationOverrideForTesting.HasValue)
+        {
+            return gravshipAnimationOverrideForTesting.Value;
+        }
+
+        if (Current.Game == null || Find.World == null)
+        {
+            return false;
+        }
+
+        return IsRuntimeGravshipAnimationInProgress();
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static bool IsRuntimeGravshipAnimationInProgress()
+    {
+        if (WorldComponent_GravshipController.CutsceneInProgress
+            || WorldComponent_GravshipController.GravshipRenderInProgess)
+        {
+            return true;
+        }
+
+        WorldComponent_GravshipController? controller = Find.GravshipController;
+        return controller != null
+            && (controller.IsGravshipTravelling || controller.LandingAreaConfirmationInProgress);
     }
 
     public static bool TryAdvanceMapOverscroll(bool isAtBoundary, bool zoomingOut, float scrollDeltaY, int requiredNotches, float now)
@@ -224,7 +266,9 @@ public static class SeamlessCameraZoomUtility
         ref float accumulator,
         ref float lastOverscrollTime)
     {
-        if ((isTransitionActive && !transitionSwapped) || now - lastTransitionTime < TransitionCooldownSeconds)
+        if (IsGravshipAnimationInProgress()
+            || (isTransitionActive && !transitionSwapped)
+            || now - lastTransitionTime < TransitionCooldownSeconds)
         {
             accumulator = 0f;
             return false;
@@ -333,7 +377,12 @@ public static class SeamlessCameraZoomUtility
 
     internal static bool IsScrollBlockedByUI()
     {
-        if (LongEventHandler.AnyEventNowOrWaiting)
+        if (LongEventHandler.AnyEventNowOrWaiting || IsGravshipAnimationInProgress())
+        {
+            return true;
+        }
+
+        if (Find.TilePicker?.Active == true)
         {
             return true;
         }
@@ -373,6 +422,7 @@ public static class SeamlessCameraZoomUtility
 
         if (IsScrollBlockedByUI())
         {
+            mapOverscrollNotches = 0f;
             return;
         }
 
@@ -441,6 +491,8 @@ public static class SeamlessCameraZoomUtility
 
         if (IsScrollBlockedByUI())
         {
+            worldOverscrollNotches = 0f;
+            armedWorldTargetLabel = null;
             return;
         }
 
@@ -520,9 +572,9 @@ public static class SeamlessCameraZoomUtility
         }
 
         GeoscapeSettings? settings = GeoscapeMod.Settings;
-        if (settings == null || !settings.enableSeamlessCameraZoom)
+        if (settings == null || !settings.enableSeamlessCameraZoom || IsGravshipAnimationInProgress())
         {
-            ResetStateForTesting();
+            ClearRuntimeScrollAndTransitionState();
             return;
         }
 

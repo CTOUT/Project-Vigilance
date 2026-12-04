@@ -21,6 +21,24 @@ public partial class SensoryManager
         return IsTileIdExplored(tile.tileId);
     }
 
+    public bool HasAnyExploredTile()
+    {
+        if (exploredBytes == null)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < exploredBytes.Length; i++)
+        {
+            if (exploredBytes[i] != 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public bool IsTileIdExplored(int tileId)
     {
         if (tileId < 0)
@@ -548,6 +566,163 @@ public partial class SensoryManager
     public void MarkTileExplored(PlanetTile tile)
     {
         MarkSurroundingTilesExplored(tile, 1f, isSonar: false);
+    }
+
+    internal int MarkTileIdsExploredAsHaze(IReadOnlyCollection<int> tileIds)
+    {
+        if (tileIds == null || tileIds.Count == 0)
+        {
+            return 0;
+        }
+
+        EnsureExploredArray();
+        if (exploredBytes == null)
+        {
+            return 0;
+        }
+
+        PlanetLayer? surfaceLayer = Find.World?.grid?.Surface;
+        bool externalModActive = ExternalFogCompatibility.IsExternalFogModActive;
+        var haze = WorldDrawLayer_HazeOfWar.Instance;
+        bool hazeReady = haze != null && haze.IsGeometryBuilt;
+
+        int revealedCount = 0;
+        bool revealedAnyObject = false;
+        bool revealedAnyFeature = false;
+        bool revealedAnyLandmark = false;
+
+        foreach (int tileId in tileIds)
+        {
+            if (tileId < 0)
+            {
+                continue;
+            }
+
+            PlanetTile surfaceTile = ResolveTile(surfaceLayer, tileId);
+            if (TryRevealTileAsHaze(
+                tileId,
+                surfaceTile,
+                haze,
+                hazeReady,
+                externalModActive,
+                ref revealedAnyObject,
+                ref revealedAnyFeature,
+                ref revealedAnyLandmark))
+            {
+                revealedCount++;
+            }
+        }
+
+        if (revealedCount > 0)
+        {
+            FinalizeExplorationReveal(haze, hazeReady, revealedAnyTile: true, revealedAnyObject, revealedAnyFeature, revealedAnyLandmark);
+        }
+
+        return revealedCount;
+    }
+
+    private bool TryRevealTileAsHaze(
+        int tileId,
+        PlanetTile surfaceTile,
+        WorldDrawLayer_HazeOfWar? haze,
+        bool hazeReady,
+        bool externalModActive,
+        ref bool revealedAnyObject,
+        ref bool revealedAnyFeature,
+        ref bool revealedAnyLandmark)
+    {
+        if (exploredBytes == null)
+        {
+            return false;
+        }
+
+        if ((tileId >> 3) >= exploredBytes.Length)
+        {
+            EnsureExploredArray(tileId + 1);
+        }
+
+        int byteIndex = tileId >> 3;
+        int bitIndex = tileId & 7;
+        bool revealed = false;
+
+        if (byteIndex < exploredBytes.Length && (exploredBytes[byteIndex] & (1 << bitIndex)) == 0)
+        {
+            exploredBytes[byteIndex] |= (byte)(1 << bitIndex);
+            revealed = true;
+
+            if (hazeReady && !currentActiveVisionTileIds.Contains(tileId))
+            {
+                haze?.NotifyTileState(tileId, ShroudHierarchy.StateHaze);
+            }
+
+            if (!revealedAnyObject && Find.World?.worldObjects != null && Find.World.worldObjects.AnyWorldObjectAt(surfaceTile))
+            {
+                revealedAnyObject = true;
+            }
+
+            if (!revealedAnyFeature && Find.World?.features != null)
+            {
+                EnsureFeatureCenterTilesIndexed();
+                if (featureCenterTilesSet.Contains(tileId))
+                {
+                    revealedAnyFeature = true;
+                }
+            }
+
+            if (!revealedAnyLandmark &&
+                Find.World?.landmarks?.landmarks != null &&
+                Find.World.landmarks.landmarks.Count > 0 &&
+                ModsConfig.OdysseyActive &&
+                Find.World.landmarks.landmarks.ContainsKey(surfaceTile))
+            {
+                revealedAnyLandmark = true;
+            }
+        }
+
+        if (externalModActive)
+        {
+            ExternalFogCompatibility.NotifyExternalModTileRevealed(tileId);
+        }
+
+        return revealed;
+    }
+
+    private void FinalizeExplorationReveal(
+        WorldDrawLayer_HazeOfWar? haze,
+        bool hazeReady,
+        bool revealedAnyTile,
+        bool revealedAnyObject,
+        bool revealedAnyFeature,
+        bool revealedAnyLandmark)
+    {
+        if (hazeReady)
+        {
+            haze?.FlushShroudUpdates();
+        }
+        else
+        {
+            WorldDrawLayer_HazeOfWar.InvalidateHierarchySync();
+            WorldDrawLayer_ShroudShell.Instance?.SetDirty();
+            haze?.SetDirty();
+        }
+
+        if (revealedAnyTile)
+        {
+            SweepRevision++;
+        }
+
+        if (revealedAnyObject)
+        {
+            SetSurfaceLayerDirty<WorldDrawLayer_WorldObjects_Expandable>();
+            SetSurfaceLayerDirty<WorldDrawLayer_WorldObjects_NonExpandable>();
+        }
+
+        if (revealedAnyFeature || revealedAnyLandmark)
+        {
+            SetSurfaceLayerDirty<WorldDrawLayer_Landmarks>();
+        }
+
+        HazeReconnaissanceManager.Instance?.CheckUncoveredSites();
     }
 
     public void MarkSurroundingTilesExplored(PlanetTile centerTile, float radiusInTiles, bool isSonar = false)
