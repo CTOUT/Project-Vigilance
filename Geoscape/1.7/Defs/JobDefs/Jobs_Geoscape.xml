@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Defs>
+
+  <!-- ==================== Man Lookout Watchtower ==================== -->
+  <JobDef>
+    <defName>Geoscape_ManWatchtower</defName>
+    <driverClass>ProjectVigilance.Geoscape.Sensory.JobDriver_ManWatchtower</driverClass>
+    <reportString>manning lookout watchtower.</reportString>
+    <casualInterruptible>false</casualInterruptible>
+    <allowOpportunisticPrefix>true</allowOpportunisticPrefix>
+  </JobDef>
+
+</Defs>

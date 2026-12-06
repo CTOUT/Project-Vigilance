@@ -4,26 +4,25 @@
   <!-- ==================== Lookout Watchtower (Neolithic / Medieval) ==================== -->
   <ThingDef ParentName="BuildingBase">
     <defName>Geoscape_LookoutTower</defName>
-    <thingClass>Building_Bed</thingClass>
     <label>lookout watchtower</label>
-    <description>An elevated observation watchtower constructed from timber or dressed stone. Can be assigned to colonists for dedicated sentry duty. Assigned colonists will climb to the platform to maintain watch and engage threats from an elevated firing position. Provides passive optical scanning of the surrounding horizon for early detection of approaching world-map incursions. Elevated topography grants significant vantage range bonuses.</description>
+    <description>An elevated observation watchtower constructed from timber or dressed stone. Colonists can be ordered to man the tower (drafted or undrafted), climbing the central ladder to the platform to scan the perimeter and engage threats from an advantageous elevated position. Manning the tower grants an active optical detection range bonus on the planetary Geoscape.</description>
     <graphicData>
       <texPath>ProjectVigilance/Geoscape/Buildings/Sensory/LookoutTower</texPath>
       <graphicClass>Graphic_Single</graphicClass>
-      <drawSize>(5, 5)</drawSize>
+      <drawSize>(5, 7)</drawSize>
       <shadowData>
-        <volume>(2.4, 3.8, 2.4)</volume>
-        <offset>(0, 0, 0)</offset>
+        <volume>(2.4, 5.2, 2.4)</volume>
+        <offset>(0, 0, 0.5)</offset>
       </shadowData>
     </graphicData>
     <uiIconScale>0.75</uiIconScale>
-    <size>(5, 5)</size>
+    <size>(5, 7)</size>
     <rotatable>false</rotatable>
     <altitudeLayer>Building</altitudeLayer>
     <passability>PassThroughOnly</passability>
-    <pathCost>50</pathCost>
+    <pathCost>30</pathCost>
     <castEdgeShadows>true</castEdgeShadows>
-    <fillPercent>0.15</fillPercent>
+    <fillPercent>0.35</fillPercent>
     <designationCategory>Security</designationCategory>
     <terrainAffordanceNeeded>Light</terrainAffordanceNeeded>
     <techLevel>Medieval</techLevel>
@@ -32,7 +31,6 @@
       <WorkToBuild>2800</WorkToBuild>
       <Flammability>0.8</Flammability>
       <Mass>180</Mass>
-      <Comfort>0.50</Comfort>
     </statBases>
     <stuffCategories>
       <li>Woody</li>
@@ -40,9 +38,9 @@
     </stuffCategories>
     <costStuffCount>220</costStuffCount>
     <comps>
-      <li Class="CompProperties_AssignableToPawn">
-        <drawAssignmentOverlay>false</drawAssignmentOverlay>
-        <maxAssignedPawnsCount>1</maxAssignedPawnsCount>
+      <li Class="ProjectVigilance.Geoscape.Sensory.CompProperties_Watchtower">
+        <mannedBonusRings>2</mannedBonusRings>
+        <shiftTicks>5000</shiftTicks>
       </li>
       <li Class="ProjectVigilance.Geoscape.Sensory.CompProperties_Radar">
         <detectionRadius>8</detectionRadius>
@@ -60,15 +58,13 @@
     </comps>
     <building>
       <destroySound>BuildingDestroyed_Wood_Big</destroySound>
-      <bed_humanlike>true</bed_humanlike>
-      <bed_maxBodySize>100</bed_maxBodySize>
-      <bed_caravansCanUse>false</bed_caravansCanUse>
-      <bed_healPerDay>0</bed_healPerDay>
-      <bed_showSleeperBody>true</bed_showSleeperBody>
+      <ai_combatDangerous>false</ai_combatDangerous>
+      <watchBuildingStandDistanceRange>1~4</watchBuildingStandDistanceRange>
+      <watchBuildingInSameRoom>false</watchBuildingInSameRoom>
     </building>
-    <!-- Interaction cell at base of ladder (south side) -->
+    <!-- Interaction cell at base of central ladder (south side) -->
     <hasInteractionCell>true</hasInteractionCell>
-    <interactionCellOffset>(0,0,-2)</interactionCellOffset>
+    <interactionCellOffset>(0,0,-4)</interactionCellOffset>
   </ThingDef>
 
   <!-- ==================== Early-Warning Radar Dome (Industrial) ==================== -->
