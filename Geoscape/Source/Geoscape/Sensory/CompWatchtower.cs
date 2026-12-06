@@ -11,10 +11,26 @@ public class CompProperties_Watchtower : CompProperties
 {
     public int mannedBonusRings = 2;
     public int shiftTicks = 5000;
+    public int patrolPauseTicksMin = 180; // ~3 seconds
+    public int patrolPauseTicksMax = 360; // ~6 seconds
 
     public CompProperties_Watchtower()
     {
         compClass = typeof(CompWatchtower);
+    }
+}
+
+public readonly struct WatchtowerVantagePoint
+{
+    public readonly IntVec3 Cell;
+    public readonly Rot4 Facing;
+    public readonly string Name;
+
+    public WatchtowerVantagePoint(IntVec3 cell, Rot4 facing, string name)
+    {
+        Cell = cell;
+        Facing = facing;
+        Name = name;
     }
 }
 
@@ -67,6 +83,41 @@ public class CompWatchtower : ThingComp
             int targetZ = Math.Max(rect.minZ, rect.maxZ - 2);
             return new IntVec3(rect.CenterCell.x, parent.Position.y, targetZ);
         }
+    }
+
+    /// <summary>
+    /// Returns 4 distinct vantage points around the watchtower's elevated platform:
+    /// South (front lookout), West (left flank), East (right flank), and North (rear).
+    /// </summary>
+    public List<WatchtowerVantagePoint> GetPlatformVantagePoints()
+    {
+        var points = new List<WatchtowerVantagePoint>(4);
+        if (parent == null || !parent.Spawned)
+        {
+            return points;
+        }
+
+        CellRect rect = parent.OccupiedRect();
+        int cx = rect.CenterCell.x;
+        int py = parent.Position.y;
+        int baseZ = Math.Max(rect.minZ, rect.maxZ - 2);
+
+        // 1. South (front edge overlooking approaches)
+        points.Add(new WatchtowerVantagePoint(new IntVec3(cx, py, baseZ), Rot4.South, "South Lookout"));
+
+        // 2. West (left observation railing)
+        int westX = Math.Max(rect.minX + 1, cx - 1);
+        points.Add(new WatchtowerVantagePoint(new IntVec3(westX, py, baseZ), Rot4.West, "West Lookout"));
+
+        // 3. East (right observation railing)
+        int eastX = Math.Min(rect.maxX - 1, cx + 1);
+        points.Add(new WatchtowerVantagePoint(new IntVec3(eastX, py, baseZ), Rot4.East, "East Lookout"));
+
+        // 4. North (rear platform overlooking settlement interior)
+        int northZ = Math.Min(rect.maxZ - 1, baseZ + 1);
+        points.Add(new WatchtowerVantagePoint(new IntVec3(cx, py, northZ), Rot4.North, "North Lookout"));
+
+        return points;
     }
 
     public override IEnumerable<FloatMenuOption> CompFloatMenuOptions(Pawn selPawn)

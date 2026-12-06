@@ -74,4 +74,13 @@ public class WatchtowerInteractionTests
         Assert.IsFalse(watchtower.IsManned);
         Assert.AreEqual(8f, radar.DetectionRadiusInTiles);
     }
+
+    [TestMethod]
+    public void CompWatchtower_Properties_VerifyPatrolTiming()
+    {
+        CompProperties_Watchtower props = new();
+        Assert.IsTrue(props.patrolPauseTicksMin > 0);
+        Assert.IsTrue(props.patrolPauseTicksMax >= props.patrolPauseTicksMin);
+        Assert.AreEqual(2, props.mannedBonusRings);
+    }
 }
