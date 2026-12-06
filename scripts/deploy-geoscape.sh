@@ -23,33 +23,76 @@ if [[ -f /etc/os-release ]]; then
 	OS_NAME="${PRETTY_NAME:-Linux}"
 fi
 
-# Detect RimWorld Mods directory across native Steam, Flatpak Steam, and Snap Steam
+# Enumerate local Steam libraries (including secondary libraries from libraryfolders.vdf)
+STEAM_LIBRARIES=()
+add_steam_library() {
+	local dir="${1%/}"
+	[[ -n $dir && -d $dir ]] || return 0
+	local existing
+	for existing in "${STEAM_LIBRARIES[@]}"; do
+		[[ $existing == "$dir" ]] && return 0
+	done
+	STEAM_LIBRARIES+=("$dir")
+}
+
+detect_steam_libraries() {
+	STEAM_LIBRARIES=()
+	local steam_roots=(
+		"$HOME/.var/app/com.valvesoftware.Steam/.local/share/Steam"
+		"$HOME/.var/app/com.valvesoftware.Steam/data/Steam"
+		"${XDG_DATA_HOME:-$HOME/.local/share}/Steam"
+		"$HOME/.steam/steam"
+		"$HOME/.steam/root"
+		"$HOME/snap/steam/common/.local/share/Steam"
+		"$HOME/Library/Application Support/Steam"
+	)
+
+	local root vdf_file raw_path lib_path
+	for root in "${steam_roots[@]}"; do
+		if [[ -d $root ]]; then
+			add_steam_library "$root"
+			vdf_file="$root/steamapps/libraryfolders.vdf"
+			if [[ -f $vdf_file ]]; then
+				while IFS= read -r raw_path; do
+					lib_path="${raw_path//\\\\/\/}"
+					lib_path="${lib_path//\\//}"
+					add_steam_library "$lib_path"
+				done < <(sed -nE 's/^[[:space:]]*"path"[[:space:]]+"([^"]+)".*/\1/p' "$vdf_file" 2>/dev/null)
+			fi
+		fi
+	done
+}
+
+# Detect RimWorld Mods directory via env vars or Steam library auto-detection
 detect_default_mods_path() {
+	if [[ -n ${RIMWORLD_MODS_DIR:-} ]]; then
+		echo "$RIMWORLD_MODS_DIR"
+		return
+	fi
 	if [[ -n ${RIMWORLD_MODS_PATH:-} ]]; then
 		echo "$RIMWORLD_MODS_PATH"
 		return
 	fi
+	if [[ -n ${RIMWORLD_DIR:-} ]]; then
+		echo "${RIMWORLD_DIR%/}/Mods"
+		return
+	fi
 
-	local candidates=(
-		"$HOME/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/common/RimWorld/Mods"
-		"${XDG_DATA_HOME:-$HOME/.local/share}/Steam/steamapps/common/RimWorld/Mods"
-		"$HOME/.steam/steam/steamapps/common/RimWorld/Mods"
-		"$HOME/.steam/root/steamapps/common/RimWorld/Mods"
-		"$HOME/.var/app/com.valvesoftware.Steam/data/Steam/steamapps/common/RimWorld/Mods"
-		"$HOME/snap/steam/common/.local/share/Steam/steamapps/common/RimWorld/Mods"
-	)
+	detect_steam_libraries
 
-	# 1. Prefer candidate where RimWorld binary or Assembly-CSharp.dll is present
-	for candidate in "${candidates[@]}"; do
-		local parent_rimworld="${candidate%/Mods}"
-		if [[ -f "$parent_rimworld/Assembly-CSharp.dll" || -f "$parent_rimworld/RimWorldLinux" || -f "$parent_rimworld/RimWorldWin64.exe" ]]; then
-			echo "$candidate"
+	local lib candidate
+	# 1. Prefer library where RimWorld binary or Assembly-CSharp.dll is present
+	for lib in "${STEAM_LIBRARIES[@]}"; do
+		candidate="$lib/steamapps/common/RimWorld"
+		if [[ -f "$candidate/Assembly-CSharp.dll" || -f "$candidate/RimWorldLinux" || -f "$candidate/RimWorldWin64.exe" ]]; then
+			echo "$candidate/Mods"
 			return
 		fi
 	done
 
-	# 2. Check candidate where Mods directory already exists
-	for candidate in "${candidates[@]}"; do
+	# 2. Check library where RimWorld/Mods directory already exists
+	for lib in "${STEAM_LIBRARIES[@]}"; do
+		candidate="$lib/steamapps/common/RimWorld/Mods"
 		if [[ -d $candidate ]]; then
 			echo "$candidate"
 			return
@@ -60,6 +103,33 @@ detect_default_mods_path() {
 	echo "${XDG_DATA_HOME:-$HOME/.local/share}/Steam/steamapps/common/RimWorld/Mods"
 }
 
+detect_harmony_dll() {
+	local rimworld_root="$1"
+	if [[ -n ${HARMONY_PATH:-} ]]; then
+		echo "$HARMONY_PATH"
+		return
+	fi
+
+	local steamapps_dir="${rimworld_root%/common/RimWorld}"
+	local direct_candidate="$steamapps_dir/workshop/content/294100/2009463077/1.7/Assemblies/0Harmony.dll"
+	if [[ -f $direct_candidate ]]; then
+		echo "$direct_candidate"
+		return
+	fi
+
+	if [[ ${#STEAM_LIBRARIES[@]} -eq 0 ]]; then
+		detect_steam_libraries
+	fi
+	local lib candidate
+	for lib in "${STEAM_LIBRARIES[@]}"; do
+		candidate="$lib/steamapps/workshop/content/294100/2009463077/1.7/Assemblies/0Harmony.dll"
+		if [[ -f $candidate ]]; then
+			echo "$candidate"
+			return
+		fi
+	done
+}
+
 # Default paths
 DEFAULT_MODS_PATH="$(detect_default_mods_path)"
 RIMWORLD_MODS_PATH="$DEFAULT_MODS_PATH"
@@ -68,6 +138,7 @@ REBUILD=false
 COPY_MODE=false
 DEV_MODE=false
 FORCE_REPLACE=false
+SKIP_RIMWORLD_CHECK=false
 
 show_help() {
 	cat <<EOF
@@ -79,14 +150,16 @@ links (or copies) pointing to clean dist/ staging (~2.3 MB combined,
 excluding Source/ and build caches).
 
 Options:
-  -p, --path <path>    Specify custom RimWorld Mods directory
-                       (Default: $DEFAULT_MODS_PATH)
-  -b, --skip-build     Skip compiling the .NET 10 solution
-  -d, --dev            Link/copy raw <Module>/ directories instead of clean dist/ staging
-  -c, --copy           Copy mod directories instead of creating symlinks
-  -r, --rebuild        Force clean rebuild (dotnet build --no-incremental)
-  -f, --force-replace  Allow replacing an existing non-symlink directory
-  -h, --help           Show this help message and exit
+  -p, --path <path>          Specify custom RimWorld Mods directory
+                             (Auto-detected from RIMWORLD_MODS_DIR / Steam libraries;
+                             Default: $DEFAULT_MODS_PATH)
+  -b, --skip-build           Skip compiling the .NET 10 solution
+  -d, --dev                  Link/copy raw <Module>/ directories instead of clean dist/ staging
+  -c, --copy                 Copy mod directories instead of creating symlinks
+  -r, --rebuild              Force clean rebuild (dotnet build --no-incremental)
+  -f, --force-replace        Allow replacing an existing non-symlink directory
+      --skip-rimworld-check  Allow creating a missing Mods directory without a detected RimWorld install
+  -h, --help                 Show this help message and exit
 
 Detected Environment: $OS_NAME
 
@@ -129,6 +202,10 @@ while [[ $# -gt 0 ]]; do
 		FORCE_REPLACE=true
 		shift
 		;;
+	--skip-rimworld-check)
+		SKIP_RIMWORLD_CHECK=true
+		shift
+		;;
 	-h | --help)
 		show_help
 		exit 0
@@ -161,8 +238,9 @@ MODULES=(
 	"Thermal:ProjectVigilance-Thermal:ProjectVigilance.Thermal"
 )
 
-# Expand tilde if present in user-provided path
+# Expand tilde and trim trailing slash if present in user-provided path
 RIMWORLD_MODS_PATH="${RIMWORLD_MODS_PATH/#\~/$HOME}"
+RIMWORLD_MODS_PATH="${RIMWORLD_MODS_PATH%/}"
 
 if [[ ! -f $SOLUTION_FILE ]]; then
 	echo -e "${RED}Error: Solution file not found at: $SOLUTION_FILE${NC}" >&2
@@ -197,12 +275,13 @@ for entry in "${MODULES[@]}"; do
 	rotate_if_locked "$REPO_ROOT/$mod_src/1.7/Assemblies/$asm_base.dll"
 	rotate_if_locked "$REPO_ROOT/dist/$pkg_name/1.7/Assemblies/$asm_base.dll"
 done
+rotate_if_locked "$REPO_ROOT/dist/ProjectVigilance-Geoscape/1.7/EmbeddedCore/Assemblies/ProjectVigilance.Core.dll"
 
 # 3. Compile .NET 10 suite solution (Directory.Build.targets auto-stages clean dist/ modules)
 if [[ $SKIP_BUILD == false ]]; then
 	if command -v dotnet >/dev/null 2>&1; then
 		echo -e "${YELLOW}--> Compiling Geoscape.slnx targeting .NET 10 (Release)...${NC}"
-		BUILD_ARGS=("$SOLUTION_FILE" "--configuration" "Release")
+		BUILD_ARGS=("$SOLUTION_FILE" "--configuration" "Release" "--nologo" "-v" "quiet")
 		if [[ $REBUILD == true ]]; then
 			BUILD_ARGS+=("--no-incremental")
 		fi
@@ -211,11 +290,10 @@ if [[ $SKIP_BUILD == false ]]; then
 		RIMWORLD_ROOT="${RIMWORLD_MODS_PATH%/Mods}"
 		if [[ -d $RIMWORLD_ROOT ]]; then
 			BUILD_ARGS+=("-p:RimWorldPath=$RIMWORLD_ROOT")
-			STEAMAPPS_DIR="${RIMWORLD_ROOT%/common/RimWorld}"
-			HARMONY_CANDIDATE="$STEAMAPPS_DIR/workshop/content/294100/2009463077/1.7/Assemblies/0Harmony.dll"
-			if [[ -f $HARMONY_CANDIDATE ]]; then
-				BUILD_ARGS+=("-p:HarmonyPath=$HARMONY_CANDIDATE")
-			fi
+		fi
+		HARMONY_CANDIDATE="$(detect_harmony_dll "$RIMWORLD_ROOT")"
+		if [[ -n $HARMONY_CANDIDATE && -f $HARMONY_CANDIDATE ]]; then
+			BUILD_ARGS+=("-p:HarmonyPath=$HARMONY_CANDIDATE")
 		fi
 
 		dotnet build "${BUILD_ARGS[@]}"
@@ -253,11 +331,13 @@ for entry in "${MODULES[@]}"; do
 	fi
 	rm -f "$REPO_ROOT/$mod_src/1.7/Assemblies/"*.old "$REPO_ROOT/dist/$pkg_name/1.7/Assemblies/"*.old 2>/dev/null || true
 done
+rm -f "$REPO_ROOT/dist/ProjectVigilance-Geoscape/1.7/EmbeddedCore/Assemblies/"*.old 2>/dev/null || true
 
 stage_clean_distribution() {
 	local src_dir="$1"
 	local staging_dir="$2"
 	local asm_base="$3"
+	local mod_src="$4"
 
 	if [[ -f "$staging_dir/About/PublishedFileId.txt" ]]; then
 		cp -f "$staging_dir/About/PublishedFileId.txt" "$src_dir/About/PublishedFileId.txt"
@@ -276,9 +356,6 @@ stage_clean_distribution() {
 	if [[ -f "$src_dir/1.7/Assemblies/$asm_base.dll" ]]; then
 		cp -f "$src_dir/1.7/Assemblies/$asm_base.dll" "$staging_dir/1.7/Assemblies/$asm_base.dll"
 	fi
-	if [[ -f "$src_dir/1.7/Assemblies/$asm_base.pdb" ]]; then
-		cp -f "$src_dir/1.7/Assemblies/$asm_base.pdb" "$staging_dir/1.7/Assemblies/$asm_base.pdb"
-	fi
 
 	for subdir in Defs Patches Textures Languages Sounds Shaders; do
 		if [[ -d "$src_dir/1.7/$subdir" ]]; then
@@ -289,11 +366,50 @@ stage_clean_distribution() {
 
 	[[ -f "$REPO_ROOT/LICENSE" ]] && cp -f "$REPO_ROOT/LICENSE" "$staging_dir/LICENSE"
 	[[ -f "$src_dir/README.md" ]] && cp -f "$src_dir/README.md" "$staging_dir/README.md"
+	[[ -f "$src_dir/LoadFolders.xml" ]] && cp -f "$src_dir/LoadFolders.xml" "$staging_dir/LoadFolders.xml"
+
+	# Sync EmbeddedCore fallback payload inside Geoscape staging for LoadFolders.xml IfModNotActive="ProjectVigilance.Core"
+	if [[ $mod_src == "Geoscape" ]]; then
+		local core_dir="$REPO_ROOT/Core"
+		local embedded_core_dir="$staging_dir/1.7/EmbeddedCore"
+		mkdir -p "$embedded_core_dir/Assemblies"
+		rm -rf "$embedded_core_dir/Defs" "$embedded_core_dir/Languages"
+		rm -f "$embedded_core_dir/Assemblies/ProjectVigilance.Core.dll.old" "$embedded_core_dir/Assemblies/ProjectVigilance.Core.pdb" 2>/dev/null || true
+		if [[ -f "$core_dir/1.7/Assemblies/ProjectVigilance.Core.dll" ]]; then
+			cp -f "$core_dir/1.7/Assemblies/ProjectVigilance.Core.dll" "$embedded_core_dir/Assemblies/ProjectVigilance.Core.dll"
+		fi
+		for subdir in Defs Languages; do
+			if [[ -d "$core_dir/1.7/$subdir" ]]; then
+				mkdir -p "$embedded_core_dir/$subdir"
+				cp -a "$core_dir/1.7/$subdir"/. "$embedded_core_dir/$subdir"/
+			fi
+		done
+	fi
 }
 
 # 4. Validate or create target Mods directory
 if [[ ! -d $RIMWORLD_MODS_PATH ]]; then
-	echo -e "${YELLOW}--> RimWorld Mods directory does not exist. Creating:${NC} $RIMWORLD_MODS_PATH"
+	if [[ $SKIP_RIMWORLD_CHECK != true ]]; then
+		RIMWORLD_PARENT="$(dirname "$RIMWORLD_MODS_PATH")"
+		HAS_GAME_EXE=false
+		if [[ -n $RIMWORLD_PARENT && -d $RIMWORLD_PARENT ]]; then
+			if [[ -f "$RIMWORLD_PARENT/Assembly-CSharp.dll" ]]; then
+				HAS_GAME_EXE=true
+			else
+				for candidate_exe in "$RIMWORLD_PARENT"/RimWorld*; do
+					if [[ -f $candidate_exe ]]; then
+						HAS_GAME_EXE=true
+						break
+					fi
+				done
+			fi
+		fi
+		if [[ $HAS_GAME_EXE != true ]]; then
+			echo -e "${RED}Error: Refusing to create '$RIMWORLD_MODS_PATH' because no RimWorld installation was detected in parent '$RIMWORLD_PARENT'. Pass --path or --skip-rimworld-check to override.${NC}" >&2
+			exit 1
+		fi
+	fi
+	echo -e "${YELLOW}--> Target Mods directory not found. Creating:${NC} $RIMWORLD_MODS_PATH"
 	mkdir -p "$RIMWORLD_MODS_PATH"
 fi
 
@@ -313,6 +429,7 @@ if [[ $COPY_MODE == false && "$RIMWORLD_MODS_PATH" == *"/com.valvesoftware.Steam
 fi
 
 # 5. Create or update symbolic links (or copies) for all 5 modules
+TOTAL_BYTES=0
 for entry in "${MODULES[@]}"; do
 	IFS=':' read -r mod_src pkg_name asm_base <<<"$entry"
 	SRC_DIR="$REPO_ROOT/$mod_src"
@@ -322,8 +439,13 @@ for entry in "${MODULES[@]}"; do
 	if [[ $DEV_MODE == true ]]; then
 		DEPLOY_SOURCE_DIR="$SRC_DIR"
 	else
-		stage_clean_distribution "$SRC_DIR" "$STAGING_DIR" "$asm_base"
+		stage_clean_distribution "$SRC_DIR" "$STAGING_DIR" "$asm_base" "$mod_src"
 		DEPLOY_SOURCE_DIR="$STAGING_DIR"
+	fi
+
+	if [[ ! -d $DEPLOY_SOURCE_DIR ]]; then
+		echo -e "${RED}Error: Deployment source directory not found for '$pkg_name' at: $DEPLOY_SOURCE_DIR${NC}" >&2
+		exit 1
 	fi
 
 	if [[ $COPY_MODE == true ]]; then
@@ -358,8 +480,10 @@ for entry in "${MODULES[@]}"; do
 		fi
 	fi
 
-	MOD_SIZE="$(du -sh "$DEPLOY_SOURCE_DIR" 2>/dev/null | cut -f1 || echo 'unknown')"
-	echo "    $pkg_name size: $MOD_SIZE"
+	MOD_BYTES="$(du -sb "$DEPLOY_SOURCE_DIR" 2>/dev/null | cut -f1 || echo 0)"
+	TOTAL_BYTES=$((TOTAL_BYTES + MOD_BYTES))
+	MOD_MB="$(awk -v b="$MOD_BYTES" 'BEGIN { printf "%.2f", b / 1048576 }')"
+	echo "    $pkg_name: ${MOD_MB} MB"
 done
 
 # 6. Flatpak verification
@@ -377,4 +501,6 @@ MODE_LABEL="Clean staging (Workshop-ready)"
 if [[ $DEV_MODE == true ]]; then
 	MODE_LABEL="Dev (raw module trees)"
 fi
+TOTAL_MB="$(awk -v b="$TOTAL_BYTES" 'BEGIN { printf "%.2f", b / 1048576 }')"
 echo -e "${CYAN}==> [Project Vigilance] Deployment complete [$MODE_LABEL] for all 5 modules in: $RIMWORLD_MODS_PATH${NC}"
+echo "    Combined Mod Size: ${TOTAL_MB} MB"
