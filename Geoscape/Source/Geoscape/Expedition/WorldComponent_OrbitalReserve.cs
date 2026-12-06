@@ -362,6 +362,15 @@ public sealed class WorldComponent_OrbitalReserve : WorldComponent, IThingHolder
         return reserve;
     }
 
+    public override void FinalizeInit(bool fromLoad)
+    {
+        base.FinalizeInit(fromLoad);
+
+        // Defensive cleanup: Clear stale tribal pack bearer IDs that may have survived save/load cycles.
+        // Active bearers are transient within a single delivery event and should never persist across sessions.
+        TribalSupplyDeliveryUtility.ResetStaticState();
+    }
+
     public override void ExposeData()
     {
         base.ExposeData();
