@@ -83,4 +83,19 @@ public class WatchtowerInteractionTests
         Assert.IsTrue(props.patrolPauseTicksMax >= props.patrolPauseTicksMin);
         Assert.AreEqual(2, props.mannedBonusRings);
     }
+
+    [TestMethod]
+    public void Building_Watchtower_InstantiatesCorrectly()
+    {
+        ThingDef towerDef = new()
+        {
+            defName = "Geoscape_LookoutTower",
+            thingClass = typeof(Building_Watchtower),
+            size = new IntVec2(5, 7)
+        };
+
+        Building_Watchtower tower = new() { def = towerDef };
+        Assert.IsNotNull(tower);
+        Assert.AreEqual(typeof(Building_Watchtower), tower.GetType());
+    }
 }
