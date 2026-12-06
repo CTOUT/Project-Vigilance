@@ -20,7 +20,8 @@
     <size>(5, 5)</size>
     <rotatable>false</rotatable>
     <altitudeLayer>Building</altitudeLayer>
-    <passability>Impassable</passability>
+    <passability>PassThroughOnly</passability>
+    <pathCost>50</pathCost>
     <castEdgeShadows>true</castEdgeShadows>
     <fillPercent>0.15</fillPercent>
     <designationCategory>Security</designationCategory>
@@ -62,7 +63,8 @@
       <bed_humanlike>true</bed_humanlike>
       <bed_maxBodySize>100</bed_maxBodySize>
       <bed_caravansCanUse>false</bed_caravansCanUse>
-      <bed_healing>0</bed_healing>
+      <bed_healPerDay>0</bed_healPerDay>
+      <bed_showSleeperBody>true</bed_showSleeperBody>
     </building>
     <!-- Interaction cell at base of ladder (south side) -->
     <hasInteractionCell>true</hasInteractionCell>
