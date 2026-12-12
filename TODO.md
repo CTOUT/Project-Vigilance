@@ -53,7 +53,7 @@
 - [x] **GPU Shroud Atmosphere Shader (`PV_ShroudShell.frag.glsl`) & Intensity Slider:**
   - Replace CPU per-vertex nebula colour re-uploads in `WorldDrawLayer_ShroudShell` with a native RimWorld 1.7 `#version 450` GLSL fragment shader driven by `_GameSeconds` and a live uniform (`_ShroudParams`) for zero-CPU per-pixel nebula drift and frontier edge glow.
   - Replace or augment the subtle `ShroudEffectLevel` preset dropdown with a continuous **Shroud Atmosphere Intensity** slider (`0%` flat obsidian to `100%` vivid nebula) with instant uniform sync and zero-motion support (`reduceShroudMotion`).
-- [ ] **Planetary Expedition Phase & Orbital Landing Reserves (Civilization Settler Paradigm):**
+- [x] **Planetary Expedition Phase & Orbital Landing Reserves (Civilization Settler Paradigm):**
   - **Pre-Settlement Survey Phase:** Implement pre-settlement expedition phase for uncharted rim worlds, allowing players to traverse and survey regional geography, waterways, and mountain passes before committing to a permanent settlement hex.
   - **Off-Map Orbital Staging Reserves:** Keep heavy starting supplies (bulk steel, food crates, components, heavy weaponry) off-map in orbital staging pods, preventing caravan encumbrance during initial land exploration.
   - **Colony Beacon Site Claiming:** Dedicated deployable structure (`Geoscape_ColonyBeacon`) carried by expedition party. Activating "Stake Colony Claim" creates player colony map and triggers precision drop pods delivering orbital staging cargo.
@@ -64,16 +64,20 @@
   - **Manual Abandon Scar Guard on Provisional Camp:** Suppress `AbandonedSettlement` world-tile scars when a player manually abandons the provisional camp before staking a permanent claim elsewhere.
   - **Expedition Tuning Controls in Mod Options:** Expose `expeditionKitCarryFraction` and `expeditionBeaconCooldownDays` sliders in `GeoscapeSettings` UI.
 - [x] **Blind Landing Drop-Zone Biome Filter:** Add an optional biome whitelist filter in `GeoscapeSettings` / `StartingSiteFeedbackUtility` for blind `FogOfWar` random landings so players can exclude extreme biomes (e.g. Sea Ice) while keeping exact coordinates, neighbours, and map previews strictly hidden ([`docs/all_source_intelligence_and_exploration_plan.md`](docs/all_source_intelligence_and_exploration_plan.md)).
-- [ ] **Odyssey DLC Synergy & Non-Destructive Gravcore Takeoff:**
+- [x] **Odyssey DLC Synergy & Non-Destructive Gravcore Takeoff:**
   - Hook into 1.7 gravship components and orbital layer transit (`PlanetLayerDefs`), isolating Orbit-layer `tileId`s from Surface sensory bitsets and guarding cross-layer world right-click distance checks.
   - Patch gravcore launch sequence to suppress permanent `GravshipLaunch` tile scars, auto-close evacuated starting `OrbitalRelay` platforms, auto-preserve unanchored surface colonies with remaining pawns, and prompt `Abandon Site` vs `Keep Settlement Active` when all pawns board from an unanchored surface settlement.
   - Support blind shrouded gravship landing via `BlindFlightDiversionUtility` (commit-time BFS diversion to nearest viable landing tile within fuel range) and empty-submesh guards in `WorldDrawLayer_RadarCoverage`.
+  - Add `GravshipStartIntelMode` (`PartialFlightPath`, `FullRange`, `Obscured` default for `HardcoreVigilance`) seeding Haze-only intel bounded within gravship fuel and launch range for `OrbitalRelay` starts.
+- [x] **Trade Caravan Stock & Trader Persistence (Issue #10):**
+  - Synced `tradeStock` back onto surviving carriers and enforced `EnsureTraderComponents` inside `PawnGroupMakerUtility_GeneratePawns_Patch` on colony arrival.
+  - Added `ShouldGenerateFallbackTradeStock` so incidental pocket items on fallback/peaceful caravan pawns no longer suppress `ThingSetMakerDefOf.TraderStock` generation (`TradeCaravanStockTests`).
 - [x] **Codebase & Naming Terminology Alignment:**
   - Replaced all `VisibilityMode.ClassicHazeOfWar` and `CampaignProfile.ClassicHaze` references across 42 files with canonical `FogOfWar` and updated `Geoscape_Dialog.xml` profile keys.
   - Marked legacy enum aliases `[Obsolete]` (compile-enforced under `TreatWarningsAsErrors`) while preserving Scribe savegame backwards compatibility (`HygieneAndLocalizationGuardTests`).
-- [ ] **Milestone 1.6 Pre-Release QA & Packaging Gate:**
-  - Complete in-game verification for `TC-09` and `TC-11`–`TC-13` in [`docs/milestone_1_6_test_plan.md`](docs/milestone_1_6_test_plan.md).
-  - Update `CHANGELOG.md` and Steam Workshop change notes, then verify `dotnet test`, `npx prettier --check "."`, and `npm run spellcheck`.
+- [x] **Milestone 1.6 Pre-Release QA & Packaging Gate:**
+  - Completed in-game verification for all `14/14` test cases (`TC-01`–`TC-14`) in [`docs/milestone_1_6_test_plan.md`](docs/milestone_1_6_test_plan.md).
+  - Updated `CHANGELOG.md` and `docs/workshop_changenotes_v0.6.0.txt`, and verified `dotnet test` (`585/585`), `npx prettier --check "."`, and `npm run spellcheck`.
 
 ---
 

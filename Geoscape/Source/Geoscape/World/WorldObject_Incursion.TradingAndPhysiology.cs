@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using RimWorld;
@@ -59,6 +59,34 @@ public partial class WorldObject_Incursion
         }
     }
 
+    /// <summary>
+    /// Returns true when initial trade stock extraction only captured empty or incidental
+    /// pocket items (e.g. from a Peaceful/fallback pawn generator) rather than real trader stock.
+    /// </summary>
+    public static bool ShouldGenerateFallbackTradeStock(
+        bool foundAnyPackAnimalStock,
+        int extractedItemCount,
+        bool hasSilver,
+        TradeCurrency tradeCurrency)
+    {
+        if (extractedItemCount <= 0)
+        {
+            return true;
+        }
+
+        if (foundAnyPackAnimalStock)
+        {
+            return false;
+        }
+
+        if (tradeCurrency == TradeCurrency.Silver && hasSilver)
+        {
+            return false;
+        }
+
+        return extractedItemCount <= 3;
+    }
+
     public ThingOwner<Thing> GetOrCreateTradeStock()
     {
         if (tradeStock == null)
@@ -67,7 +95,7 @@ public partial class WorldObject_Incursion
             if (IsUnderlyingTradeCaravan)
             {
                 // First check if committed or retreating pawns already carry wares from generation
-                bool foundAnyItemsInCarriers = false;
+                bool foundAnyPackAnimalStock = false;
                 var sourcePawns = committedPawns ?? retreatingPawns;
                 if (sourcePawns != null && sourcePawns.Count > 0)
                 {
@@ -76,7 +104,11 @@ public partial class WorldObject_Incursion
                         Pawn p = sourcePawns[i];
                         if (p?.inventory?.innerContainer != null && p.inventory.innerContainer.Count > 0)
                         {
-                            foundAnyItemsInCarriers = true;
+                            if (p.RaceProps?.packAnimal == true)
+                            {
+                                foundAnyPackAnimalStock = true;
+                            }
+
                             var items = p.inventory.innerContainer.ToList();
                             for (int it = 0; it < items.Count; it++)
                             {
@@ -88,7 +120,18 @@ public partial class WorldObject_Incursion
                     }
                 }
 
-                if (!foundAnyItemsInCarriers && TraderKind != null)
+                bool hasSilver = false;
+                for (int i = 0; i < tradeStock.Count; i++)
+                {
+                    if (tradeStock[i].def == ThingDefOf.Silver)
+                    {
+                        hasSilver = true;
+                        break;
+                    }
+                }
+
+                if (ShouldGenerateFallbackTradeStock(foundAnyPackAnimalStock, tradeStock.Count, hasSilver, TradeCurrency) &&
+                    TraderKind != null)
                 {
                     ThingSetMakerParams parms = default;
                     parms.traderDef = TraderKind;

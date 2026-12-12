@@ -210,6 +210,11 @@ public static class ExpeditionStartAndClaim_Patch
                 return;
             }
 
+            if (map.Parent is Settlement provisionalSettlement)
+            {
+                provisionalSettlement.Name = VigilanceLoc.Tr("PV_Expedition_LandingSiteName", "Landing Site");
+            }
+
             string claimName = DefDatabase<ThingDef>.GetNamedSilentFail(reserve.ClaimItemDefName)?.label ?? "colony beacon";
             string title = VigilanceLoc.Tr("PV_Expedition_LandedTitle", "Planetary Expedition Deployed");
             string body = VigilanceLoc.Tr(
@@ -295,6 +300,126 @@ public static class ExpeditionStartAndClaim_Patch
         }
     }
 
+    /// <summary>
+    /// Exempts the provisional Landing Site from vanilla's 1-tile settlement adjacency block
+    /// while the expedition is active, since staking a claim automatically abandons the Landing Site.
+    /// </summary>
+    [HarmonyPatch(typeof(WorldObjectsHolder), nameof(WorldObjectsHolder.AnySettlementBaseAtOrAdjacent), new[] { typeof(PlanetTile) })]
+    public static class WorldObjectsHolder_AnySettlementBaseAtOrAdjacent_Patch
+    {
+        [HarmonyPostfix]
+        public static void Postfix(PlanetTile tile, ref bool __result)
+        {
+            if (!__result || !tile.Valid)
+            {
+                return;
+            }
+
+            WorldComponent_OrbitalReserve? reserve = WorldComponent_OrbitalReserve.Instance;
+            if (reserve == null || !reserve.IsExpeditionActive || Find.WorldObjects?.Settlements == null || Find.WorldGrid == null)
+            {
+                return;
+            }
+
+            List<Settlement> settlements = Find.WorldObjects.Settlements;
+            bool foundProvisionalAdjacent = false;
+            for (int i = 0; i < settlements.Count; i++)
+            {
+                Settlement s = settlements[i];
+                if (s == null || s.Destroyed || !s.Tile.Valid)
+                {
+                    continue;
+                }
+
+                if (s.Tile == tile)
+                {
+                    return;
+                }
+
+                if (Find.WorldGrid.IsNeighbor(tile, s.Tile))
+                {
+                    if (reserve.IsProvisionalSettlement(s))
+                    {
+                        foundProvisionalAdjacent = true;
+                    }
+                    else
+                    {
+                        return;
+                    }
+                }
+            }
+
+            if (foundProvisionalAdjacent)
+            {
+                __result = false;
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(SettleInExistingMapUtility), nameof(SettleInExistingMapUtility.SettleCommand))]
+    public static class SettleInExistingMapUtility_SettleCommand_Patch
+    {
+        [HarmonyPostfix]
+        public static void Postfix(Map? map, Command? __result)
+        {
+            WorldComponent_OrbitalReserve? reserve = WorldComponent_OrbitalReserve.Instance;
+            if (map == null || __result == null || reserve == null || !reserve.IsExpeditionActive)
+            {
+                return;
+            }
+
+            if (map.Parent is Settlement s && reserve.IsProvisionalSettlement(s))
+            {
+                return;
+            }
+
+            __result.defaultLabel = VigilanceLoc.Tr("PV_Expedition_StakeClaimLabel", "Stake Colony Claim");
+            __result.defaultDesc = VigilanceLoc.Tr(
+                "PV_Expedition_StakeClaimDesc",
+                "Deploy your claim item to establish a permanent colony on this tile and call down all staged landing reserves.");
+
+            if (!__result.Disabled && !reserve.TryFindClaimItemOnMap(map, out _))
+            {
+                string claimName = DefDatabase<ThingDef>.GetNamedSilentFail(reserve.ClaimItemDefName)?.label ?? "colony beacon";
+                __result.Disable(VigilanceLoc.Tr(
+                    "PV_Expedition_ClaimRequiresItem",
+                    "Requires {0} on this map.",
+                    claimName));
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(SettleInExistingMapUtility), nameof(SettleInExistingMapUtility.Settle))]
+    public static class SettleInExistingMapUtility_Settle_Patch
+    {
+        [HarmonyPostfix]
+        public static void Postfix(Map? map)
+        {
+            WorldComponent_OrbitalReserve? reserve = WorldComponent_OrbitalReserve.Instance;
+            if (map == null || reserve == null || !reserve.IsExpeditionActive)
+            {
+                return;
+            }
+
+            if (!map.Tile.Valid || map.Tile.tileId == reserve.ProvisionalTileId)
+            {
+                return;
+            }
+
+            if (reserve.TryFindClaimItemOnMap(map, out Thing? claimItem) && claimItem != null && !claimItem.Destroyed)
+            {
+                claimItem.Destroy(DestroyMode.Vanish);
+            }
+
+            IntVec3 dropSpot = map.mapPawns?.FreeColonistsSpawnedCount > 0
+                ? map.mapPawns.FreeColonistsSpawned[0].Position
+                : map.Center;
+            ExpeditionTheme activeTheme = reserve.Theme;
+            int delivered = reserve.DeliverReserveToMap(map, dropSpot);
+            SendClaimedLetter(map.Tile, delivered, activeTheme);
+        }
+    }
+
     [HarmonyPatch(typeof(Settlement), nameof(Settlement.PostMapGenerate))]
     public static class Settlement_PostMapGenerate_Patch
     {
@@ -321,6 +446,19 @@ public static class ExpeditionStartAndClaim_Patch
             if (reserve.TryFindClaimItemOnMap(map, out Thing? claimItem) && claimItem != null && !claimItem.Destroyed)
             {
                 claimItem.Destroy(DestroyMode.Vanish);
+            }
+            else if (Find.WorldObjects?.Caravans != null)
+            {
+                List<Caravan> caravans = Find.WorldObjects.Caravans;
+                for (int i = 0; i < caravans.Count; i++)
+                {
+                    Caravan c = caravans[i];
+                    if (c != null && c.Tile == __instance.Tile && reserve.TryFindClaimItemInCaravan(c, out Thing? caravanClaim) && caravanClaim != null && !caravanClaim.Destroyed)
+                    {
+                        caravanClaim.Destroy(DestroyMode.Vanish);
+                        break;
+                    }
+                }
             }
 
             IntVec3 dropSpot = MapGenerator.PlayerStartSpot.IsValid ? MapGenerator.PlayerStartSpot : map.Center;
@@ -600,6 +738,15 @@ public static class ExpeditionStartAndClaim_Patch
         else if (!preferredAnchor.HasValue && map.mapPawns?.FreeColonistsSpawnedCount > 0)
         {
             dropSpot = map.mapPawns.FreeColonistsSpawned[0].Position;
+        }
+
+        if (map.Parent is Settlement claimedSettlement)
+        {
+            string landingSiteName = VigilanceLoc.Tr("PV_Expedition_LandingSiteName", "Landing Site");
+            if (string.Equals(claimedSettlement.Name, landingSiteName, StringComparison.OrdinalIgnoreCase))
+            {
+                claimedSettlement.Name = VigilanceLoc.Tr("PV_Expedition_ColonyName", "Colony");
+            }
         }
 
         ExpeditionTheme activeTheme = reserve.Theme;

@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-12
+
+### Milestone 1.6: Planetary Expedition, Odyssey Synergy & World Integrity
+
+### Added
+
+- **Planetary Expedition Phase & Staged Reserves (`WorldComponent_OrbitalReserve`, `ExpeditionStartAndClaim_Patch`, `CompExpeditionClaimItem`):**
+  - Added pre-settlement survey phase (`ExpeditionStartMode`: `Disabled`, `ScenarioDefault`, `ForceExpedition`) naming the provisional camp `Landing Site` until claimed, exempting it from `MaxNumberOfPlayerSettlements` and 1-tile settlement adjacency, and supporting `Stake Colony Claim` from both caravans and scout `Camp` maps.
+  - Added orbital drop-pod reserve delivery with roof/colonist-safe drop resolution (`>= 4`-cell clearance) for Spacer/Industrial starts, and protected walk-in tribal pack animals (`TribalSupplyDeliveryUtility`) with walking companion pets for `LostTribe` starts.
+  - Added `Tutorial` bypass, `NakedBrutality` expedition bypass, and DevMode `Apply Vigilance settings to Dev Quicktest` toggle (`DevQuicktestSettings_Patch`).
+- **Odyssey DLC Synergy & Gravship Start Intel (`OdysseyGravshipTakeoff_Patch`, `GravshipLaunchTargeting_Patch`, `GravshipStartIntelUtility`):**
+  - Added non-destructive gravcore takeoff: suppresses permanent `GravshipLaunch` tile scars, auto-closes evacuated starting `OrbitalRelay` platforms, auto-preserves unanchored settlements with remaining colonists, and prompts `Abandon Site` vs `Keep Settlement Active` when all pawns board.
+  - Added timed `AbandonedSettlement` cooldown (default `30` days, configurable `1`–`60` days) via `AbandonedSettlementTimeoutPatch.xml`.
+  - Added `BlindFlightDiversionUtility` for shrouded gravship targeting within fuel range and `GravshipStartIntelMode` (`PartialFlightPath` default, `FullRange`, `Obscured` default for `HardcoreVigilance`) bounded strictly within gravship fuel and launch range.
+- **Native 1.7 GPU Shroud Shader & Blind Landing Biome Filter:**
+  - Replaced CPU shroud nebula updates with native RimWorld 1.7 GLSL `#version 450` fragment shader (`PV_ShroudShell.frag.glsl`) with continuous `Shroud Atmosphere Intensity` slider and Fresnel limb anti-aliasing.
+  - Added `Drop-Zone Biome Filter` dialog for blind `FogOfWar` landings with `Allow All` / `Exclude Extreme` / `Exclude All` presets.
+- **Deterministic Git Build Provenance & Per-Module Versioning (`Directory.Build.targets`):**
+  - Replaced wall-clock timestamps with commit-deterministic `v<Version>.<BuildNumber>+<CommitHash>` metadata scoped per module and surfaced in the `Diagnostics` tab.
+
+### Changed
+
+- **Canonical `FogOfWar` Terminology & Wave 4 Decomposition:**
+  - Replaced `ClassicHazeOfWar` / `ClassicHaze` references with canonical `FogOfWar` while preserving `[Obsolete]` Scribe savegame backwards compatibility.
+  - Completed `partial class` monolith decomposition and wired all `PV_*` localisation keys across all 5 packages (`0` orphans, `585/585` Release unit tests passing).
+
+### Fixed
+
+- **Trade Caravan Stock, Silver & Trader Persistence (Issue #10) (`PawnGroupMakerUtility_GeneratePawns_Patch`, `WorldObject_Incursion.TradingAndPhysiology`):**
+  - Synced `tradeStock` back onto surviving carriers and enforced `EnsureTraderComponents` on colony arrival so overland trade caravans retain full wares, updated silver, and an active trader pawn across Geoscape ↔ Battlescape transitions.
+  - Added `ShouldGenerateFallbackTradeStock` so incidental pocket items on fallback/peaceful caravan pawns no longer suppress `ThingSetMakerDefOf.TraderStock` generation.
+
 ## [0.5.0] - 2026-11-28
 
 ### Milestone 1.5: Modular Suite Architecture, Accessibility & Performance

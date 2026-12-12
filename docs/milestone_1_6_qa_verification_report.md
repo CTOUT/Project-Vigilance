@@ -1,4 +1,5 @@
 # Milestone 1.6 QA Verification Report
+
 **Branch:** `feat/milestone-1.6`  
 **QA Profile:** `@qa-security-reviewer`  
 **Review Date:** 2026-12-06  
@@ -18,12 +19,12 @@
 
 ## Test Case Status Matrix
 
-| ID     | Test Case                                | Implementation | Automated Tests | Security Review | Manual Verification | Status           |
-|--------|------------------------------------------|----------------|-----------------|-----------------|---------------------|------------------|
-| TC-09  | Odyssey Non-Destructive Takeoff          | ✅ Complete     | ✅ 11 tests      | ✅ Pass          | 🟡 Ready             | **READY**        |
-|| TC-11  | Expedition UX & Tribal Pack Bearers      | ✅ Complete     | ✅ 24 tests      | ✅ Pass          | 🟡 Ready             | **READY**        |
-| TC-12  | Tutorial, Naked Brutality & Dev QT       | ✅ Complete     | ✅ 8 tests       | ✅ Pass          | 🟡 Ready             | **READY**        |
-| TC-13  | Odyssey Blind Shrouded Landing           | ✅ Complete     | ✅ 65 tests      | ✅ Pass          | 🟡 Ready             | **READY**        |
+| ID    | Test Case                          | Implementation                      | Automated Tests | Security Review | Manual Verification | Status    |
+| ----- | ---------------------------------- | ----------------------------------- | --------------- | --------------- | ------------------- | --------- |
+| TC-09 | Odyssey Non-Destructive Takeoff    | ✅ Complete                         | ✅ 11 tests     | ✅ Pass         | 🟡 Ready            | **READY** |
+|       | TC-11                              | Expedition UX & Tribal Pack Bearers | ✅ Complete     | ✅ 24 tests     | ✅ Pass             | 🟡 Ready  | **READY** |
+| TC-12 | Tutorial, Naked Brutality & Dev QT | ✅ Complete                         | ✅ 8 tests      | ✅ Pass         | 🟡 Ready            | **READY** |
+| TC-13 | Odyssey Blind Shrouded Landing     | ✅ Complete                         | ✅ 65 tests     | ✅ Pass         | 🟡 Ready            | **READY** |
 
 **Note:** "READY" indicates implementation complete with passing automated tests; in-game verification remains pending per test plan.
 
@@ -37,18 +38,21 @@
 **Location:** `Geoscape/Source/Geoscape/Patches/OdysseyGravshipTakeoff_Patch.cs` (406 lines)
 
 **Security Review:**
+
 - ✅ **State Management:** Pending abandon choice uses thread-safe single-slot state with consume-once semantics
 - ✅ **Save Integrity:** `TileScarGuard.IsSuppressingTileScars` properly scoped, cleared on session reset
 - ✅ **Settlement Preservation Logic:** Pure policy helpers prevent logic drift (lines 92-120)
 - ✅ **Edge Case Handling:** Empty Orbital Relay maps close cleanly without preservation (test coverage confirmed)
 
 **Automated Test Coverage:** 11/11 passing
+
 - Policy matrix validation (7 scenarios)
 - Pending abandon choice consume-once pattern
 - Orbital Relay special case handling
 - Settlement evacuation prompt conditions
 
 **Verification Requirements:**
+
 1. Launch from unanchored surface settlement with remaining pawns → settlement auto-preserves
 2. Launch with all pawns aboard → evacuation dialog offers "Abandon Site" / "Keep Settlement Active"
 3. Launch from starting OrbitalRelay with all pawns → closes cleanly (no ghost "Colony")
@@ -64,6 +68,7 @@
 **Location:** `Geoscape/Source/Geoscape/Expedition/TribalSupplyDelivery.cs` (388 lines)
 
 **Security Review:**
+
 - ✅ **Protected Bearer Registry:** O(1) HashSet with proper register/unregister lifecycle
 - ✅ **FIXED:** `ProtectedBearerIds` static cleanup now enforced via `WorldComponent_OrbitalReserve.FinalizeInit()` — defensive hook clears stale IDs on every world load/game start.
 - ✅ **Payload Placement:** `PlacePayloadDirectly` respects roof avoidance and 4-cell clearance (line 93 fallback)
@@ -71,15 +76,18 @@
 - ✅ **Unkillable/Untargetable Protection:** Patches verified in `TribalSupplyDelivery.cs:200-388`
 
 **Automated Test Coverage:** 24/24 passing
+
 - Cargo splitting by mass (under/over budget scenarios)
 - Bearer count calculation (mass-based with min/max clamps)
 - Protected bearer registry lifecycle
 - Safe drop resolver edge cases
 
 **Security Findings:**
+
 - ✅ **RESOLVED (2026-12-06):** Added `WorldComponent_OrbitalReserve.FinalizeInit()` hook calling `TribalSupplyDeliveryUtility.ResetStaticState()` — defensive cleanup now enforced on every world load.
 
 **Verification Requirements:**
+
 1. Right-click claim item → Pick up, trigger "Stake Claim Here" from pawn inventory/item indoors → safe drop avoids roofs, maintains clearance
 2. Start LostTribe with Force Expedition, stake claim → 1-3 protected pack animals walk in, unload, exit untargetable/unkillable
 3. Provisional camp exempt from 1-colony cap
@@ -94,18 +102,21 @@
 **Location:** `Geoscape/Source/Geoscape/Patches/DevQuicktestSettings_Patch.cs` (52 lines)
 
 **Security Review:**
+
 - ✅ **Dev-Only Scope:** Properly gated behind `Prefs.DevMode` check (line 25)
 - ✅ **Tutorial Bypass:** Respects `GeoscapeRules.IsTutorialBypassActive` (line 30)
 - ✅ **Setting Application:** Safe read-only copy from active settings to campaign rules (line 36)
 - ✅ **Blind Landing Filter:** Uses existing `PickBlindLandingStartingTile()` with proper validation (lines 40-44)
 
 **Automated Test Coverage:** 8/8 passing (ExpeditionEligibility tests)
+
 - Tutorial bypass detection
 - NakedBrutality expedition exclusion
 - Odyssey gravship start detection
 - Scenario eligibility matrix
 
 **Verification Requirements:**
+
 1. Start RimWorld Tutorial → skips `Page_GeoscapeRules`, stays Omniscient, expedition disabled
 2. Start NakedBrutality with Force Expedition → bypasses expedition beacon
 3. Enable "Apply Vigilance settings to Dev Quicktest" (DevMode) → Dev Quicktest applies active Geoscape defaults + biome filter
@@ -118,11 +129,13 @@
 
 **Implementation Status:** ✅ Complete  
 **Locations:**
+
 - `Geoscape/Source/Geoscape/Patches/GravshipLaunchTargeting_Patch.cs` (412 lines)
 - `Geoscape/Source/Geoscape/Sensory/GravshipStartIntelUtility.cs` (331 lines)
 - `Geoscape/Source/Geoscape/Sensory/BlindFlightDiversionUtility.cs` (80 lines)
 
 **Security Review:**
+
 - ✅ **Fuel Range Validation:** `IsWithinGravshipFuelAndRange` enforces hard range checks before commit (line 57)
 - ✅ **Blind Diversion Logic:** Falls back to nearest landable tile within fuel range; aborts cleanly if none exist (BlindFlightDiversionUtility)
 - ✅ **Emergency Launch:** Total shroud triggers emergency blind jump with proper player messaging (lines 86-88)
@@ -130,6 +143,7 @@
 - ✅ **Orbital Backdrop Leak Prevention:** Start intel seeding doesn't expose ocean/impassable rejection on shrouded tile clicks
 
 **Shader Security Review:**
+
 - ✅ **GPU Shroud Shader:** Native GLSL 450 fragment shader (`PV_ShroudShell.frag.glsl`)
   - Procedural noise (hash31, fbm3D) uses bounded deterministic math — no external texture reads
   - Intensity slider (`_ShroudParams.x`) clamped 0.0-1.0 (line 83)
@@ -139,6 +153,7 @@
 - ✅ **Performance:** Per-pixel GPU evaluation with 3-octave FBM (~150 ALU ops/fragment) — acceptable for 1.7 target hardware; intensity slider allows runtime scaling from 0% (flat obsidian) to 100% (vivid nebula) with zero recompilation
 
 **Automated Test Coverage:** 65/65 passing (GravshipStartIntelTests + integrated targeting tests)
+
 - Partial/Full/Obscured intel seeding
 - Fuel range validation
 - Blind diversion to nearest landable tile
@@ -146,6 +161,7 @@
 - Shrouded ocean/impassable click handling
 
 **Verification Requirements:**
+
 1. Start The Gravship under Fog of War (test Partial, Full, Obscured / Hardcore Vigilance modes)
 2. Inspect Orbital Relay backdrop → zero cyan polka dots (leak prevention)
 3. Launch → right-click shrouded Surface tile → verify no cross-layer `ApproxDistanceInTiles` errors
@@ -160,9 +176,11 @@
 ## Security & Safety Findings Summary
 
 ### Critical Issues: 0
+
 No save corruption, state leak, or player-trap vulnerabilities identified.
 
 ### Medium Priority Issues: 1
+
 1. **[TC-11] Stale Bearer ID Cleanup:** Add defensive `TribalSupplyDeliveryUtility.ResetStaticState()` hook on world load/game start to prevent protected bearer IDs from surviving save/load cycles. Currently relies on explicit test/dev paths.
 
 ### Low Priority Issues: 0
@@ -172,6 +190,7 @@ No save corruption, state leak, or player-trap vulnerabilities identified.
 ## Performance Assessment
 
 **GPU Shader Overhead (TC-13):**
+
 - Native GLSL 450 fragment shader with 3-octave FBM procedural noise
 - Estimated ~150 ALU ops/fragment at 100% intensity
 - Intensity slider allows runtime scaling (0% = minimal overhead, 100% = full nebula)
@@ -179,6 +198,7 @@ No save corruption, state leak, or player-trap vulnerabilities identified.
 - **Recommendation:** Monitor frame time delta with shroud intensity at 100% during playtesting; slider provides graceful degradation path if needed
 
 **Expedition Spawning (TC-11):**
+
 - Pack animal spawning uses standard RimWorld spawn paths with AI job scheduling
 - O(1) protected bearer registry lookup
 - **No performance concerns identified**
@@ -200,10 +220,13 @@ No save corruption, state leak, or player-trap vulnerabilities identified.
 ## Recommendations
 
 ### Pre-Release (Blocking)
+
 None — all test cases ready for in-game verification.
 
 ### Post-Release Hardening (Non-Blocking)
+
 1. **[TC-11]** Add defensive cleanup hook:
+
    ```csharp
    // In WorldComponent_OrbitalReserve or GameComponent
    public override void FinalizeInit()
@@ -219,6 +242,7 @@ None — all test cases ready for in-game verification.
    - Automatic intensity degradation on sustained <30 FPS
 
 ### In-Game Verification Priority
+
 1. **High Priority:** TC-13 (Odyssey blind landing) — most complex integration, highest player-facing risk
 2. **High Priority:** TC-09 (Odyssey non-destructive takeoff) — settlement preservation edge cases
 3. **Medium Priority:** TC-11 (Tribal pack bearers) — visual/UX validation, targeting protection

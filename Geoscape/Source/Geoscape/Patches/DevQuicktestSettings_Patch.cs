@@ -24,6 +24,12 @@ public static class DevQuicktestSettings_Patch
         {
             if (!ShouldApplyToDevQuicktest(Prefs.DevMode, GeoscapeMod.Settings?.applySettingsToDevQuicktest == true))
             {
+                GeoscapeCampaignRules? quicktestRules = GeoscapeCampaignRules.Active;
+                if (quicktestRules != null)
+                {
+                    quicktestRules.Rules.ApplyProfile(CampaignProfile.Omniscient);
+                    quicktestRules.Rules.ExpeditionStart.Value = ExpeditionStartMode.Disabled;
+                }
                 return;
             }
 

@@ -1,0 +1,17 @@
+[h1]Project Vigilance v0.6.0 — Milestone 1.6: Planetary Expedition, Odyssey Synergy & World Integrity[/h1]
+
+[h2]New Features[/h2]
+[list]
+[*] [b]Planetary Expedition Phase:[/b] Optional pre-settlement survey phase ([i]Disabled / Scenario Default / Force Expedition[/i]). Start at a provisional [i]Landing Site[/i] with a light kit and indestructible Colony Beacon while heavy supplies remain in staging reserve. Survey the region, then click [b]Stake Colony Claim[/b] (from a caravan or scout Camp) or [b]Stake Claim Here[/b] to establish your permanent colony and call down supplies (roof-safe orbital drop pods, or protected walk-in tribal pack animals + companion pets for Lost Tribe).
+[*] [b]Odyssey Gravship Synergy:[/b] Non-destructive gravcore takeoff (no permanent tile scars), automatic preservation of unanchored settlements with remaining colonists, evacuation choice ([i]Abandon Site[/i] vs [i]Keep Settlement Active[/i]), clean Orbital Relay closure, blind shrouded landing diversion within fuel range, and configurable [b]Gravship Start Intel[/b] ([i]Partial Flight Path[/i], [i]Full Orbital Scan[/i], or [i]Obscured[/i] default for Hardcore Vigilance).
+[*] [b]Timed Abandoned Settlement Cooldown:[/b] Abandoned settlements now expire after 30 days (configurable 1–60 days) instead of permanently locking the tile.
+[*] [b]Native 1.7 GPU Shroud Shader:[/b] Per-pixel GLSL shroud nebula with continuous intensity slider, Fresnel limb anti-aliasing, and zero-motion support.
+[*] [b]Blind Landing Biome Filter:[/b] Optional biome whitelist for Fog of War random landings with [i]Allow All[/i] / [i]Exclude Extreme[/i] presets.
+[/list]
+
+[h2]Bug Fixes & Improvements[/h2]
+[list]
+[*] [b]Fixed Trade Caravans Arriving Empty / Missing Trader (GitHub Issue #10):[/b] Trade stock, silver, and trader pawn components now sync reliably onto surviving carriers on colony arrival and persist accurately across Geoscape roadside trading and Battlescape visits.
+[*] [b]Tutorial & Dev Quicktest Hygiene:[/b] RimWorld Tutorial cleanly stays Omniscient with Expedition disabled; Dev Quicktest respects the Diagnostics opt-in toggle.
+[*] [b]Deterministic Build Provenance:[/b] Per-module Git build metadata surfaced in the Diagnostics tab.
+[/list]

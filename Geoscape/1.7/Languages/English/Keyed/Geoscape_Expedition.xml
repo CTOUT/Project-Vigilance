@@ -10,6 +10,8 @@
   <PV_Expedition_Mode_Force_Desc>Enables provisional survey landfall for both drop-pod and standing planetary starts (using tech-appropriate claim items and walk-in supply bearers for low-tech tribes). Gravship, orbital, Tutorial, and Anomaly starts still bypass.</PV_Expedition_Mode_Force_Desc>
 
   <!-- Expedition Letters, Gizmos & Inspect -->
+  <PV_Expedition_LandingSiteName>Landing Site</PV_Expedition_LandingSiteName>
+  <PV_Expedition_ColonyName>Colony</PV_Expedition_ColonyName>
   <PV_Expedition_LandedTitle>Planetary Expedition Deployed</PV_Expedition_LandedTitle>
   <PV_Expedition_LandedBody>Your landing party has established a provisional survey camp with a light expedition kit and an indestructible {0}. Heavy scenario supplies ({1} stack(s)) are held in staging reserve.
 

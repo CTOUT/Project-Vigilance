@@ -94,17 +94,58 @@ public static class TribalSupplyDeliveryUtility
             return payload.Count;
         }
 
-        float totalMass = 0f;
+        List<Pawn> walkingPets = new();
+        List<Thing> cargoItems = new(payload.Count);
         for (int i = 0; i < payload.Count; i++)
         {
             Thing thing = payload[i];
-            if (thing != null && !thing.Destroyed)
+            if (thing == null || thing.Destroyed)
             {
-                totalMass += thing.GetStatValue(StatDefOf.Mass) * thing.stackCount;
+                continue;
+            }
+
+            if (thing is Pawn pet)
+            {
+                walkingPets.Add(pet);
+            }
+            else
+            {
+                cargoItems.Add(thing);
             }
         }
 
-        int bearerCount = ComputeBearerCount(payload.Count, totalMass);
+        int walkedInPets = 0;
+        for (int i = 0; i < walkingPets.Count; i++)
+        {
+            Pawn pet = walkingPets[i];
+            IntVec3 petSpawnCell = CellFinder.RandomClosewalkCellNear(entryCell, map, 4);
+            GenSpawn.Spawn(pet, petSpawnCell, map, Rot4.Random);
+            if (pet.Faction == null && Faction.OfPlayerSilentFail != null)
+            {
+                pet.SetFaction(Faction.OfPlayerSilentFail);
+            }
+
+            if (pet.jobs != null && dropSpot.IsValid && dropSpot.InBounds(map))
+            {
+                pet.jobs.TryTakeOrderedJob(JobMaker.MakeJob(JobDefOf.Goto, dropSpot), JobTag.Misc);
+            }
+
+            walkedInPets++;
+        }
+
+        if (cargoItems.Count == 0)
+        {
+            return walkedInPets;
+        }
+
+        float totalMass = 0f;
+        for (int i = 0; i < cargoItems.Count; i++)
+        {
+            Thing thing = cargoItems[i];
+            totalMass += thing.GetStatValue(StatDefOf.Mass) * thing.stackCount;
+        }
+
+        int bearerCount = ComputeBearerCount(cargoItems.Count, totalMass);
         List<Pawn> bearers = new(bearerCount);
 
         for (int i = 0; i < bearerCount; i++)
@@ -129,19 +170,14 @@ public static class TribalSupplyDeliveryUtility
 
         if (bearers.Count == 0)
         {
-            PlacePayloadDirectly(map, dropSpot, payload);
-            return payload.Count;
+            PlacePayloadDirectly(map, dropSpot, cargoItems);
+            return walkedInPets + cargoItems.Count;
         }
 
         int loaded = 0;
-        for (int i = 0; i < payload.Count; i++)
+        for (int i = 0; i < cargoItems.Count; i++)
         {
-            Thing thing = payload[i];
-            if (thing == null || thing.Destroyed)
-            {
-                continue;
-            }
-
+            Thing thing = cargoItems[i];
             Pawn carrier = bearers[i % bearers.Count];
             if (carrier.inventory?.innerContainer != null &&
                 carrier.inventory.innerContainer.TryAddOrTransfer(thing, canMergeWithExistingStacks: false))
@@ -161,8 +197,8 @@ public static class TribalSupplyDeliveryUtility
             map,
             bearers);
 
-        Log.Message($"[Project Vigilance] Dispatched {bearers.Count} tribal supply bearer(s) ({packKind.defName}) carrying {loaded} reserve stack(s) to {dropSpot}.");
-        return loaded;
+        Log.Message($"[Project Vigilance] Dispatched {bearers.Count} tribal supply bearer(s) ({packKind.defName}) carrying {loaded} reserve stack(s) and {walkedInPets} companion pet(s) to {dropSpot}.");
+        return loaded + walkedInPets;
     }
 
     private static PawnKindDef? ResolvePackAnimalKindDef()

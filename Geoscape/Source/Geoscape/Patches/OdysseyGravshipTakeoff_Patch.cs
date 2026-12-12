@@ -17,7 +17,7 @@ namespace ProjectVigilance.Geoscape.Patches;
 /// </summary>
 public static class OdysseyGravshipTakeoff_Patch
 {
-    public const int AbandonedCampCooldownDays = 10;
+    public const int AbandonedCampCooldownDays = 30;
 
     private static int pendingAbandonMapId = -1;
     private static bool pendingAbandonRequested;

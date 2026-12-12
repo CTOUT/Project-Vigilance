@@ -96,7 +96,7 @@ public partial class GeoscapeSettings : ModSettings
     public bool enableBlindFlightDiversion = true;
     public GravshipStartIntelMode gravshipStartIntelMode = GravshipStartIntelMode.PartialFlightPath;
     public bool temporaryAbandonedSettlementCooldown = true;
-    public int abandonedSettlementCooldownDays = 10;
+    public int abandonedSettlementCooldownDays = 30;
     public ShroudEffectLevel shroudEffects = ShroudEffectLevel.Subtle;
     public float shroudAtmosphereIntensity = 0.45f;
     public bool reduceShroudMotion = false;
@@ -272,7 +272,7 @@ public partial class GeoscapeSettings : ModSettings
         Scribe_Values.Look(ref enableBlindFlightDiversion, "enableBlindFlightDiversion", true);
         Scribe_Values.Look(ref gravshipStartIntelMode, "gravshipStartIntelMode", GravshipStartIntelMode.PartialFlightPath);
         Scribe_Values.Look(ref temporaryAbandonedSettlementCooldown, "temporaryAbandonedSettlementCooldown", true);
-        Scribe_Values.Look(ref abandonedSettlementCooldownDays, "abandonedSettlementCooldownDays", 10);
+        Scribe_Values.Look(ref abandonedSettlementCooldownDays, "abandonedSettlementCooldownDays", 30);
         abandonedSettlementCooldownDays = Mathf.Clamp(abandonedSettlementCooldownDays, 1, 60);
         Scribe_Values.Look(ref shroudEffects, "shroudEffects", ShroudEffectLevel.Subtle);
         float loadedIntensity = Scribe.mode == LoadSaveMode.LoadingVars ? -1f : shroudAtmosphereIntensity;
@@ -654,7 +654,7 @@ public partial class GeoscapeSettings : ModSettings
         enableBlindFlightDiversion = true;
         gravshipStartIntelMode = GravshipStartIntelMode.PartialFlightPath;
         temporaryAbandonedSettlementCooldown = true;
-        abandonedSettlementCooldownDays = 10;
+        abandonedSettlementCooldownDays = 30;
         shroudEffects = ShroudEffectLevel.Subtle;
         shroudAtmosphereIntensity = 0.45f;
         reduceShroudMotion = false;

@@ -16,21 +16,21 @@ The Lookout Watchtower has been converted from a 2×3 passive structure to a 3×
 
 ### XML Definition Updates (`Buildings_Radar.xml`)
 
-| Property | Before | After | Reason |
-|----------|--------|-------|--------|
-| **Size** | `(2, 3)` | `(3, 3)` | Match sprite platform dimensions |
-| **Draw Size** | `(2, 3)` | `(3, 3)` | Align visual with footprint |
-| **Passability** | `PassThroughOnly` | `PassThroughOnly` + `pathCost=30` | Pawns can walk through, slight delay |
-| **Fill Percent** | `0.5` | `0.35` | Lower obstruction for better pathing |
-| **Hit Points** | `250` | `300` | Scaled to larger structure |
-| **Work to Build** | `1400` | `1800` | Scaled to larger structure |
-| **Cost** | `120` stuff | `150` stuff | Scaled to 3×3 size |
-| **Mass** | `80` | `120` | Scaled to larger structure |
+| Property          | Before            | After                             | Reason                               |
+| ----------------- | ----------------- | --------------------------------- | ------------------------------------ |
+| **Size**          | `(2, 3)`          | `(3, 3)`                          | Match sprite platform dimensions     |
+| **Draw Size**     | `(2, 3)`          | `(3, 3)`                          | Align visual with footprint          |
+| **Passability**   | `PassThroughOnly` | `PassThroughOnly` + `pathCost=30` | Pawns can walk through, slight delay |
+| **Fill Percent**  | `0.5`             | `0.35`                            | Lower obstruction for better pathing |
+| **Hit Points**    | `250`             | `300`                             | Scaled to larger structure           |
+| **Work to Build** | `1400`            | `1800`                            | Scaled to larger structure           |
+| **Cost**          | `120` stuff       | `150` stuff                       | Scaled to 3×3 size                   |
+| **Mass**          | `80`              | `120`                             | Scaled to larger structure           |
 
 ### New Properties Added
 
 ```xml
-<!-- AI behavior -->
+<!-- AI behaviour -->
 <building>
   <ai_combatDangerous>false</ai_combatDangerous>
   <watchBuildingStandDistanceRange>1~3</watchBuildingStandDistanceRange>
@@ -49,7 +49,7 @@ The Lookout Watchtower has been converted from a 2×3 passive structure to a 3×
 
 ## 🎮 How It Works
 
-### Pawn Behavior
+### Pawn Behaviour
 
 1. **Pathfinding:** Colonists can path onto any of the 9 cells of the 3×3 structure
 2. **Platform Access:** Pawns walk "through" the building to reach platform cells (simulates climbing)
@@ -92,12 +92,12 @@ The Lookout Watchtower has been converted from a 2×3 passive structure to a 3×
 - [ ] **Defensive Positioning:** Draft a colonist, order them onto tower
   - Verify colonist stands on platform
   - Verify colonist can shoot from platform position
-  - Check if height provides any accuracy bonus (vanilla behavior)
+  - Check if height provides any accuracy bonus (vanilla behaviour)
 
 - [ ] **Watch Duty AI:** Assign colonists to guard/patrol near tower
   - AI should recognize tower as defensible position
   - Colonists may naturally use it during raids
-  - Verify `watchBuildingStandDistanceRange` influences behavior
+  - Verify `watchBuildingStandDistanceRange` influences behaviour
 
 - [ ] **Multiple Pawns:** Send 3-4 colonists onto tower simultaneously
   - Verify all can path and stand on platform
@@ -123,7 +123,7 @@ The Lookout Watchtower has been converted from a 2×3 passive structure to a 3×
 
 ### Phase 4: Visual & Polish
 
-- [ ] **Sprite Alignment:** 
+- [ ] **Sprite Alignment:**
   - Current line-art sprite at 2×3 will be stretched to 3×3
   - **Action Required:** Replace with production sprite from `/references/sprite_unoccupied.png`
   - New sprite should be properly sized for 3×3 footprint
@@ -148,6 +148,7 @@ The Lookout Watchtower has been converted from a 2×3 passive structure to a 3×
    - Style: Isometric, matching RimWorld vanilla
 
 2. **Replace Asset:**
+
    ```bash
    # Copy production sprite to texture directory
    cp references/sprite_unoccupied.png \
@@ -175,7 +176,7 @@ The Lookout Watchtower has been converted from a 2×3 passive structure to a 3×
 
 3. **No "Manned" State:** No visual indicator when occupied
    - Alternative sprite showing occupied state not implemented
-   - Could add `CompMannable` for explicit manning behavior
+   - Could add `CompMannable` for explicit manning behaviour
 
 4. **No Special Combat Bonuses:** Uses vanilla height/cover mechanics
    - If vanilla doesn't provide height advantage, this won't either
@@ -199,7 +200,7 @@ If Phase 1 testing is successful, consider:
    - Colonist "owns" tower, prioritizes manning it
    - Similar to bed/throne assignment
 
-3. **Manned Turret Behavior:**
+3. **Manned Turret Behaviour:**
    - Add `CompMannable` for explicit manning
    - Pawn "enters" tower, gets accuracy/range bonus
    - Tower fires faster/better when manned
@@ -225,7 +226,7 @@ feat(geoscape): add walkable platform to lookout watchtower
 
 - Convert tower from 2×3 passive structure to 3×3 walkable platform
 - Colonists can now path onto the tower and use it as defensive position
-- Add interaction cell, path costing, and AI watch behavior
+- Add interaction cell, path costing, and AI watch behaviour
 - Increase size, stats, and material cost proportionally
 - Pawns render on top of platform, can shoot from elevation
 

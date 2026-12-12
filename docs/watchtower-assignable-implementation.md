@@ -21,26 +21,26 @@ After testing, we pivoted from the "walkable platform" approach to an **assignab
 
 ### Core Mechanics
 
-| Property | Value | Purpose |
-|----------|-------|---------|
-| **Thing Class** | `Building_Bed` | Enables assignment system |
-| **Assignable Component** | `CompAssignableToPawn` | Allows right-click assignment |
-| **Max Assigned** | 1 colonist | Single sentry per tower |
-| **Footprint** | 5×5 (25 cells) | Large enough to avoid cramping, transparent edges |
-| **Passability** | `Impassable` | Tower is a solid structure, entry via interaction cell |
-| **Interaction Cell** | `(0,0,-2)` | South side, at ladder base |
-| **Fill Percent** | 0.15 | Very open, transparent background |
+| Property                 | Value                  | Purpose                                                |
+| ------------------------ | ---------------------- | ------------------------------------------------------ |
+| **Thing Class**          | `Building_Bed`         | Enables assignment system                              |
+| **Assignable Component** | `CompAssignableToPawn` | Allows right-click assignment                          |
+| **Max Assigned**         | 1 colonist             | Single sentry per tower                                |
+| **Footprint**            | 5×5 (25 cells)         | Large enough to avoid cramping, transparent edges      |
+| **Passability**          | `Impassable`           | Tower is a solid structure, entry via interaction cell |
+| **Interaction Cell**     | `(0,0,-2)`             | South side, at ladder base                             |
+| **Fill Percent**         | 0.15                   | Very open, transparent background                      |
 
 ### Visual & Stats
 
-| Property | Value | Reason |
-|----------|-------|--------|
-| **Draw Size** | (5, 5) | Matches 5×5 footprint, prevents cramping |
+| Property          | Value           | Reason                                      |
+| ----------------- | --------------- | ------------------------------------------- |
+| **Draw Size**     | (5, 5)          | Matches 5×5 footprint, prevents cramping    |
 | **Shadow Volume** | (2.4, 3.8, 2.4) | Narrower than footprint (transparent edges) |
-| **HP** | 400 | Substantial defensive structure |
-| **Build Time** | 2800 work | Reflects complexity of elevated platform |
-| **Cost** | 220 wood/stone | Scaled to 5×5 |
-| **Comfort** | 0.50 | Slight comfort for long guard shifts |
+| **HP**            | 400             | Substantial defensive structure             |
+| **Build Time**    | 2800 work       | Reflects complexity of elevated platform    |
+| **Cost**          | 220 wood/stone  | Scaled to 5×5                               |
+| **Comfort**       | 0.50            | Slight comfort for long guard shifts        |
 
 ---
 
@@ -56,21 +56,24 @@ After testing, we pivoted from the "walkable platform" approach to an **assignab
    - Automatically engage enemies from elevated position
    - Return to tower after tasks/breaks
 
-### Technical Behavior
+### Technical Behaviour
 
 **Assignment System:**
+
 - Uses RimWorld's native `CompAssignableToPawn` (same as beds)
 - Right-click menu shows "Assign" with colonist list
 - UI shows assigned colonist's name on the tower
 - Colonist "owns" the tower like owning a bed
 
 **Entry/Exit:**
+
 - Interaction cell at south side (ladder base)
 - Pawn walks to `(0,0,-2)` relative to tower center
-- Building_Bed handles rest/guard behavior
+- Building_Bed handles rest/guard behaviour
 - Pawn "uses" the tower like resting in bed (but stays alert)
 
 **Combat:**
+
 - Assigned pawn is positioned for combat while "guarding"
 - Height advantage (if RimWorld vanilla supports it)
 - Engages threats automatically
@@ -93,12 +96,14 @@ After testing, we pivoted from the "walkable platform" approach to an **assignab
 ```
 
 **Why Building_Bed?**
+
 - Provides assignment UI out-of-the-box
 - Handles pawn scheduling (rest/work cycle)
 - Persistent ownership across saves
-- Native RimWorld behavior, no custom code needed
+- Native RimWorld behaviour, no custom code needed
 
 **Bed Properties:**
+
 - `bed_humanlike`: Allows colonist assignment (not animals)
 - `bed_maxBodySize=100`: Accepts any humanoid pawn
 - `bed_caravansCanUse=false`: Only home colony pawns
@@ -114,6 +119,7 @@ After testing, we pivoted from the "walkable platform" approach to an **assignab
 ```
 
 **Configuration:**
+
 - `drawAssignmentOverlay=false`: No floor circle (tower itself is obvious)
 - `maxAssignedPawnsCount=1`: Single sentry only (not a barracks)
 
@@ -127,6 +133,7 @@ After testing, we pivoted from the "walkable platform" approach to an **assignab
 **Needed:** 640×640px (128px per tile × 5) with **transparent edges**
 
 **Why 5×5 with transparency?**
+
 - Tower structure occupies ~3×3 visual space
 - 5×5 footprint prevents pawn cramping
 - Transparent outer ring avoids "filled floor" look
@@ -147,6 +154,7 @@ Export as LookoutTower.png
 ```
 
 **Visual effect:**
+
 - Tower appears to "float" with transparent surround
 - Only the actual structure is visible
 - Ladder clearly visible on south side
@@ -162,7 +170,7 @@ Export as LookoutTower.png
 - [ ] **Right-Click Menu:** Verify "Assign" option appears
 - [ ] **Assign Colonist:** Select a colonist from the list
 - [ ] **UI Display:** Verify colonist name shows on tower
-- [ ] **Pawn Behavior:** Assigned colonist goes to tower when idle
+- [ ] **Pawn Behaviour:** Assigned colonist goes to tower when idle
 
 ### Phase 2: Interaction & Positioning
 
@@ -188,22 +196,25 @@ Export as LookoutTower.png
 
 ## 📋 Known Behaviors
 
-### Expected RimWorld Behavior
+### Expected RimWorld Behaviour
 
 ✅ **Works Like Beds:**
+
 - Colonist will return to tower during "guard shift" in schedule
 - If schedule says "Anything," they go when idle
 - Other colonists cannot use assigned tower
 
 ✅ **Assignment Persistence:**
+
 - Assignment survives save/load
 - Assignment survives pawn going on caravan (they return to it after)
 - Tower can be reassigned if colonist dies
 
 ⚠️ **Not a True "Guard Post" Job:**
+
 - No explicit "guard tower" work type
 - Colonist "rests" at tower (stays alert like beds allow)
-- For true guard behavior, may need custom WorkGiver (future enhancement)
+- For true guard behaviour, may need custom WorkGiver (future enhancement)
 
 ---
 
@@ -213,7 +224,8 @@ If the basic assignable system works well, consider:
 
 ### Phase 2: Custom Guard Job
 
-Add `WorkGiver_GuardTower` for explicit guard behavior:
+Add `WorkGiver_GuardTower` for explicit guard behaviour:
+
 - Colonist actively patrols around tower
 - Higher priority than "rest at tower"
 - Shows "Guarding tower" in pawn's activity
@@ -222,6 +234,7 @@ Add `WorkGiver_GuardTower` for explicit guard behavior:
 ### Phase 3: Multiple Guards
 
 Increase `maxAssignedPawnsCount` to 2-3:
+
 - Multiple sentries share the tower
 - Rotate shifts automatically
 - Need larger platform sprite (or multiple standing positions)
@@ -229,6 +242,7 @@ Increase `maxAssignedPawnsCount` to 2-3:
 ### Phase 4: Specialized Actions
 
 Add gizmos when colonist is assigned:
+
 - "Ring bell" (alert all colonists)
 - "Light signal fire" (increases detection range temporarily)
 - "Take aim" (manual targeting bonus)
@@ -238,19 +252,23 @@ Add gizmos when colonist is assigned:
 ## 🐛 Troubleshooting
 
 ### "No right-click options"
+
 - **Cause:** Tower not using Building_Bed class
 - **Fix:** Verify `<thingClass>Building_Bed</thingClass>` in XML
 
 ### "Interaction cell in wrong place"
+
 - **Cause:** Offset calculation incorrect
 - **Current:** `(0,0,-2)` = 2 tiles south
 - **Adjust:** Change offset to `(0,0,-3)` if ladder is farther south
 
 ### "Pawn won't go to tower"
+
 - **Cause:** Assignment not saved, or schedule doesn't allow
 - **Fix:** Check colonist's schedule has "Anything" or "Sleep" time
 
 ### "Tower fills entire 5×5 floor"
+
 - **Cause:** Sprite has solid background, no transparency
 - **Fix:** Edit sprite to have transparent outer edges
 
