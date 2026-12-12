@@ -157,6 +157,9 @@
 - [ ] **Tactical Field Equipment:**
   - Handheld Motion Scanner with 250-tick acoustic sonar pulses emitting blips through walls.
   - Directional rail flashlights, deployable spotlight structures, illumination flares, and smoke/chaff screens.
+- [ ] **Interactive Lookout Watchtower & Multi-Material Sprites (`feat/battlescape-watchtower`):**
+  - 5×7 transparent RGBA sprites with dynamic stuff-based graphic switching (`Building_Watchtower`) for Wood, Stone, and Metal construction.
+  - Interactive sentry manning (`CompWatchtower`, `JobDriver_ManWatchtower`) supporting drafted permanent sentry/sniper posts, undrafted timed shifts, 4-point elevated platform patrol, directional perimeter scanning, and +2 Geoscape optical detection rings while manned.
 - [ ] **Geoscape-to-Battlescape Integration:**
   - Radar intel tier dictates insertion Fog of War state and landing zone (LZ) security.
   - Live tactical countdown timers linked to inbound Geoscape reinforcements (mission doom clock).
