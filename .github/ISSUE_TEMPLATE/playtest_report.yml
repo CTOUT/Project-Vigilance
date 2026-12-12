@@ -1,19 +1,19 @@
 name: Playtest Verification & Test Case Report
-description: Submit structured results, feedback, or findings from running the Milestone 1.2 Test Plan
+description: Submit structured results, feedback, or findings from running the Milestone 1.6 Test Plan
 labels: ["playtest", "milestone-1.2"]
 body:
   - type: markdown
     attributes:
       value: |
-        ### Milestone 1.2 Playtest Feedback & Verification
-        Thank you for playtesting **Project Vigilance (Milestone 1.2: Ground Interception & Tactical Combat)**!
-        Please review the scenarios in the [Milestone 1.2 Test Plan](../blob/main/docs/milestone_1_2_test_plan.md) and record your observations below.
+        ### Milestone 1.6 Playtest Feedback & Verification
+        Thank you for playtesting **Project Vigilance (Milestone 1.6: Planetary Expedition, Odyssey Synergy & World Integrity)**!
+        Please review the scenarios in the [Milestone 1.6 Test Plan](../blob/main/docs/milestone_1_6_test_plan.md) and record your observations below.
 
   - type: dropdown
     id: target_test_case
     attributes:
       label: Target Test Case
-      description: Select the specific Test Case from the Milestone 1.2 test matrix being evaluated.
+      description: Select the specific Test Case from the Milestone 1.6 test matrix being evaluated.
       options:
         - "TC-01: Right-Click Float Menus & Dynamic Pursuit"
         - "TC-02.1: Active Interception Pursuit & Skirmish AI"
