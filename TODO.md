@@ -91,6 +91,16 @@
   - Establish soft contract boundaries via `ISensorProvider` and lay groundwork for oceanic bathymetry.
 - [ ] **Elevation-Aware Visual Observation:**
   - Evaluate whether `tile.elevation` should provide additional vantage bonus for optical observation systems (Lookout Watchtowers, Signal Beacons, Caravan Lookouts) beyond existing `Hilliness`-based modifiers; high-altitude mountain tiles (> X metres) receiving additional observation bonus. Avoid applying to radar systems unless testing demonstrates benefit.
+- [ ] **Odyssey Gravship & Planetary Expedition Polish:**
+  - **Preserve Floor Tiles Beneath Gravship:** Prevent gravship takeoff/landing from destroying underlying floor tiles (matching shuttle behaviour).
+  - **Gravship Screen-Shake Reduction:** Add an option to disable gravship launch/landing screen-shake (if not already exposed by vanilla), or integrate it with `reduceShroudMotion` / motion-reduction accessibility settings.
+  - **Default Gravship Landing Zone Placement:** Default gravship landing to interactive "move landing zone" placement rather than locking immediately to a random fixed cell.
+  - **Allow Starting Pawn Resources by Default:** Ensure starting supplies arriving with colonists are allowed (not forbidden) by default on landfall without un-forbidding unrelated map-generated items.
+  - **Landing Site `Camp` vs `Settlement` Definition:** Evaluate replacing the provisional `Landing Site` `Settlement` with a `Camp`-based `MapParent` definition so settlement caps, adjacency rules, and storyteller threat scaling treat it natively as a temporary camp until claimed.
+- [ ] **Engineering, Watchtower & Test Hygiene:**
+  - **`TestResults` Directory Hygiene:** Add `TestResults/` to `.gitignore`, redirect `VSTestResultsDirectory` into `build/TestResults/`, and remove empty folders accumulating under `Geoscape/Source/Geoscape.Tests/TestResults`.
+  - **5×7 Manned Watchtower Overhaul (Save-Compatible):** Reintroduce the `5×7` Wood/Stone/Metal watchtower (`docs/assets/watchtower_5x7/`) and manning interaction with clean savegame migration and full `PV_*` localisation.
+  - **Pre-Wave-4 Monolith Decomposition:** Split grandfathered `IncursionInterceptionUtility.cs` and `MapComponent_OverlandAmbush.cs` below the `1,200`-line ceiling.
 
 ---
 
@@ -116,6 +126,7 @@
 - [ ] **Non-Cheap Frontier Curiosity Hooks:** Surface indirect evidence along explored edges — roads/waterways cutting into Shroud, downstream river pollution/ash plumes, displaced stragglers escaping uncharted conflict, partial VHF radio intercepts, and hearsay-graded traveller rumours with varying reliability.
 - [ ] **Physically Grounded Noise, Clutter & Enemy Deception:** Introduce traceable false positives and misreadings (solar flare radar ghosts, biological echoes on early `Geoscape_SonarArray`, nocturnal/weather optical distortion, decoy campfires, spoofed caravan transponders, and hostile ECM split-blips countered via `Geoscape_SigintConsole`).
 - [ ] **Signal History & Cumulative Intelligence Dossier:** Maintain a non-quest historical signal journal logging recurring tracks (such as `Repeated Contact #12` with `First Observed`, `Observations`, `Confidence`, `Classification`, and `Last Seen`), integrating time-decayed uncertainty ellipses, low-confidence track correlation/splitting ambiguity, and historical sighting overlays in `[ INTEL ARCHIVE ]`.
+- [ ] **Epistemic Faction Discovery (Hidden Until First Contact):** Conceal planetary factions until first encountered — including on the New Game world-setup screen (showing faction archetype/type only, without revealing faction names until physical contact or intelligence discovery).
 
 ---
 
