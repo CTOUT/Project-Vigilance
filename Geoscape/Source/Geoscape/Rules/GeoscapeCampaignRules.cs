@@ -220,6 +220,17 @@ public sealed class GeoscapeCampaignRules : WorldComponent
 
         if (schemaVersion == 0 && !loadedFromSave)
         {
+            if (GeoscapeRules.IsTutorialBypassActive)
+            {
+                rules.CopyFromDefaults(GeoscapeMod.Settings);
+                rules.Visibility.Value = VisibilityMode.Omniscient;
+                rules.StartingSiteSelection.Value = StartingSiteSelectionMode.ManualTargeting;
+                rules.ExpeditionStart.Value = ExpeditionStartMode.Disabled;
+                schemaVersion = CurrentSchemaVersion;
+                pendingCreationSource = "Tutorial bypass";
+                return;
+            }
+
             bool isWorldGen = Current.CreatingWorld != null;
             var source = SelectSnapshotSource(isWorldGen, NewCampaignRuleDraft.Current, GeoscapeMod.Settings);
 
@@ -405,6 +416,15 @@ public sealed class GeoscapeCampaignRules : WorldComponent
 
     private void BeginModAdoption()
     {
+        if (GeoscapeRules.IsTutorialBypassActive)
+        {
+            rules.Visibility.Value = VisibilityMode.Omniscient;
+            rules.StartingSiteSelection.Value = StartingSiteSelectionMode.ManualTargeting;
+            rules.ExpeditionStart.Value = ExpeditionStartMode.Disabled;
+            schemaVersion = CurrentSchemaVersion;
+            return;
+        }
+
         reviewWindowEndsAtTick = CurrentTick + ReviewWindowTicks;
         schemaVersion = CurrentSchemaVersion;
 
@@ -424,7 +444,7 @@ public sealed class GeoscapeCampaignRules : WorldComponent
         rules.ApplyProfile(profile);
 
         RuleTransitionEffects effects = RuleTransitionEffects.RebuildWorldLayers | RuleTransitionEffects.RescanSensors;
-        if (rules.Visibility.Value == VisibilityMode.ClassicHazeOfWar)
+        if (rules.Visibility.Value == VisibilityMode.FogOfWar)
         {
             effects |= RuleTransitionEffects.RepathPlayerCaravans;
         }
@@ -442,7 +462,7 @@ public sealed class GeoscapeCampaignRules : WorldComponent
     public void ApplyAdoptionCustom(string source)
     {
         RuleTransitionEffects effects = RuleTransitionEffects.RebuildWorldLayers | RuleTransitionEffects.RescanSensors;
-        if (rules.Visibility.Value == VisibilityMode.ClassicHazeOfWar)
+        if (rules.Visibility.Value == VisibilityMode.FogOfWar)
         {
             effects |= RuleTransitionEffects.RepathPlayerCaravans;
         }
@@ -469,7 +489,7 @@ public sealed class GeoscapeCampaignRules : WorldComponent
             }
 
             bool hasHazeData = SensoryManager.Instance?.HasAnyExploredTiles == true;
-            bool notHaze = rules.Visibility.Value != VisibilityMode.ClassicHazeOfWar;
+            bool notHaze = rules.Visibility.Value != VisibilityMode.FogOfWar;
 
             string title = "Project Vigilance: Campaign Rules Bound to Save";
             string text = "Project Vigilance now stores gameplay-affecting campaign rules directly within your save file to prevent cross-campaign contamination.\n\n" +

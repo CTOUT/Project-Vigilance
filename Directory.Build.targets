@@ -1,4 +1,93 @@
 <Project>
+  <Target Name="GenerateBuildMetadata" BeforeTargets="BeforeCompile" Condition="'$(MSBuildProjectName)' != 'Geoscape.Tests'">
+    <PropertyGroup>
+      <_ModuleRootDir Condition="'$(MSBuildProjectName)' == 'ProjectVigilance.Core'">Core</_ModuleRootDir>
+      <_ModuleRootDir Condition="'$(MSBuildProjectName)' == 'Geoscape'">Geoscape</_ModuleRootDir>
+      <_ModuleRootDir Condition="'$(MSBuildProjectName)' == 'ProjectVigilance.Orbital'">Orbital</_ModuleRootDir>
+      <_ModuleRootDir Condition="'$(MSBuildProjectName)' == 'ProjectVigilance.Aquatics'">Aquatics</_ModuleRootDir>
+      <_ModuleRootDir Condition="'$(MSBuildProjectName)' == 'ProjectVigilance.Thermal'">Thermal</_ModuleRootDir>
+      <_GitPathScope Condition="'$(_ModuleRootDir)' != ''"> -- $(_ModuleRootDir)</_GitPathScope>
+      <_GitHashFmt Condition="$([MSBuild]::IsOSPlatform('Windows'))">%25%25h</_GitHashFmt>
+      <_GitHashFmt Condition="'$(_GitHashFmt)' == ''">%25h</_GitHashFmt>
+      <_GitDateFmt Condition="$([MSBuild]::IsOSPlatform('Windows'))">%25%25cs</_GitDateFmt>
+      <_GitDateFmt Condition="'$(_GitDateFmt)' == ''">%25cs</_GitDateFmt>
+    </PropertyGroup>
+    <Exec Command="git rev-list --count HEAD$(_GitPathScope)"
+          WorkingDirectory="$(MSBuildThisFileDirectory)"
+          ConsoleToMSBuild="true"
+          StandardOutputImportance="low"
+          StandardErrorImportance="low"
+          IgnoreExitCode="true"
+          ContinueOnError="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_GitBuildNumber" />
+    </Exec>
+    <Exec Command="git log -n 1 --abbrev=7 --format=$(_GitHashFmt) HEAD$(_GitPathScope)"
+          WorkingDirectory="$(MSBuildThisFileDirectory)"
+          ConsoleToMSBuild="true"
+          StandardOutputImportance="low"
+          StandardErrorImportance="low"
+          IgnoreExitCode="true"
+          ContinueOnError="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_GitCommitHash" />
+    </Exec>
+    <Exec Command="git log -n 1 --format=$(_GitDateFmt) HEAD$(_GitPathScope)"
+          WorkingDirectory="$(MSBuildThisFileDirectory)"
+          ConsoleToMSBuild="true"
+          StandardOutputImportance="low"
+          StandardErrorImportance="low"
+          IgnoreExitCode="true"
+          ContinueOnError="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_GitCommitDate" />
+    </Exec>
+    <Exec Command="git status --porcelain$(_GitPathScope)"
+          WorkingDirectory="$(MSBuildThisFileDirectory)"
+          ConsoleToMSBuild="true"
+          StandardOutputImportance="low"
+          StandardErrorImportance="low"
+          IgnoreExitCode="true"
+          ContinueOnError="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_GitStatusOutput" />
+    </Exec>
+
+    <PropertyGroup>
+      <BuildInfoNamespace Condition="'$(MSBuildProjectName)' == 'Geoscape'">ProjectVigilance.Geoscape</BuildInfoNamespace>
+      <BuildInfoNamespace Condition="'$(BuildInfoNamespace)' == ''">$(MSBuildProjectName)</BuildInfoNamespace>
+      <GitBuildNumber Condition="'$(_GitBuildNumber)' != ''">$(_GitBuildNumber.Trim())</GitBuildNumber>
+      <GitBuildNumber Condition="'$(GitBuildNumber)' == ''">0</GitBuildNumber>
+      <GitCommitHash Condition="'$(_GitCommitHash)' != ''">$(_GitCommitHash.Trim())</GitCommitHash>
+      <GitCommitHash Condition="'$(GitCommitHash)' == ''">unknown</GitCommitHash>
+      <GitCommitDate Condition="'$(_GitCommitDate)' != ''">$(_GitCommitDate.Trim())</GitCommitDate>
+      <GitCommitDate Condition="'$(GitCommitDate)' == ''">unknown</GitCommitDate>
+      <GitIsDirty Condition="'$(_GitStatusOutput)' != ''">true</GitIsDirty>
+      <GitIsDirty Condition="'$(GitIsDirty)' == ''">false</GitIsDirty>
+      <_GitDirtySuffix Condition="'$(GitIsDirty)' == 'true'">-dirty</_GitDirtySuffix>
+      <_ModuleVersionLabel>v$(Version).$(GitBuildNumber)+$(GitCommitHash)$(_GitDirtySuffix)</_ModuleVersionLabel>
+      <BuildInfoFile>$(IntermediateOutputPath)BuildMetadata.g.cs</BuildInfoFile>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <BuildInfoLines Include="// &lt;auto-generated /&gt;" />
+      <BuildInfoLines Include="[assembly: System.Reflection.AssemblyMetadata(&quot;ProjectVigilance.ModuleVersion&quot;, &quot;$(_ModuleVersionLabel)&quot;)]" />
+      <BuildInfoLines Include="namespace $(BuildInfoNamespace)%3b" />
+      <BuildInfoLines Include="internal static class BuildInfo" />
+      <BuildInfoLines Include="{" />
+      <BuildInfoLines Include="    public const string ModuleRoot = &quot;$(_ModuleRootDir)&quot;%3b" />
+      <BuildInfoLines Include="    public const string Version = &quot;$(Version)&quot;%3b" />
+      <BuildInfoLines Include="    public const string BuildNumber = &quot;$(GitBuildNumber)&quot;%3b" />
+      <BuildInfoLines Include="    public const string CommitHash = &quot;$(GitCommitHash)&quot;%3b" />
+      <BuildInfoLines Include="    public const string CommitDate = &quot;$(GitCommitDate)&quot;%3b" />
+      <BuildInfoLines Include="    public const bool IsDirty = $(GitIsDirty)%3b" />
+      <BuildInfoLines Include="    public const string Configuration = &quot;$(Configuration)&quot;%3b" />
+      <BuildInfoLines Include="}" />
+    </ItemGroup>
+
+    <WriteLinesToFile File="$(BuildInfoFile)" Lines="@(BuildInfoLines)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Include="$(BuildInfoFile)" />
+      <FileWrites Include="$(BuildInfoFile)" />
+    </ItemGroup>
+  </Target>
+
   <Target Name="RotateLockedAssembly" BeforeTargets="BeforeBuild" Condition="'$(MSBuildProjectName)' != 'Geoscape.Tests'">
     <Delete Files="$(OutputPath)$(TargetName).dll.old;$(OutputPath)$(TargetName).pdb" ContinueOnError="true" />
     <Move SourceFiles="$(OutputPath)$(TargetName).dll"
@@ -46,11 +135,15 @@
       <_StagingTextures Include="$(ModRootDir)1.7/Textures/**/*" Condition="Exists('$(ModRootDir)1.7/Textures')" />
       <_StagingLanguages Include="$(ModRootDir)1.7/Languages/**/*" Condition="Exists('$(ModRootDir)1.7/Languages')" />
       <_StagingSounds Include="$(ModRootDir)1.7/Sounds/**/*" Condition="Exists('$(ModRootDir)1.7/Sounds')" />
+      <_StagingShaders Include="$(ModRootDir)1.7/Shaders/**/*" Condition="Exists('$(ModRootDir)1.7/Shaders')" />
 
       <_StagingDocs Include="$(MSBuildThisFileDirectory)LICENSE" Condition="Exists('$(MSBuildThisFileDirectory)LICENSE')" />
       <_StagingDocs Include="$(ModRootDir)README.md" Condition="Exists('$(ModRootDir)README.md')" />
       <_StagingRootFiles Include="$(ModRootDir)LoadFolders.xml" Condition="Exists('$(ModRootDir)LoadFolders.xml')" />
     </ItemGroup>
+
+    <!-- Wipe non-locked asset directories before copying so removed assets never linger in dist/ -->
+    <RemoveDir Directories="$(CleanStagingDir)1.7/Defs;$(CleanStagingDir)1.7/Patches;$(CleanStagingDir)1.7/Textures;$(CleanStagingDir)1.7/Languages;$(CleanStagingDir)1.7/Sounds;$(CleanStagingDir)1.7/Shaders" />
 
     <Copy SourceFiles="@(_StagingAbout)" DestinationFolder="$(CleanStagingDir)About" SkipUnchangedFiles="true" Condition="'@(_StagingAbout)' != ''" />
     <Copy SourceFiles="@(_StagingAssemblies)" DestinationFolder="$(CleanStagingDir)1.7/Assemblies" SkipUnchangedFiles="true" Condition="'@(_StagingAssemblies)' != ''" />
@@ -59,6 +152,7 @@
     <Copy SourceFiles="@(_StagingTextures)" DestinationFiles="@(_StagingTextures->'$(CleanStagingDir)1.7/Textures/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" Condition="'@(_StagingTextures)' != ''" />
     <Copy SourceFiles="@(_StagingLanguages)" DestinationFiles="@(_StagingLanguages->'$(CleanStagingDir)1.7/Languages/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" Condition="'@(_StagingLanguages)' != ''" />
     <Copy SourceFiles="@(_StagingSounds)" DestinationFiles="@(_StagingSounds->'$(CleanStagingDir)1.7/Sounds/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" Condition="'@(_StagingSounds)' != ''" />
+    <Copy SourceFiles="@(_StagingShaders)" DestinationFiles="@(_StagingShaders->'$(CleanStagingDir)1.7/Shaders/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" Condition="'@(_StagingShaders)' != ''" />
     <Copy SourceFiles="@(_StagingDocs)" DestinationFolder="$(CleanStagingDir)" SkipUnchangedFiles="true" Condition="'@(_StagingDocs)' != ''" />
     <Copy SourceFiles="@(_StagingRootFiles)" DestinationFolder="$(CleanStagingDir)" SkipUnchangedFiles="true" Condition="'@(_StagingRootFiles)' != ''" />
 
@@ -81,6 +175,7 @@
       <_EmbeddedCoreDefs Include="$(CoreModuleDir)1.7/Defs/**/*" Condition="Exists('$(CoreModuleDir)1.7/Defs')" />
       <_EmbeddedCoreLanguages Include="$(CoreModuleDir)1.7/Languages/**/*" Condition="Exists('$(CoreModuleDir)1.7/Languages')" />
     </ItemGroup>
+    <RemoveDir Directories="$(EmbeddedCoreDir)Defs;$(EmbeddedCoreDir)Languages" Condition="'$(ModFolderName)' == 'Geoscape'" />
     <Copy SourceFiles="@(_EmbeddedCoreAssembly)" DestinationFolder="$(EmbeddedCoreDir)Assemblies" SkipUnchangedFiles="true" Condition="'$(ModFolderName)' == 'Geoscape' and '@(_EmbeddedCoreAssembly)' != ''" />
     <Copy SourceFiles="@(_EmbeddedCoreDefs)" DestinationFiles="@(_EmbeddedCoreDefs->'$(EmbeddedCoreDir)Defs/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" Condition="'$(ModFolderName)' == 'Geoscape' and '@(_EmbeddedCoreDefs)' != ''" />
     <Copy SourceFiles="@(_EmbeddedCoreLanguages)" DestinationFiles="@(_EmbeddedCoreLanguages->'$(EmbeddedCoreDir)Languages/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" Condition="'$(ModFolderName)' == 'Geoscape' and '@(_EmbeddedCoreLanguages)' != ''" />

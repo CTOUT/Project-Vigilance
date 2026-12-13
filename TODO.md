@@ -37,39 +37,51 @@
 - [x] **Pre-Release Artwork & Steam Workshop Asset Pack:**
   - Replaced shared placeholder `About/Preview.png` (`16:9`, `< 1 MB`) and `About/ModIcon.png` (`64×64` RGBA32 transparent badges) across all 5 packages (`Core`, `Geoscape`, `Orbital`, `Aquatics`, `Thermal`).
   - Authored per-module Steam Workshop BBCode descriptions (`docs/workshop_description*.bbcode`), updated `docs/workshop_collection_description.bbcode`, and drafted `docs/workshop_changenotes_v0.5.0.txt`.
-- [ ] **Follow-Up Branch (`refactor/wave-4-i18n-and-decomposition` — Post-1.5 Audit Wave 4):**
-  - Wire the 51 orphaned XML keys (`Geoscape_Inspect/Letters/Dialog/FloatMenus.xml`), add `Orbital`/`Aquatics` `Keyed/*.xml`, and complete remaining Rule 8 raw English UI extraction (`I18N-01`).
-  - Execute low-risk `partial class` / domain splits for `WorldObject_Incursion`, `SensoryManager`, `WorldObject_Visibility_Patch`, and `GeoscapeSettings` tabs per [`docs/audits/2026-11-26-comprehensive-audit.md`](docs/audits/2026-11-26-comprehensive-audit.md).
+- [x] **Follow-Up Branch (`refactor/wave-4-i18n-and-decomposition` — Post-1.5 Audit Wave 4):**
+  - Wired all orphaned XML keys (`0` orphans across all 5 modules), added `Orbital`/`Aquatics` `Keyed/*.xml`, and added automated `HygieneAndLocalizationGuardTests` + Rule 19 enforcement.
+  - Completed `partial class` / domain splits for `WorldObject_Incursion`, `SensoryManager`, `WorldObject_Visibility_Patch`, and `GeoscapeSettings` tabs per [`docs/audits/2026-11-26-comprehensive-audit.md`](docs/audits/2026-11-26-comprehensive-audit.md).
 
 ---
 
-### Milestone 1.6: Planetary Expedition & World Integrity [ACTIVE ROADMAP]
+### Milestone 1.6: Planetary Expedition & World Integrity [COMPLETED & VERIFIED]
 
-- [ ] **Planetary Expedition Phase & Orbital Landing Reserves (Civilization Settler Paradigm):**
+- [x] **Deterministic Git Build Numbers & In-Game Provenance:**
+  - Replaced wall-clock `DateTime.UtcNow` timestamps in `Geoscape.csproj` with centralised, commit-deterministic `GenerateBuildMetadata` in `Directory.Build.targets` across all 5 modules (`Version`, Git commit height `BuildNumber`, `CommitHash`, `CommitDate`, `IsDirty`).
+  - Updated startup console telemetry and `GeoscapeSettings` `Diagnostics` tab to display deterministic `v<Version>.<BuildNumber>+<CommitHash>[-dirty] | <Config> | <CommitDate>` provenance.
+- [x] **Per-Module Versioning & Selective Release Uplift Policy:**
+  - Adopted hybrid per-module versioning: `Directory.Build.targets` scopes Git build height, commit hash, commit date, and dirty flag per module directory (`Core/`, `Geoscape/`, `Orbital/`, `Aquatics/`, `Thermal/`), emits per-assembly `ProjectVigilance.ModuleVersion` metadata surfaced in the `Diagnostics` tab via `VigilanceModuleManager`, and documents selective Steam Workshop publishing in `docs/release-process.md`.
+- [x] **GPU Shroud Atmosphere Shader (`PV_ShroudShell.frag.glsl`) & Intensity Slider:**
+  - Replace CPU per-vertex nebula colour re-uploads in `WorldDrawLayer_ShroudShell` with a native RimWorld 1.7 `#version 450` GLSL fragment shader driven by `_GameSeconds` and a live uniform (`_ShroudParams`) for zero-CPU per-pixel nebula drift and frontier edge glow.
+  - Replace or augment the subtle `ShroudEffectLevel` preset dropdown with a continuous **Shroud Atmosphere Intensity** slider (`0%` flat obsidian to `100%` vivid nebula) with instant uniform sync and zero-motion support (`reduceShroudMotion`).
+- [x] **Planetary Expedition Phase & Orbital Landing Reserves (Civilization Settler Paradigm):**
   - **Pre-Settlement Survey Phase:** Implement pre-settlement expedition phase for uncharted rim worlds, allowing players to traverse and survey regional geography, waterways, and mountain passes before committing to a permanent settlement hex.
   - **Off-Map Orbital Staging Reserves:** Keep heavy starting supplies (bulk steel, food crates, components, heavy weaponry) off-map in orbital staging pods, preventing caravan encumbrance during initial land exploration.
   - **Colony Beacon Site Claiming:** Dedicated deployable structure (`Geoscape_ColonyBeacon`) carried by expedition party. Activating "Stake Colony Claim" creates player colony map and triggers precision drop pods delivering orbital staging cargo.
   - **Fail-Safe & Anti-Soft-Lock Guards:** Auto-deploy emergency drop pods if expedition party suffers catastrophic defeat, or allow secondary beacon fabrication at crafting spots if beacon is lost.
   - **Scenario Opt-In Architecture:** Configurable via `ExpeditionStartMode` (`Disabled`, `ScenarioDefault`, `ForceExpedition`) with XML `DefModExtension` support, automatically bypassing orbital/space starts (Odyssey, GravShips, SOS2).
-- [ ] **Blind Landing Drop-Zone Biome Filter:** Add an optional biome whitelist filter in `GeoscapeSettings` / `StartingSiteFeedbackUtility` for blind `FogOfWar` random landings so players can exclude extreme biomes (e.g. Sea Ice) while keeping exact coordinates, neighbours, and map previews strictly hidden ([`docs/all_source_intelligence_and_exploration_plan.md`](docs/all_source_intelligence_and_exploration_plan.md)).
-- [ ] **Odyssey DLC Synergy & Non-Destructive Gravcore Takeoff:**
-  - Hook into 1.6 gravship components and orbital layer transit (`PlanetLayerDefs`).
-  - Patch gravcore launch sequence to eliminate permanent world tile destruction, preserving planetary terrain integrity during orbital deployments without external mod dependencies.
-- [ ] **Codebase & Naming Terminology Alignment:**
-  - Audit legacy internal identifiers, enums, comments, and XML keys (e.g. `ClassicHazeOfWar`, `HazeOfWar`, `Classic`, `HazeReconnaissanceManager`) against current product terminology (`Fog of War`, `Planetary Surveillance`, `Omniscient`).
-  - Plan safe renames and Scribe backwards-compatibility aliases (`BackCompatibilityConverter_VigilanceModular` / enum parsing shims) so existing saves load cleanly with zero regressions.
-- [ ] **Environmental Thermal Dynamics & Material Phase States (Future Feature):**
-  - **Device Operational Temperature Envelopes:**
-    - Sub-zero degradation (< -30°C): Sensor antenna rotation slowdown, battery brownout risk, sweep cadence penalty, and mechanical freezing.
-    - Extreme heat (> +60°C): Thermal throttling, heat sink burnout, component breakdown, and emergency failsafe shutdown.
-  - **Cryogenic Ductile-to-Brittle Transition:**
-    - Under severe sub-zero cold (< -40°C), structural metals, plasteel, and stonework do not passively decay, but suffer an embrittlement multiplier (+50% to +100% damage taken from blunt concussive impacts, artillery shock waves, and explosive breaches).
-  - **Superheated Kiln / Oven Room Structural Degradation:**
-    - High-temperature ambient chambers (> 400°C) cause progressive structural damage and structural collapse to low-melting-point materials and electrical wiring, preventing indefinite exploit cheese while preserving realistic thermal resistance.
+  - **Provisional Camp Settlement Cap & Storyteller Architecture Review:** Evaluate whether `Prefs.MaxNumberOfPlayerSettlements` exemption is sufficient or whether provisional camps should use a dedicated non-`Settlement` `MapParent` type so Storyteller incident targeting, threat wealth scaling, and multi-colony logic do not treat an unclaimed landing camp as a full permanent colony.
+  - **Tribal & Industrial Reserve Delivery Presentation:** Align `Tribal` (`ForceExpedition`) reserve delivery with walk-in/edge-spawned supply bearers or cached stores instead of orbital drop pods.
+  - **Manual Abandon Scar Guard on Provisional Camp:** Suppress `AbandonedSettlement` world-tile scars when a player manually abandons the provisional camp before staking a permanent claim elsewhere.
+  - **Expedition Tuning Controls in Mod Options:** Expose `expeditionKitCarryFraction` and `expeditionBeaconCooldownDays` sliders in `GeoscapeSettings` UI.
+- [x] **Blind Landing Drop-Zone Biome Filter:** Add an optional biome whitelist filter in `GeoscapeSettings` / `StartingSiteFeedbackUtility` for blind `FogOfWar` random landings so players can exclude extreme biomes (e.g. Sea Ice) while keeping exact coordinates, neighbours, and map previews strictly hidden ([`docs/all_source_intelligence_and_exploration_plan.md`](docs/all_source_intelligence_and_exploration_plan.md)).
+- [x] **Odyssey DLC Synergy & Non-Destructive Gravcore Takeoff:**
+  - Hook into 1.7 gravship components and orbital layer transit (`PlanetLayerDefs`), isolating Orbit-layer `tileId`s from Surface sensory bitsets and guarding cross-layer world right-click distance checks.
+  - Patch gravcore launch sequence to suppress permanent `GravshipLaunch` tile scars, auto-close evacuated starting `OrbitalRelay` platforms, auto-preserve unanchored surface colonies with remaining pawns, and prompt `Abandon Site` vs `Keep Settlement Active` when all pawns board from an unanchored surface settlement.
+  - Support blind shrouded gravship landing via `BlindFlightDiversionUtility` (commit-time BFS diversion to nearest viable landing tile within fuel range) and empty-submesh guards in `WorldDrawLayer_RadarCoverage`.
+  - Add `GravshipStartIntelMode` (`PartialFlightPath`, `FullRange`, `Obscured` default for `HardcoreVigilance`) seeding Haze-only intel bounded within gravship fuel and launch range for `OrbitalRelay` starts.
+- [x] **Trade Caravan Stock & Trader Persistence (Issue #10):**
+  - Synced `tradeStock` back onto surviving carriers and enforced `EnsureTraderComponents` inside `PawnGroupMakerUtility_GeneratePawns_Patch` on colony arrival.
+  - Added `ShouldGenerateFallbackTradeStock` so incidental pocket items on fallback/peaceful caravan pawns no longer suppress `ThingSetMakerDefOf.TraderStock` generation (`TradeCaravanStockTests`).
+- [x] **Codebase & Naming Terminology Alignment:**
+  - Replaced all `VisibilityMode.ClassicHazeOfWar` and `CampaignProfile.ClassicHaze` references across 42 files with canonical `FogOfWar` and updated `Geoscape_Dialog.xml` profile keys.
+  - Marked legacy enum aliases `[Obsolete]` (compile-enforced under `TreatWarningsAsErrors`) while preserving Scribe savegame backwards compatibility (`HygieneAndLocalizationGuardTests`).
+- [x] **Milestone 1.6 Pre-Release QA & Packaging Gate:**
+  - Completed in-game verification for all `14/14` test cases (`TC-01`–`TC-14`) in [`docs/milestone_1_6_test_plan.md`](docs/milestone_1_6_test_plan.md).
+  - Updated `CHANGELOG.md` and `docs/workshop_changenotes_v0.6.0.txt`, and verified `dotnet test` (`585/585`), `npx prettier --check "."`, and `npm run spellcheck`.
 
 ---
 
-### Milestone 1.7: Theatre Coordination & Aquatic Operations
+### Milestone 1.7: Theatre Coordination & Aquatic Operations [ACTIVE ROADMAP]
 
 - [ ] **Intelligent Multi-Base Strike Coordination:**
   - Replace disconnected per-colony storyteller triggers with theatre-aware campaign logic.
@@ -117,6 +129,18 @@
 
 ---
 
+### Milestone 1.11: Environmental Thermal Dynamics & Material Phase States (`Vigilance.Thermal`)
+
+- [ ] **Device Operational Temperature Envelopes:**
+  - Sub-zero degradation (< -30°C): Sensor antenna rotation slowdown, battery brownout risk, sweep cadence penalty, and mechanical freezing.
+  - Extreme heat (> +60°C): Thermal throttling, heat sink burnout, component breakdown, and emergency failsafe shutdown.
+- [ ] **Cryogenic Ductile-to-Brittle Transition:**
+  - Under severe sub-zero cold (< -40°C), structural metals, plasteel, and stonework do not passively decay, but suffer an embrittlement multiplier (+50% to +100% damage taken from blunt concussive impacts, artillery shock waves, and explosive breaches).
+- [ ] **Superheated Kiln / Oven Room Structural Degradation:**
+  - High-temperature ambient chambers (> 400°C) cause progressive structural damage and structural collapse to low-melting-point materials and electrical wiring, preventing indefinite exploit cheese while preserving realistic thermal resistance.
+
+---
+
 ## Phase 3: Tactical Battlescape & Subterranean Operations (Standalone Framework)
 
 ### Milestone 2.0: Battlescape Fog of War & Directional Sensory
@@ -137,6 +161,9 @@
 - [ ] **Tactical Field Equipment:**
   - Handheld Motion Scanner with 250-tick acoustic sonar pulses emitting blips through walls.
   - Directional rail flashlights, deployable spotlight structures, illumination flares, and smoke/chaff screens.
+- [ ] **Interactive Lookout Watchtower & Multi-Material Sprites (`feat/battlescape-watchtower`):**
+  - 5×7 transparent RGBA sprites with dynamic stuff-based graphic switching (`Building_Watchtower`) for Wood, Stone, and Metal construction.
+  - Interactive sentry manning (`CompWatchtower`, `JobDriver_ManWatchtower`) supporting drafted permanent sentry/sniper posts, undrafted timed shifts, 4-point elevated platform patrol, directional perimeter scanning, and +2 Geoscape optical detection rings while manned.
 - [ ] **Geoscape-to-Battlescape Integration:**
   - Radar intel tier dictates insertion Fog of War state and landing zone (LZ) security.
   - Live tactical countdown timers linked to inbound Geoscape reinforcements (mission doom clock).
@@ -181,6 +208,7 @@
 - [ ] Build amphibious transport capabilities (Triton analogue for aquatic sites).
 - [ ] **Orbit-Layer Craft Visibility Policy (4-Tier Domain Rule):** Expose Phase 4 Air & Sub-Orbital craft (interceptors, Skyranger dropships, atmospheric UFOs) alongside Space/Orbital entities (`IOrbitalEntity`) and strategic colonies (`MapParent`) on the `Orbit` camera layer, keeping tactical ground foot/animal caravans and unmanned outposts culled to the `Surface` layer.
 - [ ] **Aerial Recon Sweeps & External Craft Sensor Hooks:** Grant interceptors, Skyranger dropships, and external vehicle/shuttle integrations (Odyssey shuttles, Vehicles Framework via `PatchOperationFindMod` + `DefModExtension_Sensor`) bounded corridor recon along flight paths gated by fuel, altitude, and airspace SAM/ASAT risk ([`docs/all_source_intelligence_and_exploration_plan.md`](docs/all_source_intelligence_and_exploration_plan.md)).
+- [ ] **Point-of-No-Return Fuel Envelopes & Craft Flight Integration:** Build `FlightFuelEnvelope` (render an inner amber round-trip "Point of No Return" / Bingo Fuel ring alongside max one-way range, with one-way mission advisories/confirmations for Interceptors, Skyrangers, Avengers, and Gravships) and extend `BlindFlightDiversionUtility` to Phase 4 craft.
 - [ ] **Standalone Test:** Validate interception combat and dropship deployment against standard pirate shuttles without Module 1.
 
 ---

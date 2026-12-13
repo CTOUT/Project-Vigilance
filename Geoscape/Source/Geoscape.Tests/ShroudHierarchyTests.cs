@@ -628,6 +628,25 @@ public sealed class ShroudHierarchyTests : GeoscapeTestBase
     }
 
     [TestMethod]
+    public void ShroudAtmosphere_GpuThemePalette_AllThemesHaveValidWcgContrastAndRim()
+    {
+        Color32 white = new(255, 255, 255, 255);
+        foreach (SensoryTheme theme in Enum.GetValues(typeof(SensoryTheme)))
+        {
+            ShroudAtmosphere.GetGpuThemePalette(theme, out Vector4 baseObsidian, out Vector4 nebulaTint, out Vector4 rimColor);
+
+            Color32 baseC = new((byte)(baseObsidian.x * 255f), (byte)(baseObsidian.y * 255f), (byte)(baseObsidian.z * 255f), 255);
+            Color32 nebC = new((byte)(nebulaTint.x * 255f), (byte)(nebulaTint.y * 255f), (byte)(nebulaTint.z * 255f), 255);
+            Color32 rimC = new((byte)(rimColor.x * 255f), (byte)(rimColor.y * 255f), (byte)(rimColor.z * 255f), 255);
+
+            float nebContrast = ShroudAtmosphere.ComputeContrastRatio(white, nebC);
+            Assert.IsTrue(nebContrast >= 8.0f, $"GPU nebula tint for {theme} must preserve >= 8:1 WCAG contrast against white UI text (got {nebContrast:F2}).");
+            Assert.IsTrue(ShroudAtmosphere.ComputeRelativeLuminance(nebC) > ShroudAtmosphere.ComputeRelativeLuminance(baseC), $"GPU nebula tint must be brighter than obsidian base for {theme}.");
+            Assert.IsTrue(ShroudAtmosphere.ComputeRelativeLuminance(rimC) > ShroudAtmosphere.ComputeRelativeLuminance(nebC), $"GPU Fresnel rim must be brighter than nebula tint for {theme}.");
+        }
+    }
+
+    [TestMethod]
     public void EndToEnd_ShroudShellAndLazyHexFrontier_BuildChunksCornerFansZeroUvsAndModeSwitch()
     {
         GeodesicDualGlobe globe = BuildGeodesicDualGlobe(subdivisions: 2);
@@ -635,7 +654,7 @@ public sealed class ShroudHierarchyTests : GeoscapeTestBase
 
         var sensory = new SensoryManager(Find.World!);
         SensoryManager.Instance = sensory;
-        GeoscapeMod.Settings.visibilityMode = VisibilityMode.ClassicHazeOfWar;
+        GeoscapeMod.Settings.visibilityMode = VisibilityMode.FogOfWar;
         WorldDrawLayer_ShroudShell.TimeSecondsOverride = () => 12f;
         WorldDrawLayer_HazeOfWar.SubMeshMaterialOverride = CreateMockMaterial;
         WorldDrawLayer_ShroudShell.SubMeshMaterialOverride = CreateMockMaterial;
@@ -724,7 +743,7 @@ public sealed class ShroudHierarchyTests : GeoscapeTestBase
         Assert.AreEqual(0, hazeLayer.VisibleFineChunkCount);
 
         // Round-trip back to ClassicHazeOfWar restores ShroudShell and Tier F frontier
-        GeoscapeMod.Settings.visibilityMode = VisibilityMode.ClassicHazeOfWar;
+        GeoscapeMod.Settings.visibilityMode = VisibilityMode.FogOfWar;
         WorldDrawLayer_HazeOfWar.InvalidateHierarchySync();
         DrainRegenerate(shellLayer);
         DrainRegenerate(hazeLayer);

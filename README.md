@@ -13,21 +13,13 @@ Rather than simply adding alien races and high-tier weapons, this project introd
 
 ---
 
-## 🚀 Active Playtest: Project Vigilance Modular Suite (v0.5.0)
+## 🚀 Active Playtest: Project Vigilance Modular Suite (v0.6.0 — Work in Progress)
 
 [![Steam Workshop](https://img.shields.io/badge/Subscribe_on-Steam_Workshop-1b2838?style=for-the-badge&logo=steam)](https://steamcommunity.com/sharedfiles/filedetails/?id=3822378226)
 [![Steam Collection](https://img.shields.io/badge/View_Official-Collection-1b2838?style=for-the-badge&logo=steam)](https://steamcommunity.com/sharedfiles/filedetails/?id=3822385427)
-[![GitHub Release](https://img.shields.io/badge/Direct_Download-GitHub_Release-238636?style=for-the-badge&logo=github)](https://github.com/CTOUT/Project-Vigilance/releases/tag/v0.5.0)
+[![GitHub Release](https://img.shields.io/badge/Direct_Download-GitHub_Release-238636?style=for-the-badge&logo=github)](https://github.com/CTOUT/Project-Vigilance/releases/tag/v0.6.0)
 
-The decoupled 5-package suite (**Core**, **Geoscape & Early Warning**, **Orbital**, **Aquatics**, **Thermal**) is live and ready for community playtesting! View the full [Steam Collection](https://steamcommunity.com/sharedfiles/filedetails/?id=3822385427) or grab the [v0.5.0 Release](https://github.com/CTOUT/Project-Vigilance/releases/tag/v0.5.0):
-
-| Module                             | Package ID                  | Steam Workshop                                                                   |
-| ---------------------------------- | --------------------------- | -------------------------------------------------------------------------------- |
-| **Core Framework**                 | `ProjectVigilance.Core`     | [#3847194681](https://steamcommunity.com/sharedfiles/filedetails/?id=3847194681) |
-| **Geoscape & Early Warning**       | `ProjectVigilance.Geoscape` | [#3822378226](https://steamcommunity.com/sharedfiles/filedetails/?id=3822378226) |
-| **Orbital Logistics & Satellites** | `ProjectVigilance.Orbital`  | [#3847195514](https://steamcommunity.com/sharedfiles/filedetails/?id=3847195514) |
-| **Aquatic Operations & Sonar**     | `ProjectVigilance.Aquatics` | [#3847195338](https://steamcommunity.com/sharedfiles/filedetails/?id=3847195338) |
-| **Thermal Integrity & Materials**  | `ProjectVigilance.Thermal`  | [#3847195139](https://steamcommunity.com/sharedfiles/filedetails/?id=3847195139) |
+The decoupled 5-package suite (**Core**, **Geoscape & Early Warning**, **Orbital**, **Aquatics**, **Thermal**) is under active development (Work in Progress — not yet feature-complete). View the full [Steam Collection](https://steamcommunity.com/sharedfiles/filedetails/?id=3822385427) or grab the [v0.6.0 Release](https://github.com/CTOUT/Project-Vigilance/releases/tag/v0.6.0):
 
 | Module                             | Package ID                  | Steam Workshop                                                                   |
 | ---------------------------------- | --------------------------- | -------------------------------------------------------------------------------- |

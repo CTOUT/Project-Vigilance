@@ -98,7 +98,7 @@ Answers to common community inquiries regarding compatibility, design philosophy
 > For developers and playtesters building or linking locally from source:
 >
 > - **Linux / CachyOS / SteamOS:** Execute `./scripts/deploy-geoscape.sh` (or `npm run deploy:geoscape:linux`). It auto-detects RimWorld across native Steam (`~/.local/share/Steam/...`, `~/.steam/...`), **Flatpak Steam** (`~/.var/app/com.valvesoftware.Steam/.local/share/Steam/...` and `~/.var/app/com.valvesoftware.Steam/data/Steam/...`), and Snap Steam, and creates a native Unix symbolic link to `ProjectVigilance-Geoscape`. When Flatpak Steam is detected in symlink mode, the script runs `flatpak run --command=test com.valvesoftware.Steam` to check sandbox visibility and applies `flatpak override --user com.valvesoftware.Steam --filesystem="$REPO_ROOT:ro"` if needed (plus verifies `About/About.xml` inside the Flatpak sandbox). Supports `--skip-build`, `--copy`, `--rebuild`, and `--path`.
-> - **Windows:** Execute `./scripts/deploy-geoscape.ps1` (or `npm run deploy:geoscape`), which links via an NTFS Junction to `D:\Games\Steam\steamapps\common\RimWorld\Mods\ProjectVigilance-Geoscape`.
+> - **Windows:** Execute `./scripts/deploy-geoscape.ps1` (or `npm run deploy:geoscape`), which links via an NTFS Junction to `<SteamLibrary>\steamapps\common\RimWorld\Mods\ProjectVigilance-Geoscape` (auto-detected via the Steam registry/`libraryfolders.vdf`, or override with `-RimWorldModsPath` / `$env:RIMWORLD_MODS_DIR`).
 
 ---
 

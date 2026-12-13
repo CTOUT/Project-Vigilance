@@ -15,7 +15,8 @@ public static class PawnGroupMakerUtility_GeneratePawns_Patch
     public static bool Prefix(PawnGroupMakerParms parms, ref IEnumerable<Pawn> __result)
     {
         if (IncursionArrivalManager.IsExecutingArrival &&
-            IncursionArrivalManager.CurrentExecutingIncursion?.CommittedPawns is { Count: > 0 } committed)
+            IncursionArrivalManager.CurrentExecutingIncursion is { } incursion &&
+            incursion.CommittedPawns is { Count: > 0 } committed)
         {
             var surviving = committed.Where(p => p != null && !p.Dead && !p.Destroyed).ToList();
             if (surviving.Count > 0)
@@ -30,8 +31,25 @@ public static class PawnGroupMakerUtility_GeneratePawns_Patch
                     }
                 }
 
+                if (incursion.IsUnderlyingTradeCaravan &&
+                    (incursion.Faction == null || !incursion.Faction.HostileTo(Faction.OfPlayer)))
+                {
+                    if (incursion.TraderPawn == null || !surviving.Contains(incursion.TraderPawn))
+                    {
+                        incursion.TraderPawn = null;
+                    }
+
+                    incursion.GetOrCreateTradeStock();
+                    incursion.SyncCargoFromTradeStockToPawns(surviving);
+
+                    for (int i = 0; i < surviving.Count; i++)
+                    {
+                        IncursionTrackingHelper.EnsureTraderComponents(surviving[i], incursion);
+                    }
+                }
+
                 __result = surviving;
-                Log.Message($"[Project Vigilance] Raid arrival reusing {surviving.Count} previously scouted/committed combatants (exact force persistence).");
+                Log.Message($"[Project Vigilance] Arrival reusing {surviving.Count} previously scouted/committed pawns (exact force persistence).");
                 return false;
             }
         }

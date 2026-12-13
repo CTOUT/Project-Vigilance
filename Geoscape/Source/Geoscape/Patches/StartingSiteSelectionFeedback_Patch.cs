@@ -100,10 +100,48 @@ public static class StartingSiteSelectionFeedback_Patch
         }
     }
 
+    private static bool ShouldSuppressProximityConfirmation(PlanetTile tile)
+    {
+        if (StartingSiteFeedbackUtility.ShouldSuppressHazardConfirmation(tile))
+        {
+            return true;
+        }
+
+        if (!tile.Valid || GeoscapeRules.VisibilityMode != VisibilityMode.FogOfWar || Find.World == null)
+        {
+            return false;
+        }
+
+        List<Settlement>? settlements = Find.WorldObjects?.Settlements;
+        WorldGrid? grid = Find.WorldGrid;
+        if (settlements == null || grid == null)
+        {
+            return false;
+        }
+
+        SensoryManager? sensory = SensoryManager.Instance;
+        for (int i = 0; i < settlements.Count; i++)
+        {
+            Settlement s = settlements[i];
+            if (s == null || s.Destroyed || !s.Tile.Valid || s.Faction == Faction.OfPlayerSilentFail)
+            {
+                continue;
+            }
+
+            if (grid.ApproxDistanceInTiles(tile, s.Tile) <= 4f &&
+                (sensory == null || !sensory.IsTileIdIdentified(s.Tile.tileId)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>
-    /// Intercepts settlement confirmation checks. Under Fog of War, if the selected tile is unexplored,
-    /// suppresses warning confirmation dialogs (toxic pollution, extreme temperatures, harsh biomes)
-    /// so colony drops proceed completely blind into the unknown.
+    /// Intercepts settlement confirmation checks. Under Fog of War, if the selected tile is unexplored
+    /// or lies within proximity-warning range of an unidentified (?) faction settlement, suppresses
+    /// warning confirmation dialogs so faction identities and blind-drop intel are not leaked.
     /// </summary>
     [HarmonyPatch(typeof(SettlementProximityGoodwillUtility), nameof(SettlementProximityGoodwillUtility.CheckConfirmSettle))]
     public static class SettlementProximityGoodwillUtility_CheckConfirmSettle_Patch
@@ -111,7 +149,7 @@ public static class StartingSiteSelectionFeedback_Patch
         [HarmonyPrefix]
         public static bool Prefix(PlanetTile tile, Action settleAction)
         {
-            if (StartingSiteFeedbackUtility.ShouldSuppressHazardConfirmation(tile))
+            if (ShouldSuppressProximityConfirmation(tile))
             {
                 settleAction?.Invoke();
                 return false;
@@ -122,8 +160,8 @@ public static class StartingSiteSelectionFeedback_Patch
     }
 
     /// <summary>
-    /// Suppresses confirmation descriptions for unexplored tiles under Fog of War, ensuring any
-    /// callers expecting descriptions receive an empty sequence instead of leaked environmental intel.
+    /// Suppresses confirmation descriptions for unexplored tiles or unidentified neighbouring
+    /// faction settlements under Fog of War.
     /// </summary>
     [HarmonyPatch(typeof(SettlementProximityGoodwillUtility), "GetConfirmationDescriptions")]
     public static class SettlementProximityGoodwillUtility_GetConfirmationDescriptions_Patch
@@ -131,7 +169,7 @@ public static class StartingSiteSelectionFeedback_Patch
         [HarmonyPostfix]
         public static void Postfix(PlanetTile tile, ref IEnumerable<TaggedString> __result)
         {
-            if (StartingSiteFeedbackUtility.ShouldSuppressHazardConfirmation(tile))
+            if (ShouldSuppressProximityConfirmation(tile))
             {
                 __result = Enumerable.Empty<TaggedString>();
             }
@@ -139,8 +177,8 @@ public static class StartingSiteSelectionFeedback_Patch
     }
 
     /// <summary>
-    /// Suppresses confirmation goodwill effects for unexplored tiles under Fog of War, preventing
-    /// proximity diplomatic penalties from leaking the presence of hidden faction bases.
+    /// Suppresses confirmation goodwill effects for unexplored tiles or unidentified neighbouring
+    /// faction settlements under Fog of War, preventing diplomatic penalties from leaking hidden bases.
     /// </summary>
     [HarmonyPatch(typeof(SettlementProximityGoodwillUtility), "GetConfirmationEffects")]
     public static class SettlementProximityGoodwillUtility_GetConfirmationEffects_Patch
@@ -148,9 +186,36 @@ public static class StartingSiteSelectionFeedback_Patch
         [HarmonyPostfix]
         public static void Postfix(PlanetTile tile, ref IEnumerable<string> __result)
         {
-            if (StartingSiteFeedbackUtility.ShouldSuppressHazardConfirmation(tile))
+            if (ShouldSuppressProximityConfirmation(tile))
             {
                 __result = Enumerable.Empty<string>();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Filters out unidentified (?) settlements from proximity goodwill offsets under Fog of War
+    /// so neither periodic reputation penalties nor diplomatic letters leak hidden neighbours.
+    /// </summary>
+    [HarmonyPatch(typeof(SettlementProximityGoodwillUtility), nameof(SettlementProximityGoodwillUtility.AppendProximityGoodwillOffsets))]
+    public static class SettlementProximityGoodwillUtility_AppendProximityGoodwillOffsets_Patch
+    {
+        [HarmonyPostfix]
+        public static void Postfix(List<Pair<Settlement, int>>? outOffsets)
+        {
+            if (outOffsets == null || outOffsets.Count == 0 || GeoscapeRules.VisibilityMode != VisibilityMode.FogOfWar)
+            {
+                return;
+            }
+
+            SensoryManager? sensory = SensoryManager.Instance;
+            for (int i = outOffsets.Count - 1; i >= 0; i--)
+            {
+                Settlement? s = outOffsets[i].First;
+                if (s != null && s.Tile.Valid && (sensory == null || !sensory.IsTileIdIdentified(s.Tile.tileId)))
+                {
+                    outOffsets.RemoveAt(i);
+                }
             }
         }
     }
@@ -171,7 +236,7 @@ public static class StartingSiteSelectionFeedback_Patch
                 Find.WorldInterface != null &&
                 !Find.WorldInterface.SelectedTile.Valid)
             {
-                PlanetTile candidate = TileFinder.RandomStartingTile();
+                PlanetTile candidate = StartingSiteFeedbackUtility.PickBlindLandingStartingTile();
                 if (candidate.Valid)
                 {
                     Find.WorldInterface.SelectedTile = candidate;

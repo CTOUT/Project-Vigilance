@@ -9,7 +9,7 @@
     automatically switches the local RimWorld Mods/ junctions on Windows to clean Workshop staging.
 
 .PARAMETER Version
-    The release version tag (defaults to '0.4.2').
+    The release version tag (defaults to '0.6.0').
 
 .PARAMETER OutputDir
     The output directory where staging and zip packages will be generated.
@@ -27,7 +27,7 @@
 [CmdletBinding()]
 param(
     [ValidatePattern('^\d+\.\d+\.\d+$')]
-    [string]$Version = '0.4.2',
+    [string]$Version = '0.6.0',
     [string]$OutputDir = 'dist',
     [switch]$StageWorkshopJunction,
     [switch]$SkipJunctionUpdate
@@ -174,7 +174,7 @@ function Copy-CleanModuleLayout {
         Remove-Item -Force -ErrorAction SilentlyContinue
 
     # 1.7 content trees
-    foreach ($sub in @('Defs', 'Patches', 'Textures', 'Languages', 'Sounds')) {
+    foreach ($sub in @('Defs', 'Patches', 'Textures', 'Languages', 'Sounds', 'Shaders')) {
         Copy-OptionalTree -From (Join-Path $srcDir "1.7\$sub") -To (Join-Path $staging17 $sub)
     }
 
@@ -238,9 +238,10 @@ Write-Host "==> [Project Vigilance] Suite packaging complete!" -ForegroundColor 
 Write-Host "    Staging Directory: $suiteStagingRoot" -ForegroundColor Gray
 Write-Host "    Consolidated ZIP:  $suiteZipFile ($suiteZipSizeKb KB)" -ForegroundColor Gray
 
-$defaultModsDir = 'D:\Games\Steam\steamapps\common\RimWorld\Mods'
+. (Join-Path $PSScriptRoot 'Resolve-RimWorldPaths.ps1')
+$defaultModsDir = (Resolve-RimWorldPaths).ModsDir
 if ($StageWorkshopJunction -or (-not $SkipJunctionUpdate -and (Test-Path -LiteralPath $defaultModsDir))) {
     Write-Host "--> Switching RimWorld Mods/ junctions to clean Workshop staging..." -ForegroundColor Yellow
     $switchJunctionScript = Join-Path $PSScriptRoot 'switch-mod-junction.ps1'
-    & $switchJunctionScript -Mode Workshop
+    & $switchJunctionScript -Mode Workshop -ModsDir $defaultModsDir
 }

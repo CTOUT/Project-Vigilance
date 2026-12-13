@@ -15,7 +15,7 @@ public static class PageUtility_StitchedPages_Patch
 {
     public static void Prefix(ref IEnumerable<Page> pages)
     {
-        if (pages == null) return;
+        if (pages == null || GeoscapeRules.IsTutorialBypassActive) return;
 
         List<Page> pageList = pages.ToList();
 
@@ -38,7 +38,7 @@ public static class PageUtility_StitchedPages_Patch
 
     public static void Postfix(Page __result)
     {
-        if (__result == null) return;
+        if (__result == null || GeoscapeRules.IsTutorialBypassActive) return;
 
         Page_CreateWorldParams? worldParams = null;
         Page_SelectStartingSite? sitePage = null;

@@ -66,4 +66,45 @@
 Package ID: {1}</PV_Diag_ModTooltip>
   <PV_Rules_ColonyIdCapTooltip>Capped at {0} hex(es) (Colony scout horizon - 1). Increase Colony scout horizon to unlock higher identification range.</PV_Rules_ColonyIdCapTooltip>
   <PV_Rules_CaravanIdCapTooltip>Capped at {0} hex(es) (Caravan scout horizon - 1). Increase Caravan scout horizon to unlock higher identification range.</PV_Rules_CaravanIdCapTooltip>
+
+  <!-- Blind Landing Drop-Zone Biome Filter -->
+  <PV_BiomeFilter_ButtonAll>Drop-Zone Biome Filter: All Biomes</PV_BiomeFilter_ButtonAll>
+  <PV_BiomeFilter_ButtonExcluded>Drop-Zone Biome Filter: {0} excluded</PV_BiomeFilter_ButtonExcluded>
+  <PV_BiomeFilter_ButtonAllExcluded>Drop-Zone Biome Filter: None enabled (fallback: All)</PV_BiomeFilter_ButtonAllExcluded>
+  <PV_BiomeFilter_ButtonTooltip>Optionally exclude harsh biomes (such as Sea Ice or Ice Sheet) from automated blind landfall without revealing coordinates, neighbours, or map previews.</PV_BiomeFilter_ButtonTooltip>
+  <PV_BiomeFilter_DialogTitle>Drop-Zone Biome Filter</PV_BiomeFilter_DialogTitle>
+  <PV_BiomeFilter_DialogDesc>Checked biomes are eligible for automated blind landfall. Exact coordinates, neighbouring tiles, and map previews remain hidden.</PV_BiomeFilter_DialogDesc>
+  <PV_BiomeFilter_AllowAll>Allow All</PV_BiomeFilter_AllowAll>
+  <PV_BiomeFilter_ExcludeExtreme>Exclude Extreme</PV_BiomeFilter_ExcludeExtreme>
+  <PV_BiomeFilter_ExcludeAll>Exclude All</PV_BiomeFilter_ExcludeAll>
+  <PV_BiomeFilter_WarnAllExcluded>Warning: At least one biome must be enabled. If all biomes remain excluded, blind landfall will treat all biomes as enabled.</PV_BiomeFilter_WarnAllExcluded>
+  <PV_BiomeFilter_NoBiomesFound>No settleable biomes loaded.</PV_BiomeFilter_NoBiomesFound>
+  <PV_BiomeFilter_SummaryAll>All settleable biomes allowed</PV_BiomeFilter_SummaryAll>
+  <PV_BiomeFilter_SummaryExcluded>{0} biome(s) excluded</PV_BiomeFilter_SummaryExcluded>
+  <PV_BiomeFilter_SummaryAllExcluded>0 biomes enabled (fallback: all allowed)</PV_BiomeFilter_SummaryAllExcluded>
+  <PV_BiomeFilter_Close>Close</PV_BiomeFilter_Close>
+
+  <!-- Odyssey DLC: Non-Destructive Gravcore Takeoff -->
+  <PV_Settings_OdysseyHeader>Odyssey — Gravcore Integrity</PV_Settings_OdysseyHeader>
+  <PV_Settings_OdysseyInactiveNote>Requires RimWorld: Odyssey DLC. Settings remain dormant until Odyssey is active.</PV_Settings_OdysseyInactiveNote>
+  <PV_Settings_OdysseyNonDestructiveTakeoff>Non-Destructive Gravcore Takeoff</PV_Settings_OdysseyNonDestructiveTakeoff>
+  <PV_Settings_OdysseyNonDestructiveTakeoff_Desc>Prevents gravship launches from permanently destroying or scarring world map tiles, keeping planetary terrain intact and re-settleable.</PV_Settings_OdysseyNonDestructiveTakeoff_Desc>
+  <PV_Settings_OdysseyPreserveColonies>Preserve Unanchored Settlements on Takeoff</PV_Settings_OdysseyPreserveColonies>
+  <PV_Settings_OdysseyPreserveColonies_Desc>Keeps player settlements and maps with remaining colonists intact during gravship takeoff without requiring a Grav Anchor. Empty temporary sites still close cleanly without scarring the tile.</PV_Settings_OdysseyPreserveColonies_Desc>
+  <PV_Settings_OdysseyBlindFlightDiversion>Blind Shrouded Landing Diversion</PV_Settings_OdysseyBlindFlightDiversion>
+  <PV_Settings_OdysseyBlindFlightDiversion_Desc>Allows launching into shrouded Fog of War hexes within fuel range; if the target hex is unlandable (e.g. ocean or impassable mountain), the pilot automatically diverts to the nearest viable tile within fuel range.</PV_Settings_OdysseyBlindFlightDiversion_Desc>
+  <PV_Settings_OdysseyGravshipStartIntel>Gravship Start Intel: {0}</PV_Settings_OdysseyGravshipStartIntel>
+  <PV_Settings_OdysseyGravshipStartIntel_Desc>Controls how much surface terrain is revealed as Explored Haze when starting an Orbital Relay gravship campaign under Fog of War (always bounded within gravship fuel range). Hardcore Vigilance defaults to Obscured.</PV_Settings_OdysseyGravshipStartIntel_Desc>
+  <PV_Settings_GravshipStartIntel_PartialFlightPath>Partial (Flight Path)</PV_Settings_GravshipStartIntel_PartialFlightPath>
+  <PV_Settings_GravshipStartIntel_FullRange>Full (Orbital Scan)</PV_Settings_GravshipStartIntel_FullRange>
+  <PV_Settings_GravshipStartIntel_Obscured>Obscured (Blind)</PV_Settings_GravshipStartIntel_Obscured>
+  <PV_Flight_BlindDivert>Target sector unviable — pilot diverted to nearest safe landing zone within fuel range.</PV_Flight_BlindDivert>
+  <PV_Flight_NoViableLandingInRange>No viable landing terrain found within fuel range of the selected sector.</PV_Flight_NoViableLandingInRange>
+  <PV_Settings_TempAbandonedSettlement>Timed Abandoned Settlement Cooldown</PV_Settings_TempAbandonedSettlement>
+  <PV_Settings_TempAbandonedSettlement_Desc>Abandoned settlements expire after a cooldown instead of permanently blocking the tile, preventing quick resource re-farming while keeping every hex re-settleable.</PV_Settings_TempAbandonedSettlement_Desc>
+  <PV_Settings_TempAbandonedSettlementDays>Abandoned settlement cooldown: {0} days</PV_Settings_TempAbandonedSettlementDays>
+
+  <!-- Developer Diagnostics -->
+  <PV_Diag_DevQuicktestApply>Apply Vigilance settings to Dev Quicktest</PV_Diag_DevQuicktestApply>
+  <PV_Diag_DevQuicktestApplyDesc>Developer Mode only: applies current Geoscape campaign defaults (Visibility, Planetary Expedition Phase, and Drop-Zone Biome Filter) when launching via Dev Quicktest.</PV_Diag_DevQuicktestApplyDesc>
 </LanguageData>

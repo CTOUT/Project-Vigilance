@@ -39,18 +39,24 @@ Before creating a release, ensure all items in the target milestone are complete
 
 ---
 
-## 3. Version Bump & Synchronisation
+## 3. Hybrid Per-Module Versioning & Selective Release Uplift
 
-Update version numbers across the following files (or run `scripts/prepare-release.ps1 -Version X.Y.Z`):
+Project Vigilance uses a **hybrid per-module versioning policy** to avoid republishing unchanged modules or forcing Steam Workshop subscribers to re-download identical files:
 
-| File                                                                        | Target Property / Location                                                            |
-| :-------------------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
-| [`Directory.Build.props`](../Directory.Build.props)                         | Centralised `<Version>`, `<AssemblyVersion>`, `<FileVersion>` across all 5 packages   |
-| [`package.json`](../package.json)                                           | `"version": "X.Y.Z"`                                                                  |
-| [`CHANGELOG.md`](../CHANGELOG.md)                                           | Convert `## [Unreleased]` into `## [X.Y.Z] - YYYY-MM-DD` and add footer compare links |
-| [`TODO.md`](../TODO.md)                                                     | Move shipped milestone items to `## Completed Milestones` and prune active roadmap    |
-| [`README.md`](../README.md) & [`Geoscape/README.md`](../Geoscape/README.md) | Release badge (`Release-vX.Y.Z`) and playtest header links                            |
-| [`scripts/package-release.ps1`](../scripts/package-release.ps1)             | Default `$Version = 'X.Y.Z'`                                                          |
+- **Path-Scoped Build Provenance (`Directory.Build.targets`):** `GenerateBuildMetadata` scopes `BuildNumber`, `CommitHash`, `CommitDate`, and `IsDirty` to each module's own directory (`Core/`, `Geoscape/`, `Orbital/`, `Aquatics/`, `Thermal/`) and emits `[assembly: AssemblyMetadata("ProjectVigilance.ModuleVersion", "v<Version>.<ModuleBuild>+<ModuleSha>[-dirty]")]` so the `Diagnostics` tab reflects each module's true independent history.
+- **Per-Module `<Version>` Overrides:** `Directory.Build.props` defines the baseline suite `<Version>`, while individual `<Module>.csproj` files may override `<Version>` / `<AssemblyVersion>` / `<FileVersion>` when only a subset of modules receives a release uplift.
+- **Selective Steam Workshop Publishing:** Only upload Steam Workshop items whose module directory changed since the previous release tag (`git diff --stat <prev-tag>..HEAD -- <Module>/`). Unchanged modules remain at their previously published Workshop version and build number.
+
+Update suite-level release metadata across the following files (or run `scripts/prepare-release.ps1 -Version X.Y.Z`):
+
+| File                                                                        | Target Property / Location                                                                  |
+| :-------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------ |
+| [`Directory.Build.props`](../Directory.Build.props) / `<Module>.csproj`     | Baseline `<Version>` or per-module `<Version>`, `<AssemblyVersion>`, `<FileVersion>` uplift |
+| [`package.json`](../package.json)                                           | `"version": "X.Y.Z"`                                                                        |
+| [`CHANGELOG.md`](../CHANGELOG.md)                                           | Convert `## [Unreleased]` into `## [X.Y.Z] - YYYY-MM-DD` and add footer compare links       |
+| [`TODO.md`](../TODO.md)                                                     | Move shipped milestone items to `## Completed Milestones` and prune active roadmap          |
+| [`README.md`](../README.md) & [`Geoscape/README.md`](../Geoscape/README.md) | Release badge (`Release-vX.Y.Z`) and playtest header links                                  |
+| [`scripts/package-release.ps1`](../scripts/package-release.ps1)             | Default `$Version = 'X.Y.Z'`                                                                |
 
 ---
 
@@ -62,7 +68,7 @@ Maintain synchronization for community-facing Steam portals:
    - Update version tags (e.g. `vX.Y LIVE`).
    - Add bullet points under **Key Features** for new capabilities.
    - Verify **Reporting Bugs & Feedback** directs users to GitHub Issues (preferred) and Steam Discussions, specifying `Player.log` and reproduction steps.
-2. **Change Notes ([`docs/workshop_changenotes_vX.Y.Z.txt`](workshop_changenotes_v0.5.0.txt)):**
+2. **Change Notes (`docs/workshop_changenotes_vX.Y.Z.txt`, e.g. [`v0.5.0`](archive/workshop_changenotes_v0.5.0.txt)):**
    - Create a dedicated BBCode change note formatted with `[h2]`, `[list]`, `[*]`, `[b]`, and `[i]`.
    - Organize into feature categories: new mechanics, tactical behaviors, fixes, and performance optimizations.
 3. **Collection Description ([`docs/workshop_collection_description.bbcode`](workshop_collection_description.bbcode)):**
@@ -130,7 +136,7 @@ This pipeline will:
 2. **Update Workshop Metadata via Steam:**
    - Visit each Workshop Item Page: [Core (#3847194681)](https://steamcommunity.com/sharedfiles/filedetails/?id=3847194681), [Geoscape (#3822378226)](https://steamcommunity.com/sharedfiles/filedetails/?id=3822378226), [Orbital (#3847195514)](https://steamcommunity.com/sharedfiles/filedetails/?id=3847195514), [Aquatics (#3847195338)](https://steamcommunity.com/sharedfiles/filedetails/?id=3847195338), and [Thermal (#3847195139)](https://steamcommunity.com/sharedfiles/filedetails/?id=3847195139).
    - Click **Edit title & description** -> Paste contents of each module's `docs/workshop_description_<module>.bbcode` (e.g. [`docs/workshop_description_geoscape.bbcode`](workshop_description_geoscape.bbcode)).
-   - Click **Add / edit change notes** -> Edit the auto-generated update entry and paste contents of [`docs/workshop_changenotes_vX.Y.Z.txt`](workshop_changenotes_v0.5.0.txt).
+   - Click **Add / edit change notes** -> Edit the auto-generated update entry and paste contents of `docs/workshop_changenotes_vX.Y.Z.txt` (e.g. [`v0.5.0`](archive/workshop_changenotes_v0.5.0.txt)).
 3. **Update Steam Collection:**
    - Visit the [Steam Collection Page](https://steamcommunity.com/sharedfiles/filedetails/?id=3822385427).
    - Click **Edit title and description** -> Paste contents of [`docs/workshop_collection_description.bbcode`](workshop_collection_description.bbcode).

@@ -30,7 +30,7 @@ public class WorldDrawLayer_RadarCoverage : WorldDrawLayer
         (Color32)(GeoscapeMod.Settings?.EffectiveSonarColor ?? SensoryThemeUtility.GetThemeColors(SensoryTheme.TacticalCyan).sonar);
 
     public static Color32 VisualPerimeterColorRgb =>
-        (Color32)(GeoscapeMod.Settings?.EffectiveScoutColor ?? SensoryThemeUtility.GetThemeColors(SensoryTheme.TacticalCyan).scout);
+        (Color32)(GeoscapeMod.Settings?.EffectiveRadarColor ?? SensoryThemeUtility.GetThemeColors(SensoryTheme.TacticalCyan).radar);
 
     private readonly HashSet<int> activeTileIdsCache = new(256);
     private readonly HashSet<int> identifiedTileIdsCache = new(64);
@@ -59,8 +59,8 @@ public class WorldDrawLayer_RadarCoverage : WorldDrawLayer
     private int[] dimTileStartVert = Array.Empty<int>();
     private int[] dimTileVertCount = Array.Empty<int>();
     private bool[] dimTileWasActive = Array.Empty<bool>();
-    private static bool s_savedUngeneratedColor;
-    private static Color s_originalUngeneratedColor = Color.white;
+    private static int s_dimOverlayPropId = -1;
+    private static bool s_appliedUngeneratedDimming;
 
     public static WorldDrawLayer_RadarCoverage? Instance { get; private set; }
 
@@ -199,7 +199,7 @@ public class WorldDrawLayer_RadarCoverage : WorldDrawLayer
         // 2. Background Surveillance Dimming (PlanetarySurveillance mode only)
         bool drawDimming = drawOutlines &&
                            dimming > 0.005f &&
-                           GeoscapeRules.VisibilityMode != VisibilityMode.ClassicHazeOfWar &&
+                           GeoscapeRules.VisibilityMode != VisibilityMode.FogOfWar &&
                            planetLayer != null;
 
         if (!drawDimming)
@@ -323,6 +323,14 @@ public class WorldDrawLayer_RadarCoverage : WorldDrawLayer
                 for (int s = 0; s < dimSubMeshes.Count; s++)
                 {
                     LayerSubMesh dm = dimSubMeshes[s];
+                    if (!ShouldFinalizeSubMesh(dm.verts.Count, dm.tris.Count))
+                    {
+                        dm.disabled = true;
+                        dm.finalized = false;
+                        continue;
+                    }
+
+                    dm.disabled = false;
                     dm.FinalizeMesh(MeshParts.All);
                     dm.finalized = true;
                 }
@@ -591,15 +599,28 @@ public class WorldDrawLayer_RadarCoverage : WorldDrawLayer
         yield break;
     }
 
+    internal static bool ShouldFinalizeSubMesh(int vertCount, int triCount) =>
+        vertCount > 0 && triCount > 0;
+
     private void FinalizeUnfinalizedSubMeshes()
     {
         for (int i = 0; i < subMeshes.Count; i++)
         {
             LayerSubMesh? sm = subMeshes[i];
-            if (sm != null && !sm.finalized)
+            if (sm == null || sm.finalized)
             {
-                sm.FinalizeMesh(MeshParts.All);
+                continue;
             }
+
+            if (!ShouldFinalizeSubMesh(sm.verts.Count, sm.tris.Count))
+            {
+                sm.disabled = true;
+                sm.finalized = false;
+                continue;
+            }
+
+            sm.disabled = false;
+            sm.FinalizeMesh(MeshParts.All);
         }
     }
 
@@ -852,34 +873,24 @@ public class WorldDrawLayer_RadarCoverage : WorldDrawLayer
                 return;
             }
 
-            if (!s_savedUngeneratedColor)
+            if (s_dimOverlayPropId < 0)
             {
-                s_originalUngeneratedColor = mat.color;
-                s_savedUngeneratedColor = true;
+                s_dimOverlayPropId = Shader.PropertyToID("_DimOverlay");
             }
 
-            float a = dimAlpha / 255f;
-            if (a <= 0.001f)
-            {
-                mat.color = s_originalUngeneratedColor;
-                return;
-            }
-
-            // Approximate alpha-blending Color32(10, 14, 20, dimAlpha) over the ungenerated ocean material
-            // so its pixel-exact hex boundary underneath WorldDrawLayer_Terrain matches dimmed ocean tiles.
-            Color orig = s_originalUngeneratedColor;
-            Color target = new(orig.r * 0.22f, orig.g * 0.22f, orig.b * 0.22f, orig.a);
-            mat.color = Color.Lerp(orig, target, a);
+            float a = Mathf.Clamp01(dimAlpha / 255f);
+            mat.SetVector(s_dimOverlayPropId, new Vector4(10f / 255f, 14f / 255f, 20f / 255f, a));
+            s_appliedUngeneratedDimming = a > 0.001f;
         }
         catch
         {
-            // Headless unit test environment without Unity shader/material native backing
+            // Headless unit test environment without Waylith shader/material native backing
         }
     }
 
     private static void RestoreUngeneratedPlanetPartsColor()
     {
-        if (!s_savedUngeneratedColor)
+        if (!s_appliedUngeneratedDimming)
         {
             return;
         }
@@ -889,8 +900,14 @@ public class WorldDrawLayer_RadarCoverage : WorldDrawLayer
             Material? mat = WorldMaterials.UngeneratedPlanetParts;
             if (mat != null)
             {
-                mat.color = s_originalUngeneratedColor;
+                if (s_dimOverlayPropId < 0)
+                {
+                    s_dimOverlayPropId = Shader.PropertyToID("_DimOverlay");
+                }
+
+                mat.SetVector(s_dimOverlayPropId, new Vector4(10f / 255f, 14f / 255f, 20f / 255f, 0f));
             }
+            s_appliedUngeneratedDimming = false;
         }
         catch
         {
@@ -998,6 +1015,14 @@ public class WorldDrawLayer_RadarCoverage : WorldDrawLayer
             }
 
             LayerSubMesh dm = dimSubMeshes[s];
+            if (!ShouldFinalizeSubMesh(dm.verts.Count, dm.tris.Count))
+            {
+                dm.disabled = true;
+                dm.finalized = false;
+                continue;
+            }
+
+            dm.disabled = false;
             dm.finalized = false;
             dm.FinalizeMesh(MeshParts.Colors);
             dm.finalized = true;

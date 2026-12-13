@@ -77,7 +77,7 @@ public static class CampaignWizardPageUtility
 
         if (!Find.GameInitData.startingTile.Valid)
         {
-            PlanetTile candidate = TileFinder.RandomStartingTile();
+            PlanetTile candidate = StartingSiteFeedbackUtility.PickBlindLandingStartingTile();
             if (candidate.Valid)
             {
                 Find.GameInitData.startingTile = candidate;
