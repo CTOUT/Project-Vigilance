@@ -54,7 +54,7 @@ public static class GravshipLaunchTargeting_Patch
         }
 
         hasActiveGravshipTargeting = true;
-        return IsWithinGravshipFuelAndRange(ctx.Console, ctx.Engine, ctx.OriginTile, tile);
+        return IsWithinGravshipFuelAndRange(ctx.Engine, ctx.OriginTile, tile);
     }
 
     [HarmonyPatch(typeof(CompPilotConsole), nameof(CompPilotConsole.StartChoosingDestination_NewTemp))]
@@ -75,12 +75,12 @@ public static class GravshipLaunchTargeting_Patch
                 OdysseyGravshipTakeoff_Patch.IsTemporaryOrbitalRelayMap(map) &&
                 SensoryManager.Instance != null)
             {
-                if (!SensoryManager.Instance.HasAnyExploredTile())
+                if (!SensoryManager.Instance.HasAnyExploredTiles)
                 {
                     GravshipStartIntelUtility.TrySeedOrbitalRelayStartIntel(SensoryManager.Instance);
                 }
 
-                if (!SensoryManager.Instance.HasAnyExploredTile())
+                if (!SensoryManager.Instance.HasAnyExploredTiles)
                 {
                     activeContext = null;
                     activeTargetingSession = null;
@@ -135,7 +135,7 @@ public static class GravshipLaunchTargeting_Patch
             {
                 if (ShouldUseBlindDiversionForTile(tile))
                 {
-                    if (IsWithinGravshipFuelAndRange(ctx.Console, ctx.Engine, ctx.OriginTile, tile) &&
+                    if (IsWithinGravshipFuelAndRange(ctx.Engine, ctx.OriginTile, tile) &&
                         PassesSameTileRule(ctx.Console, ctx.OriginTile, tile))
                     {
                         return true;
@@ -160,7 +160,7 @@ public static class GravshipLaunchTargeting_Patch
                         candidate =>
                             IsTileLandableForGravship(candidate) &&
                             PassesSameTileRule(ctx.Console, ctx.OriginTile, candidate) &&
-                            IsWithinGravshipFuelAndRange(ctx.Console, ctx.Engine, ctx.OriginTile, candidate),
+                            IsWithinGravshipFuelAndRange(ctx.Engine, ctx.OriginTile, candidate),
                         (t, outNeighbors) =>
                         {
                             PlanetLayer? layer = t.Layer ?? Find.WorldGrid?.Surface;
@@ -216,13 +216,6 @@ public static class GravshipLaunchTargeting_Patch
         SensoryManager? sensory = SensoryManager.Instance;
         return sensory != null && !sensory.IsTileIdExplored(tile.tileId);
     }
-
-    private static bool IsWithinGravshipFuelAndRange(
-        CompPilotConsole? console,
-        Building_GravEngine engine,
-        PlanetTile originTile,
-        PlanetTile targetTile) =>
-        IsWithinGravshipFuelAndRange(engine, originTile, targetTile);
 
     internal static bool IsWithinGravshipFuelAndRange(
         Building_GravEngine engine,
@@ -326,71 +319,38 @@ public static class GravshipLaunchTargeting_Patch
         SoundDefOf.Gravship_Launch?.PlayOneShotOnCamera();
     }
 
-    private static PlanetTile PickRandomViableLandingTileInRange(
-        CompPilotConsole console,
+    internal static bool TryCollectTraversableSurfaceTiles(
+        SurfaceLayer surface,
         Building_GravEngine engine,
-        PlanetTile originTile)
+        PlanetTile originTile,
+        out PlanetTile surfaceNadir,
+        out int maxLaunchDist,
+        List<PlanetTile> outTiles)
     {
-        SurfaceLayer? surface = Find.WorldGrid?.Surface;
-        if (surface == null)
-        {
-            return PlanetTile.Invalid;
-        }
-
-        IReadOnlyCollection<string>? excluded = GeoscapeMod.Settings?.blindLandingExcludedBiomes;
-        bool useBiomeFilter = excluded != null &&
-                              excluded.Count > 0 &&
-                              !StartingSiteFeedbackUtility.AreAllSettleableBiomesExcluded(excluded);
-        HashSet<string>? excludedSet = useBiomeFilter
-            ? new HashSet<string>(excluded!, StringComparer.OrdinalIgnoreCase)
-            : null;
-
-        int maxDist = GetMaxLaunchDistanceForLayer(engine, surface);
-        PlanetTile surfaceOrigin = originTile.Layer == surface
+        outTiles.Clear();
+        maxLaunchDist = GetMaxLaunchDistanceForLayer(engine, surface);
+        surfaceNadir = originTile.Layer == surface
             ? originTile
             : surface.GetClosestTile_NewTemp(originTile);
-        if (!surfaceOrigin.Valid)
+        if (!surfaceNadir.Valid)
         {
-            return PlanetTile.Invalid;
+            return false;
         }
-
-        PlanetTile chosenFiltered = PlanetTile.Invalid;
-        int filteredMatches = 0;
-        PlanetTile chosenAny = PlanetTile.Invalid;
-        int anyMatches = 0;
 
         List<PlanetTile> neighbors = new(8);
         Queue<(PlanetTile tile, int dist)> queue = new();
-        HashSet<int> visited = new() { surfaceOrigin.tileId };
-        queue.Enqueue((surfaceOrigin, 0));
+        HashSet<int> visited = new() { surfaceNadir.tileId };
+        queue.Enqueue((surfaceNadir, 0));
 
         while (queue.Count > 0)
         {
             var (current, dist) = queue.Dequeue();
-
-            if (dist > 0 &&
-                PassesSameTileRule(console, originTile, current) &&
-                IsWithinGravshipFuelAndRange(console, engine, originTile, current) &&
-                TileFinder.IsValidTileForNewSettlement(current, null, false))
+            if (IsWithinGravshipFuelAndRange(engine, originTile, current))
             {
-                anyMatches++;
-                if (Rand.Range(0, anyMatches) == 0)
-                {
-                    chosenAny = current;
-                }
-
-                string? biomeDefName = surface[current.tileId]?.PrimaryBiome?.defName;
-                if (excludedSet == null || string.IsNullOrEmpty(biomeDefName) || !excludedSet.Contains(biomeDefName))
-                {
-                    filteredMatches++;
-                    if (Rand.Range(0, filteredMatches) == 0)
-                    {
-                        chosenFiltered = current;
-                    }
-                }
+                outTiles.Add(current);
             }
 
-            if (dist >= maxDist)
+            if (dist >= maxLaunchDist)
             {
                 continue;
             }
@@ -403,6 +363,66 @@ public static class GravshipLaunchTargeting_Patch
                 if (next.Valid && visited.Add(next.tileId))
                 {
                     queue.Enqueue((next, dist + 1));
+                }
+            }
+        }
+
+        return outTiles.Count > 0;
+    }
+
+    private static PlanetTile PickRandomViableLandingTileInRange(
+        CompPilotConsole console,
+        Building_GravEngine engine,
+        PlanetTile originTile)
+    {
+        SurfaceLayer? surface = Find.WorldGrid?.Surface;
+        if (surface == null)
+        {
+            return PlanetTile.Invalid;
+        }
+
+        List<PlanetTile> traversable = new();
+        if (!TryCollectTraversableSurfaceTiles(surface, engine, originTile, out PlanetTile surfaceNadir, out _, traversable))
+        {
+            return PlanetTile.Invalid;
+        }
+
+        IReadOnlyCollection<string>? excluded = GeoscapeMod.Settings?.blindLandingExcludedBiomes;
+        bool useBiomeFilter = excluded != null &&
+                              excluded.Count > 0 &&
+                              !StartingSiteFeedbackUtility.AreAllSettleableBiomesExcluded(excluded);
+        HashSet<string>? excludedSet = useBiomeFilter
+            ? new HashSet<string>(excluded!, StringComparer.OrdinalIgnoreCase)
+            : null;
+
+        PlanetTile chosenFiltered = PlanetTile.Invalid;
+        int filteredMatches = 0;
+        PlanetTile chosenAny = PlanetTile.Invalid;
+        int anyMatches = 0;
+
+        for (int i = 0; i < traversable.Count; i++)
+        {
+            PlanetTile current = traversable[i];
+            if (current == surfaceNadir ||
+                !PassesSameTileRule(console, originTile, current) ||
+                !TileFinder.IsValidTileForNewSettlement(current, null, false))
+            {
+                continue;
+            }
+
+            anyMatches++;
+            if (Rand.Range(0, anyMatches) == 0)
+            {
+                chosenAny = current;
+            }
+
+            string? biomeDefName = surface[current.tileId]?.PrimaryBiome?.defName;
+            if (excludedSet == null || string.IsNullOrEmpty(biomeDefName) || !excludedSet.Contains(biomeDefName))
+            {
+                filteredMatches++;
+                if (Rand.Range(0, filteredMatches) == 0)
+                {
+                    chosenFiltered = current;
                 }
             }
         }

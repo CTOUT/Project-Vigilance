@@ -34,14 +34,9 @@
     <stuffCategories>
       <li>Woody</li>
       <li>Stony</li>
-      <li>Metallic</li>
     </stuffCategories>
     <costStuffCount>150</costStuffCount>
     <comps>
-      <li Class="ProjectVigilance.Geoscape.Sensory.CompProperties_Watchtower">
-        <mannedBonusRings>2</mannedBonusRings>
-        <shiftTicks>5000</shiftTicks>
-      </li>
       <li Class="ProjectVigilance.Geoscape.Sensory.CompProperties_Radar">
         <detectionRadius>8</detectionRadius>
         <identificationRadiusDish1>0</identificationRadiusDish1>
@@ -62,9 +57,6 @@
       <watchBuildingStandDistanceRange>1~4</watchBuildingStandDistanceRange>
       <watchBuildingInSameRoom>false</watchBuildingInSameRoom>
     </building>
-    <!-- Interaction cell at base of central ladder (south side) -->
-    <hasInteractionCell>true</hasInteractionCell>
-    <interactionCellOffset>(0,0,-2)</interactionCellOffset>
   </ThingDef>
 
   <!-- ==================== Early-Warning Radar Dome (Industrial) ==================== -->

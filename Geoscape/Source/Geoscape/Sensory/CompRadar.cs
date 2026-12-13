@@ -153,23 +153,10 @@ public class CompRadar : ThingComp, ISensorProvider
         ? $"{parent.Map.Parent.LabelCap} {Props.radarLabel}"
         : Props.radarLabel;
 
-    public PlanetTile SensorTile => parent?.Map != null
-        ? parent.Map.Tile
-        : (parent?.Map?.Parent?.Tile ?? PlanetTile.Invalid);
+    public PlanetTile SensorTile => parent?.Map?.Tile ?? PlanetTile.Invalid;
 
-    public float DetectionRadiusInTiles
-    {
-        get
-        {
-            float radius = Props.detectionRadius + (Props.receivesVantageBonus ? cachedVantageBonus : 0);
-            var watchtower = parent?.TryGetComp<CompWatchtower>();
-            if (watchtower != null && watchtower.IsManned)
-            {
-                radius += watchtower.Props.mannedBonusRings;
-            }
-            return radius;
-        }
-    }
+    public float DetectionRadiusInTiles =>
+        Props.detectionRadius + (Props.receivesVantageBonus ? cachedVantageBonus : 0);
 
     public IntelligenceTier MaxIntelligenceTier =>
         HasActiveSigintConsole ? IntelligenceTier.Analysed : Props.maxIntelligenceTier;

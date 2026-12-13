@@ -15,13 +15,13 @@ public sealed class OdysseyGravshipTakeoffTests
     public void Init()
     {
         GeoscapeTestHarness.ResetAllStaticState();
-        OdysseyGravshipTakeoff_Patch.SuppressGravshipTileScars = false;
+        TileScarGuard.IsSuppressingTileScars = false;
     }
 
     [TestCleanup]
     public void Cleanup()
     {
-        OdysseyGravshipTakeoff_Patch.SuppressGravshipTileScars = false;
+        TileScarGuard.IsSuppressingTileScars = false;
         GeoscapeTestHarness.ResetAllStaticState();
     }
 
@@ -190,7 +190,7 @@ public sealed class OdysseyGravshipTakeoffTests
     [DataRow(null, false)]
     public void ShouldSuppressTileScarWorldObject_MatchesOnlyScarDefs(string? defName, bool expected)
     {
-        Assert.AreEqual(expected, OdysseyGravshipTakeoff_Patch.ShouldSuppressTileScarWorldObject(defName));
+        Assert.AreEqual(expected, TileScarGuard.ShouldSuppressTileScarWorldObject(defName));
     }
 
     [TestMethod]
@@ -203,16 +203,16 @@ public sealed class OdysseyGravshipTakeoffTests
         settlement.def = new WorldObjectDef { defName = "Settlement" };
 
         Assert.IsTrue(
-            OdysseyGravshipTakeoff_Patch.WorldObjectsHolder_Add_Patch.Prefix(scar),
+            TileScarGuard.WorldObjectsHolder_Add_Patch.Prefix(scar),
             "Outside gravship AbandonMap scope, WorldObjectsHolder.Add must not suppress objects.");
 
-        OdysseyGravshipTakeoff_Patch.SuppressGravshipTileScars = true;
+        TileScarGuard.IsSuppressingTileScars = true;
 
         Assert.IsFalse(
-            OdysseyGravshipTakeoff_Patch.WorldObjectsHolder_Add_Patch.Prefix(scar),
+            TileScarGuard.WorldObjectsHolder_Add_Patch.Prefix(scar),
             "Inside gravship AbandonMap scope, GravshipLaunch scar must be suppressed.");
         Assert.IsTrue(
-            OdysseyGravshipTakeoff_Patch.WorldObjectsHolder_Add_Patch.Prefix(settlement),
+            TileScarGuard.WorldObjectsHolder_Add_Patch.Prefix(settlement),
             "Non-scar WorldObjects must never be suppressed.");
     }
 

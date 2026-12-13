@@ -72,11 +72,18 @@ public static class ExpeditionStartAndClaim_Patch
             {
                 Thing thing = startingItems[i];
                 float unitMass = thing?.def != null ? thing.GetStatValue(StatDefOf.Mass) : 0f;
+                bool isEssential = thing is Pawn ||
+                                   (thing?.def != null &&
+                                    (thing.def.IsMedicine ||
+                                     thing.def.IsWeapon ||
+                                     thing.def.IsApparel ||
+                                     thing.def.IsNutritionGivingIngestible));
                 entries.Add(new ExpeditionCargoSplitter.CargoEntry(
                     i,
                     thing?.def?.defName ?? string.Empty,
                     unitMass,
-                    thing?.stackCount ?? 0));
+                    thing?.stackCount ?? 0,
+                    isEssential));
             }
 
             ExpeditionCargoSplitter.CargoSplitResult split = ExpeditionCargoSplitter.SplitByMass(
@@ -239,19 +246,12 @@ public static class ExpeditionStartAndClaim_Patch
                 return;
             }
 
-            __result.defaultLabel = VigilanceLoc.Tr("PV_Expedition_StakeClaimLabel", "Stake Colony Claim");
-            __result.defaultDesc = VigilanceLoc.Tr(
-                "PV_Expedition_StakeClaimDesc",
-                "Deploy your claim item to establish a permanent colony on this tile and call down all staged landing reserves.");
-
-            if (!__result.Disabled && !reserve.TryFindClaimItemInCaravan(caravan, out _))
-            {
-                string claimName = DefDatabase<ThingDef>.GetNamedSilentFail(reserve.ClaimItemDefName)?.label ?? "colony beacon";
-                __result.Disable(VigilanceLoc.Tr(
-                    "PV_Expedition_ClaimRequiresItem",
-                    "Requires {0} in caravan inventory.",
-                    claimName));
-            }
+            ConfigureSettleAsStakeClaimCommand(
+                __result,
+                reserve,
+                hasClaimItem: reserve.TryFindClaimItemInCaravan(caravan, out _),
+                requireItemKey: "PV_Expedition_ClaimRequiresItem",
+                requireItemFallback: "Requires {0} in caravan inventory.");
         }
     }
 
@@ -310,50 +310,69 @@ public static class ExpeditionStartAndClaim_Patch
         [HarmonyPostfix]
         public static void Postfix(PlanetTile tile, ref bool __result)
         {
-            if (!__result || !tile.Valid)
-            {
-                return;
-            }
-
-            WorldComponent_OrbitalReserve? reserve = WorldComponent_OrbitalReserve.Instance;
-            if (reserve == null || !reserve.IsExpeditionActive || Find.WorldObjects?.Settlements == null || Find.WorldGrid == null)
-            {
-                return;
-            }
-
-            List<Settlement> settlements = Find.WorldObjects.Settlements;
-            bool foundProvisionalAdjacent = false;
-            for (int i = 0; i < settlements.Count; i++)
-            {
-                Settlement s = settlements[i];
-                if (s == null || s.Destroyed || !s.Tile.Valid)
-                {
-                    continue;
-                }
-
-                if (s.Tile == tile)
-                {
-                    return;
-                }
-
-                if (Find.WorldGrid.IsNeighbor(tile, s.Tile))
-                {
-                    if (reserve.IsProvisionalSettlement(s))
-                    {
-                        foundProvisionalAdjacent = true;
-                    }
-                    else
-                    {
-                        return;
-                    }
-                }
-            }
-
-            if (foundProvisionalAdjacent)
+            if (__result && ShouldExemptProvisionalAdjacency(tile))
             {
                 __result = false;
             }
         }
+    }
+
+    [HarmonyPatch(typeof(WorldObjectsHolder), nameof(WorldObjectsHolder.AnySettlementBaseAtOrAdjacent), new[] { typeof(PlanetTile), typeof(WorldObject) }, new[] { ArgumentType.Normal, ArgumentType.Out })]
+    public static class WorldObjectsHolder_AnySettlementBaseAtOrAdjacent_Out_Patch
+    {
+        [HarmonyPostfix]
+        public static void Postfix(PlanetTile tile, ref WorldObject? wo, ref bool __result)
+        {
+            if (__result && ShouldExemptProvisionalAdjacency(tile))
+            {
+                __result = false;
+                wo = null;
+            }
+        }
+    }
+
+    private static bool ShouldExemptProvisionalAdjacency(PlanetTile tile)
+    {
+        if (!tile.Valid)
+        {
+            return false;
+        }
+
+        WorldComponent_OrbitalReserve? reserve = WorldComponent_OrbitalReserve.Instance;
+        if (reserve == null || !reserve.IsExpeditionActive || Find.WorldObjects?.Settlements == null || Find.WorldGrid == null)
+        {
+            return false;
+        }
+
+        List<Settlement> settlements = Find.WorldObjects.Settlements;
+        bool foundProvisionalAdjacent = false;
+        for (int i = 0; i < settlements.Count; i++)
+        {
+            Settlement s = settlements[i];
+            if (s == null || s.Destroyed || !s.Tile.Valid)
+            {
+                continue;
+            }
+
+            if (s.Tile == tile)
+            {
+                return false;
+            }
+
+            if (Find.WorldGrid.IsNeighbor(tile, s.Tile))
+            {
+                if (reserve.IsProvisionalSettlement(s))
+                {
+                    foundProvisionalAdjacent = true;
+                }
+                else
+                {
+                    return false;
+                }
+            }
+        }
+
+        return foundProvisionalAdjacent;
     }
 
     [HarmonyPatch(typeof(SettleInExistingMapUtility), nameof(SettleInExistingMapUtility.SettleCommand))]
@@ -373,19 +392,12 @@ public static class ExpeditionStartAndClaim_Patch
                 return;
             }
 
-            __result.defaultLabel = VigilanceLoc.Tr("PV_Expedition_StakeClaimLabel", "Stake Colony Claim");
-            __result.defaultDesc = VigilanceLoc.Tr(
-                "PV_Expedition_StakeClaimDesc",
-                "Deploy your claim item to establish a permanent colony on this tile and call down all staged landing reserves.");
-
-            if (!__result.Disabled && !reserve.TryFindClaimItemOnMap(map, out _))
-            {
-                string claimName = DefDatabase<ThingDef>.GetNamedSilentFail(reserve.ClaimItemDefName)?.label ?? "colony beacon";
-                __result.Disable(VigilanceLoc.Tr(
-                    "PV_Expedition_ClaimRequiresItem",
-                    "Requires {0} on this map.",
-                    claimName));
-            }
+            ConfigureSettleAsStakeClaimCommand(
+                __result,
+                reserve,
+                hasClaimItem: reserve.TryFindClaimItemOnMap(map, out _),
+                requireItemKey: "PV_Expedition_ClaimRequiresItemOnMap",
+                requireItemFallback: "Requires {0} on this map.");
         }
     }
 
@@ -406,17 +418,13 @@ public static class ExpeditionStartAndClaim_Patch
                 return;
             }
 
-            if (reserve.TryFindClaimItemOnMap(map, out Thing? claimItem) && claimItem != null && !claimItem.Destroyed)
-            {
-                claimItem.Destroy(DestroyMode.Vanish);
-            }
-
-            IntVec3 dropSpot = map.mapPawns?.FreeColonistsSpawnedCount > 0
-                ? map.mapPawns.FreeColonistsSpawned[0].Position
-                : map.Center;
-            ExpeditionTheme activeTheme = reserve.Theme;
-            int delivered = reserve.DeliverReserveToMap(map, dropSpot);
-            SendClaimedLetter(map.Tile, delivered, activeTheme);
+            CompleteRemoteColonyClaim(
+                map,
+                reserve,
+                dropSpot: map.mapPawns?.FreeColonistsSpawnedCount > 0
+                    ? map.mapPawns.FreeColonistsSpawned[0].Position
+                    : map.Center,
+                checkArrivingCaravans: false);
         }
     }
 
@@ -443,28 +451,11 @@ public static class ExpeditionStartAndClaim_Patch
             }
 
             Map map = __instance.Map;
-            if (reserve.TryFindClaimItemOnMap(map, out Thing? claimItem) && claimItem != null && !claimItem.Destroyed)
-            {
-                claimItem.Destroy(DestroyMode.Vanish);
-            }
-            else if (Find.WorldObjects?.Caravans != null)
-            {
-                List<Caravan> caravans = Find.WorldObjects.Caravans;
-                for (int i = 0; i < caravans.Count; i++)
-                {
-                    Caravan c = caravans[i];
-                    if (c != null && c.Tile == __instance.Tile && reserve.TryFindClaimItemInCaravan(c, out Thing? caravanClaim) && caravanClaim != null && !caravanClaim.Destroyed)
-                    {
-                        caravanClaim.Destroy(DestroyMode.Vanish);
-                        break;
-                    }
-                }
-            }
-
-            IntVec3 dropSpot = MapGenerator.PlayerStartSpot.IsValid ? MapGenerator.PlayerStartSpot : map.Center;
-            ExpeditionTheme activeTheme = reserve.Theme;
-            int delivered = reserve.DeliverReserveToMap(map, dropSpot);
-            SendClaimedLetter(__instance.Tile, delivered, activeTheme);
+            CompleteRemoteColonyClaim(
+                map,
+                reserve,
+                dropSpot: MapGenerator.PlayerStartSpot.IsValid ? MapGenerator.PlayerStartSpot : map.Center,
+                checkArrivingCaravans: true);
         }
     }
 
@@ -490,21 +481,13 @@ public static class ExpeditionStartAndClaim_Patch
                 yield break;
             }
 
-            string stakeLabel = VigilanceLoc.Tr("PV_Expedition_StakeHereLabel", "Stake Claim Here");
-            if (yieldedLabels.Add(stakeLabel))
+            Command_Action stakeCmd = CreateStakeClaimHereCommand(__instance.Map, reserve);
+            if (yieldedLabels.Add(stakeCmd.defaultLabel))
             {
-                yield return new Command_Action
-                {
-                    defaultLabel = stakeLabel,
-                    defaultDesc = VigilanceLoc.Tr(
-                        "PV_Expedition_StakeHereDesc",
-                        "Make this provisional landing camp your permanent colony and deliver all staged landing reserves immediately."),
-                    icon = SettleUtility.SettleCommandTex,
-                    action = () => StakeClaimOnProvisionalMap(__instance.Map, reserve)
-                };
+                yield return stakeCmd;
             }
 
-            if (!reserve.TryFindClaimItemOnMap(__instance.Map, out _))
+            if (!reserve.AnyClaimItemExists())
             {
                 Command_Action? replaceCmd = BuildReplacementGizmo(
                     reserve,
@@ -551,7 +534,7 @@ public static class ExpeditionStartAndClaim_Patch
                 yield break;
             }
 
-            if (reserve.TryFindClaimItemInCaravan(__instance, out _))
+            if (reserve.AnyClaimItemExists())
             {
                 yield break;
             }
@@ -657,7 +640,7 @@ public static class ExpeditionStartAndClaim_Patch
                             __instance.Map != null &&
                             __instance.Map.Tile.Valid &&
                             __instance.Map.Tile.tileId == reserve.ProvisionalTileId &&
-                            PawnCarriesClaimItem(__instance, reserve.ClaimItemDefName);
+                            reserve.TryFindClaimItemInPawnInventory(__instance, out _);
 
             foreach (Gizmo gizmo in __result)
             {
@@ -674,43 +657,73 @@ public static class ExpeditionStartAndClaim_Patch
                 yield break;
             }
 
-            string stakeLabel = VigilanceLoc.Tr("PV_Expedition_StakeHereLabel", "Stake Claim Here");
-            if (yieldedLabels == null || yieldedLabels.Add(stakeLabel))
+            Command_Action stakeCmd = CreateStakeClaimHereCommand(__instance.Map, reserve, __instance.Position);
+            if (yieldedLabels == null || yieldedLabels.Add(stakeCmd.defaultLabel))
             {
-                Pawn carrier = __instance;
-                Map? map = carrier.Map;
-                yield return new Command_Action
-                {
-                    defaultLabel = stakeLabel,
-                    defaultDesc = VigilanceLoc.Tr(
-                        "PV_Expedition_StakeHereDesc",
-                        "Make this provisional landing camp your permanent colony and deliver all staged landing reserves immediately."),
-                    icon = SettleUtility.SettleCommandTex,
-                    action = () => StakeClaimOnProvisionalMap(map, reserve, carrier.Position)
-                };
+                yield return stakeCmd;
             }
         }
+    }
 
-        private static bool PawnCarriesClaimItem(Pawn pawn, string claimDefName)
+    internal static Command_Action CreateStakeClaimHereCommand(
+        Map? map,
+        WorldComponent_OrbitalReserve reserve,
+        IntVec3? preferredAnchor = null) => new()
+    {
+        defaultLabel = VigilanceLoc.Tr("PV_Expedition_StakeHereLabel", "Stake Claim Here"),
+        defaultDesc = VigilanceLoc.Tr(
+            "PV_Expedition_StakeHereDesc",
+            "Make this provisional landing camp your permanent colony and deliver all staged landing reserves immediately."),
+        icon = SettleUtility.SettleCommandTex,
+        action = () => StakeClaimOnProvisionalMap(map, reserve, preferredAnchor)
+    };
+
+    private static void ConfigureSettleAsStakeClaimCommand(
+        Command command,
+        WorldComponent_OrbitalReserve reserve,
+        bool hasClaimItem,
+        string requireItemKey,
+        string requireItemFallback)
+    {
+        command.defaultLabel = VigilanceLoc.Tr("PV_Expedition_StakeClaimLabel", "Stake Colony Claim");
+        command.defaultDesc = VigilanceLoc.Tr(
+            "PV_Expedition_StakeClaimDesc",
+            "Deploy your claim item to establish a permanent colony on this tile and call down all staged landing reserves.");
+
+        if (!command.Disabled && !hasClaimItem)
         {
-            ThingOwner<Thing>? inv = pawn.inventory?.innerContainer;
-            if (inv == null || inv.Count == 0)
-            {
-                return false;
-            }
+            string claimName = DefDatabase<ThingDef>.GetNamedSilentFail(reserve.ClaimItemDefName)?.label ?? "colony beacon";
+            command.Disable(VigilanceLoc.Tr(requireItemKey, requireItemFallback, claimName));
+        }
+    }
 
-            for (int i = 0; i < inv.Count; i++)
+    private static void CompleteRemoteColonyClaim(
+        Map map,
+        WorldComponent_OrbitalReserve reserve,
+        IntVec3 dropSpot,
+        bool checkArrivingCaravans)
+    {
+        if (reserve.TryFindClaimItemOnMap(map, out Thing? claimItem) && claimItem != null && !claimItem.Destroyed)
+        {
+            claimItem.Destroy(DestroyMode.Vanish);
+        }
+        else if (checkArrivingCaravans && Find.WorldObjects?.Caravans != null)
+        {
+            List<Caravan> caravans = Find.WorldObjects.Caravans;
+            for (int i = 0; i < caravans.Count; i++)
             {
-                Thing thing = inv[i];
-                if (thing != null && !thing.Destroyed &&
-                    string.Equals(thing.def?.defName, claimDefName, StringComparison.OrdinalIgnoreCase))
+                Caravan c = caravans[i];
+                if (c != null && c.Tile == map.Tile && reserve.TryFindClaimItemInCaravan(c, out Thing? caravanClaim) && caravanClaim != null && !caravanClaim.Destroyed)
                 {
-                    return true;
+                    caravanClaim.Destroy(DestroyMode.Vanish);
+                    break;
                 }
             }
-
-            return false;
         }
+
+        ExpeditionTheme activeTheme = reserve.Theme;
+        int delivered = reserve.DeliverReserveToMap(map, dropSpot, out LookTargets? focusTarget);
+        SendClaimedLetter(map.Tile, delivered, activeTheme, focusTarget);
     }
 
     internal static void StakeClaimOnProvisionalMap(
@@ -750,11 +763,11 @@ public static class ExpeditionStartAndClaim_Patch
         }
 
         ExpeditionTheme activeTheme = reserve.Theme;
-        int delivered = reserve.DeliverReserveToMap(map, dropSpot);
-        SendClaimedLetter(map.Tile, delivered, activeTheme);
+        int delivered = reserve.DeliverReserveToMap(map, dropSpot, out LookTargets? focusTarget);
+        SendClaimedLetter(map.Tile, delivered, activeTheme, focusTarget);
     }
 
-    private static void SendClaimedLetter(PlanetTile tile, int deliveredCount, ExpeditionTheme theme)
+    private static void SendClaimedLetter(PlanetTile tile, int deliveredCount, ExpeditionTheme theme, LookTargets? focusTarget = null)
     {
         string title = VigilanceLoc.Tr("PV_Expedition_ClaimedTitle", "Colony Claim Staked");
         string body = deliveredCount > 0
@@ -771,6 +784,7 @@ public static class ExpeditionStartAndClaim_Patch
                 "PV_Expedition_ClaimedBodyNoCargo",
                 "Your permanent colony claim has been established.");
 
-        Find.LetterStack?.ReceiveLetter(title, body, LetterDefOf.PositiveEvent, new GlobalTargetInfo(tile));
+        LookTargets targets = focusTarget ?? new LookTargets(new GlobalTargetInfo(tile));
+        Find.LetterStack?.ReceiveLetter(title, body, LetterDefOf.PositiveEvent, targets);
     }
 }

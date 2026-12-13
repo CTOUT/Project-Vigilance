@@ -76,8 +76,12 @@ public static class TribalSupplyDeliveryUtility
     /// walks them to <paramref name="dropSpot"/>, unloads all supplies, and walks them off the map.
     /// Falls back to direct safe placement near <paramref name="dropSpot"/> if no edge entry exists.
     /// </summary>
-    public static int DispatchPackAnimalDelivery(Map map, IntVec3 dropSpot, List<Thing> payload)
+    public static int DispatchPackAnimalDelivery(Map map, IntVec3 dropSpot, List<Thing> payload) =>
+        DispatchPackAnimalDelivery(map, dropSpot, payload, out _);
+
+    public static int DispatchPackAnimalDelivery(Map map, IntVec3 dropSpot, List<Thing> payload, out Pawn? leadBearer)
     {
+        leadBearer = null;
         if (map == null || payload == null || payload.Count == 0)
         {
             return 0;
@@ -198,6 +202,7 @@ public static class TribalSupplyDeliveryUtility
             bearers);
 
         Log.Message($"[Project Vigilance] Dispatched {bearers.Count} tribal supply bearer(s) ({packKind.defName}) carrying {loaded} reserve stack(s) and {walkedInPets} companion pet(s) to {dropSpot}.");
+        leadBearer = bearers[0];
         return loaded + walkedInPets;
     }
 

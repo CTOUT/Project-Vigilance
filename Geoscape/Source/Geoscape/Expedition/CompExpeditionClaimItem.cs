@@ -67,14 +67,6 @@ public sealed class CompExpeditionClaimItem : ThingComp
             yield break;
         }
 
-        yield return new Command_Action
-        {
-            defaultLabel = VigilanceLoc.Tr("PV_Expedition_StakeHereLabel", "Stake Claim Here"),
-            defaultDesc = VigilanceLoc.Tr(
-                "PV_Expedition_StakeHereDesc",
-                "Make this provisional landing camp your permanent colony and deliver all staged landing reserves immediately."),
-            icon = SettleUtility.SettleCommandTex,
-            action = () => ExpeditionStartAndClaim_Patch.StakeClaimOnProvisionalMap(map, reserve, parent!.Position)
-        };
+        yield return ExpeditionStartAndClaim_Patch.CreateStakeClaimHereCommand(map, reserve, parent!.Position);
     }
 }

@@ -21,24 +21,6 @@ public partial class SensoryManager
         return IsTileIdExplored(tile.tileId);
     }
 
-    public bool HasAnyExploredTile()
-    {
-        if (exploredBytes == null)
-        {
-            return false;
-        }
-
-        for (int i = 0; i < exploredBytes.Length; i++)
-        {
-            if (exploredBytes[i] != 0)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     public bool IsTileIdExplored(int tileId)
     {
         if (tileId < 0)
@@ -758,54 +740,17 @@ public partial class SensoryManager
             foreach (int tileId in tmpSonarCoverageTileIds)
             {
                 PlanetTile waterTile = ResolveTile(surfaceLayer, tileId);
-                if ((tileId >> 3) >= exploredBytes.Length)
+                if (TryRevealTileAsHaze(
+                    tileId,
+                    waterTile,
+                    haze,
+                    hazeReady,
+                    externalModActive,
+                    ref revealedAnyObject,
+                    ref revealedAnyFeature,
+                    ref revealedAnyLandmark))
                 {
-                    EnsureExploredArray(tileId + 1);
-                }
-                int byteIndex = tileId >> 3;
-                int bitIndex = tileId & 7;
-
-                if (byteIndex < exploredBytes.Length)
-                {
-                    bool wasUnexplored = (exploredBytes[byteIndex] & (1 << bitIndex)) == 0;
-                    if (wasUnexplored)
-                    {
-                        exploredBytes[byteIndex] |= (byte)(1 << bitIndex);
-                        revealedAnyTile = true;
-
-                        if (hazeReady && !currentActiveVisionTileIds.Contains(tileId))
-                        {
-                            haze?.NotifyTileState(tileId, ShroudHierarchy.StateHaze);
-                        }
-
-                        if (!revealedAnyObject && Find.World?.worldObjects != null && Find.World.worldObjects.AnyWorldObjectAt(waterTile))
-                        {
-                            revealedAnyObject = true;
-                        }
-
-                        if (!revealedAnyFeature && Find.World?.features != null)
-                        {
-                            EnsureFeatureCenterTilesIndexed();
-                            if (featureCenterTilesSet.Contains(tileId))
-                            {
-                                revealedAnyFeature = true;
-                            }
-                        }
-
-                        if (!revealedAnyLandmark &&
-                            Find.World?.landmarks?.landmarks != null &&
-                            Find.World.landmarks.landmarks.Count > 0 &&
-                            ModsConfig.OdysseyActive &&
-                            Find.World.landmarks.landmarks.ContainsKey(waterTile))
-                        {
-                            revealedAnyLandmark = true;
-                        }
-                    }
-                }
-
-                if (externalModActive)
-                {
-                    ExternalFogCompatibility.NotifyExternalModTileRevealed(tileId);
+                    revealedAnyTile = true;
                 }
             }
         }
@@ -817,58 +762,17 @@ public partial class SensoryManager
             while (bfsQueue.Count > 0)
             {
                 var (currentTile, currentStep) = bfsQueue.Dequeue();
-                int tileId = currentTile.tileId;
-                if ((tileId >> 3) >= exploredBytes.Length)
+                if (TryRevealTileAsHaze(
+                    currentTile.tileId,
+                    currentTile,
+                    haze,
+                    hazeReady,
+                    externalModActive,
+                    ref revealedAnyObject,
+                    ref revealedAnyFeature,
+                    ref revealedAnyLandmark))
                 {
-                    EnsureExploredArray(tileId + 1);
-                }
-                int byteIndex = tileId >> 3;
-                int bitIndex = tileId & 7;
-
-                if (byteIndex < exploredBytes.Length)
-                {
-                    bool wasUnexplored = (exploredBytes[byteIndex] & (1 << bitIndex)) == 0;
-                    if (wasUnexplored)
-                    {
-                        exploredBytes[byteIndex] |= (byte)(1 << bitIndex);
-                        revealedAnyTile = true;
-
-                        // If not currently under active vision (transparent), transition from Shroud to Haze
-                        if (hazeReady && !currentActiveVisionTileIds.Contains(tileId))
-                        {
-                            haze?.NotifyTileState(tileId, ShroudHierarchy.StateHaze);
-                        }
-
-                        // Check if an unrevealed world object or settlement was on this tile
-                        if (!revealedAnyObject && Find.World?.worldObjects != null && Find.World.worldObjects.AnyWorldObjectAt(currentTile))
-                        {
-                            revealedAnyObject = true;
-                        }
-
-                        // Check if a landmark or mountain range center was on this tile
-                        if (!revealedAnyFeature && Find.World?.features != null)
-                        {
-                            EnsureFeatureCenterTilesIndexed();
-                            if (featureCenterTilesSet.Contains(tileId))
-                            {
-                                revealedAnyFeature = true;
-                            }
-                        }
-
-                        if (!revealedAnyLandmark &&
-                            Find.World?.landmarks?.landmarks != null &&
-                            Find.World.landmarks.landmarks.Count > 0 &&
-                            ModsConfig.OdysseyActive &&
-                            Find.World.landmarks.landmarks.ContainsKey(currentTile))
-                        {
-                            revealedAnyLandmark = true;
-                        }
-                    }
-                }
-
-                if (externalModActive)
-                {
-                    ExternalFogCompatibility.NotifyExternalModTileRevealed(tileId);
+                    revealedAnyTile = true;
                 }
 
                 if (currentStep < maxSteps && Find.World?.grid != null && currentTile.Layer != null)
@@ -888,35 +792,7 @@ public partial class SensoryManager
             }
         }
 
-        if (hazeReady)
-        {
-            haze?.FlushShroudUpdates();
-        }
-        else
-        {
-            WorldDrawLayer_HazeOfWar.InvalidateHierarchySync();
-            WorldDrawLayer_ShroudShell.Instance?.SetDirty();
-            haze?.SetDirty();
-        }
-
-        if (revealedAnyTile)
-        {
-            SweepRevision++;
-        }
-
-        // Selective dirtying: only notify vanilla layers if an actual object, feature, or landmark was uncovered
-        if (revealedAnyObject)
-        {
-            SetSurfaceLayerDirty<WorldDrawLayer_WorldObjects_Expandable>();
-            SetSurfaceLayerDirty<WorldDrawLayer_WorldObjects_NonExpandable>();
-        }
-
-        if (revealedAnyFeature || revealedAnyLandmark)
-        {
-            SetSurfaceLayerDirty<WorldDrawLayer_Landmarks>();
-        }
-
-        HazeReconnaissanceManager.Instance?.CheckUncoveredSites();
+        FinalizeExplorationReveal(haze, hazeReady, revealedAnyTile, revealedAnyObject, revealedAnyFeature, revealedAnyLandmark);
     }
 
 }

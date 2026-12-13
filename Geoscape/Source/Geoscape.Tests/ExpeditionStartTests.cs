@@ -359,4 +359,25 @@ public sealed class ExpeditionStartTests
         Assert.AreEqual(StartingSiteSelectionMode.AutomatedLandfall, GeoscapeRules.StartingSiteSelection);
         Assert.AreEqual(ExpeditionStartMode.ForceExpedition, GeoscapeRules.ExpeditionStart);
     }
+
+    [TestMethod]
+    public void SplitByMass_KeepsEssentialItemsInKitAndMovesBulkToReserve()
+    {
+        var entries = new[]
+        {
+            new ExpeditionCargoSplitter.CargoEntry(0, "MealSurvivalPack", 0.3f, 50, IsEssential: true),
+            new ExpeditionCargoSplitter.CargoEntry(1, "MedicineIndustrial", 0.5f, 30, IsEssential: true),
+            new ExpeditionCargoSplitter.CargoEntry(2, "Steel", 0.5f, 200, IsEssential: false),
+            new ExpeditionCargoSplitter.CargoEntry(3, "WoodLog", 0.4f, 100, IsEssential: false),
+            new ExpeditionCargoSplitter.CargoEntry(4, "Dog", 25f, 1, IsEssential: true)
+        };
+
+        ExpeditionCargoSplitter.CargoSplitResult split = ExpeditionCargoSplitter.SplitByMass(entries, partyCarryCapacityKg: 100f, carryFraction: 0.40f);
+
+        CollectionAssert.Contains(split.KitIndices, 0);
+        CollectionAssert.Contains(split.KitIndices, 1);
+        CollectionAssert.Contains(split.KitIndices, 4);
+        CollectionAssert.Contains(split.ReserveIndices, 2);
+        CollectionAssert.Contains(split.ReserveIndices, 3);
+    }
 }

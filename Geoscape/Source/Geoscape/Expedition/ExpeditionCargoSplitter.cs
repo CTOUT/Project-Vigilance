@@ -9,7 +9,7 @@ namespace ProjectVigilance.Geoscape.Expedition;
 /// </summary>
 public static class ExpeditionCargoSplitter
 {
-    public readonly record struct CargoEntry(int Index, string DefName, float UnitMass, int Count)
+    public readonly record struct CargoEntry(int Index, string DefName, float UnitMass, int Count, bool IsEssential = false)
     {
         public float TotalMass => Math.Max(0f, UnitMass) * Math.Max(0, Count);
     }
@@ -66,7 +66,7 @@ public static class ExpeditionCargoSplitter
         for (int i = 0; i < sorted.Count && remainingMass > budget + 0.001f; i++)
         {
             CargoEntry entry = sorted[i];
-            if (entry.TotalMass <= 0.0001f)
+            if (entry.IsEssential || entry.TotalMass <= 0.0001f)
             {
                 continue;
             }

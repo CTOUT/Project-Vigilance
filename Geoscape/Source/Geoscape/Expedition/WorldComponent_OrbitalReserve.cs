@@ -88,6 +88,36 @@ public sealed class WorldComponent_OrbitalReserve : WorldComponent, IThingHolder
         return added;
     }
 
+    public bool AnyClaimItemExists()
+    {
+        List<Map>? maps = Find.Maps;
+        if (maps != null)
+        {
+            for (int i = 0; i < maps.Count; i++)
+            {
+                if (TryFindClaimItemOnMap(maps[i], out _))
+                {
+                    return true;
+                }
+            }
+        }
+
+        List<Caravan>? caravans = Find.WorldObjects?.Caravans;
+        if (caravans != null)
+        {
+            for (int i = 0; i < caravans.Count; i++)
+            {
+                Caravan c = caravans[i];
+                if (c != null && c.IsPlayerControlled && TryFindClaimItemInCaravan(c, out _))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     public bool TryFindClaimItemInCaravan(Caravan? caravan, out Thing? claimItem)
     {
         claimItem = null;
@@ -139,21 +169,33 @@ public sealed class WorldComponent_OrbitalReserve : WorldComponent, IThingHolder
             List<Pawn> colonists = map.mapPawns.FreeColonistsSpawned;
             for (int i = 0; i < colonists.Count; i++)
             {
-                ThingOwner<Thing>? inv = colonists[i]?.inventory?.innerContainer;
-                if (inv == null)
+                if (TryFindClaimItemInPawnInventory(colonists[i], out claimItem))
                 {
-                    continue;
+                    return true;
                 }
+            }
+        }
 
-                for (int j = 0; j < inv.Count; j++)
-                {
-                    Thing thing = inv[j];
-                    if (thing != null && !thing.Destroyed && string.Equals(thing.def?.defName, targetDef, StringComparison.OrdinalIgnoreCase))
-                    {
-                        claimItem = thing;
-                        return true;
-                    }
-                }
+        return false;
+    }
+
+    public bool TryFindClaimItemInPawnInventory(Pawn? pawn, out Thing? claimItem)
+    {
+        claimItem = null;
+        ThingOwner<Thing>? inv = pawn?.inventory?.innerContainer;
+        if (inv == null || inv.Count == 0)
+        {
+            return false;
+        }
+
+        string targetDef = ClaimItemDefName;
+        for (int i = 0; i < inv.Count; i++)
+        {
+            Thing thing = inv[i];
+            if (thing != null && !thing.Destroyed && string.Equals(thing.def?.defName, targetDef, StringComparison.OrdinalIgnoreCase))
+            {
+                claimItem = thing;
+                return true;
             }
         }
 
@@ -190,8 +232,12 @@ public sealed class WorldComponent_OrbitalReserve : WorldComponent, IThingHolder
         return ThingMaker.MakeThing(def);
     }
 
-    public int DeliverReserveToMap(Map map, IntVec3 dropSpot)
+    public int DeliverReserveToMap(Map map, IntVec3 dropSpot) =>
+        DeliverReserveToMap(map, dropSpot, out _);
+
+    internal int DeliverReserveToMap(Map map, IntVec3 dropSpot, out LookTargets? focusTarget)
     {
+        focusTarget = null;
         if (map == null)
         {
             return 0;
@@ -220,7 +266,8 @@ public sealed class WorldComponent_OrbitalReserve : WorldComponent, IThingHolder
             IntVec3 targetCell = ResolveSafeDropSpot(map, anchor);
             if (theme == ExpeditionTheme.Tribal)
             {
-                deliveredCount = TribalSupplyDeliveryUtility.DispatchPackAnimalDelivery(map, targetCell, payload);
+                deliveredCount = TribalSupplyDeliveryUtility.DispatchPackAnimalDelivery(map, targetCell, payload, out Pawn? leadBearer);
+                focusTarget = leadBearer != null ? new LookTargets(leadBearer) : new LookTargets(targetCell, map);
             }
             else
             {
@@ -236,6 +283,7 @@ public sealed class WorldComponent_OrbitalReserve : WorldComponent, IThingHolder
                     allowFogged: false,
                     faction: Faction.OfPlayerSilentFail);
                 deliveredCount = payload.Count;
+                focusTarget = new LookTargets(targetCell, map);
             }
         }
 
@@ -344,7 +392,9 @@ public sealed class WorldComponent_OrbitalReserve : WorldComponent, IThingHolder
                 return;
             }
 
-            TileScarGuard.RunWithSuppressedScars(() => s.Abandon(wasGravshipLaunch: false));
+            // Leave a timed AbandonedSettlement remnant (30-day default cooldown) so the
+            // Landing Site cannot be immediately re-farmed after staking a claim elsewhere.
+            s.Abandon(wasGravshipLaunch: false);
             return;
         }
     }

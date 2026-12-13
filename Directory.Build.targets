@@ -142,6 +142,9 @@
       <_StagingRootFiles Include="$(ModRootDir)LoadFolders.xml" Condition="Exists('$(ModRootDir)LoadFolders.xml')" />
     </ItemGroup>
 
+    <!-- Wipe non-locked asset directories before copying so removed assets never linger in dist/ -->
+    <RemoveDir Directories="$(CleanStagingDir)1.7/Defs;$(CleanStagingDir)1.7/Patches;$(CleanStagingDir)1.7/Textures;$(CleanStagingDir)1.7/Languages;$(CleanStagingDir)1.7/Sounds;$(CleanStagingDir)1.7/Shaders" />
+
     <Copy SourceFiles="@(_StagingAbout)" DestinationFolder="$(CleanStagingDir)About" SkipUnchangedFiles="true" Condition="'@(_StagingAbout)' != ''" />
     <Copy SourceFiles="@(_StagingAssemblies)" DestinationFolder="$(CleanStagingDir)1.7/Assemblies" SkipUnchangedFiles="true" Condition="'@(_StagingAssemblies)' != ''" />
     <Copy SourceFiles="@(_StagingDefs)" DestinationFiles="@(_StagingDefs->'$(CleanStagingDir)1.7/Defs/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" Condition="'@(_StagingDefs)' != ''" />
@@ -172,6 +175,7 @@
       <_EmbeddedCoreDefs Include="$(CoreModuleDir)1.7/Defs/**/*" Condition="Exists('$(CoreModuleDir)1.7/Defs')" />
       <_EmbeddedCoreLanguages Include="$(CoreModuleDir)1.7/Languages/**/*" Condition="Exists('$(CoreModuleDir)1.7/Languages')" />
     </ItemGroup>
+    <RemoveDir Directories="$(EmbeddedCoreDir)Defs;$(EmbeddedCoreDir)Languages" Condition="'$(ModFolderName)' == 'Geoscape'" />
     <Copy SourceFiles="@(_EmbeddedCoreAssembly)" DestinationFolder="$(EmbeddedCoreDir)Assemblies" SkipUnchangedFiles="true" Condition="'$(ModFolderName)' == 'Geoscape' and '@(_EmbeddedCoreAssembly)' != ''" />
     <Copy SourceFiles="@(_EmbeddedCoreDefs)" DestinationFiles="@(_EmbeddedCoreDefs->'$(EmbeddedCoreDir)Defs/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" Condition="'$(ModFolderName)' == 'Geoscape' and '@(_EmbeddedCoreDefs)' != ''" />
     <Copy SourceFiles="@(_EmbeddedCoreLanguages)" DestinationFiles="@(_EmbeddedCoreLanguages->'$(EmbeddedCoreDir)Languages/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" Condition="'$(ModFolderName)' == 'Geoscape' and '@(_EmbeddedCoreLanguages)' != ''" />

@@ -177,7 +177,7 @@ public static class GravshipStartIntelUtility
             !ModsConfig.OdysseyActive ||
             GeoscapeRules.VisibilityMode != VisibilityMode.FogOfWar ||
             GeoscapeRules.GravshipStartIntel == GravshipStartIntelMode.Obscured ||
-            sensory.HasAnyExploredTile())
+            sensory.HasAnyExploredTiles)
         {
             return false;
         }
@@ -197,19 +197,22 @@ public static class GravshipStartIntelUtility
         }
 
         PlanetTile originTile = relayMap.Tile;
-        PlanetTile surfaceNadir = originTile.Layer == surface
-            ? originTile
-            : surface.GetClosestTile_NewTemp(originTile);
-        if (!surfaceNadir.Valid)
+        List<PlanetTile> traversableTiles = new();
+        if (!GravshipLaunchTargeting_Patch.TryCollectTraversableSurfaceTiles(
+                surface,
+                engine,
+                originTile,
+                out PlanetTile surfaceNadir,
+                out int maxDist,
+                traversableTiles))
         {
             return false;
         }
 
-        int maxDist = GravshipLaunchTargeting_Patch.GetMaxLaunchDistanceForLayer(engine, surface);
-        List<int> traversableTileIds = CollectTraversableSurfaceTileIds(surface, engine, originTile, surfaceNadir, maxDist);
-        if (traversableTileIds.Count == 0)
+        List<int> traversableTileIds = new(traversableTiles.Count);
+        for (int i = 0; i < traversableTiles.Count; i++)
         {
-            return false;
+            traversableTileIds.Add(traversableTiles[i].tileId);
         }
 
         GravshipStartIntelMode mode = GeoscapeRules.GravshipStartIntel;
@@ -286,46 +289,5 @@ public static class GravshipStartIntelUtility
         }
 
         return false;
-    }
-
-    private static List<int> CollectTraversableSurfaceTileIds(
-        SurfaceLayer surface,
-        Building_GravEngine engine,
-        PlanetTile originTile,
-        PlanetTile surfaceNadir,
-        int maxDist)
-    {
-        List<int> result = new();
-        List<PlanetTile> neighbors = new(8);
-        Queue<(PlanetTile tile, int dist)> queue = new();
-        HashSet<int> visited = new() { surfaceNadir.tileId };
-        queue.Enqueue((surfaceNadir, 0));
-
-        while (queue.Count > 0)
-        {
-            var (current, dist) = queue.Dequeue();
-            if (GravshipLaunchTargeting_Patch.IsWithinGravshipFuelAndRange(engine, originTile, current))
-            {
-                result.Add(current.tileId);
-            }
-
-            if (dist >= maxDist)
-            {
-                continue;
-            }
-
-            neighbors.Clear();
-            surface.GetTileNeighbors(current, neighbors);
-            for (int i = 0; i < neighbors.Count; i++)
-            {
-                PlanetTile next = neighbors[i];
-                if (next.Valid && visited.Add(next.tileId))
-                {
-                    queue.Enqueue((next, dist + 1));
-                }
-            }
-        }
-
-        return result;
     }
 }

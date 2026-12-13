@@ -17,16 +17,8 @@ namespace ProjectVigilance.Geoscape.Patches;
 /// </summary>
 public static class OdysseyGravshipTakeoff_Patch
 {
-    public const int AbandonedCampCooldownDays = 30;
-
     private static int pendingAbandonMapId = -1;
     private static bool pendingAbandonRequested;
-
-    internal static bool SuppressGravshipTileScars
-    {
-        get => TileScarGuard.IsSuppressingTileScars;
-        set => TileScarGuard.IsSuppressingTileScars = value;
-    }
 
     internal static void SetPendingAbandonChoice(int mapUniqueId, bool abandonSite)
     {
@@ -122,12 +114,9 @@ public static class OdysseyGravshipTakeoff_Patch
         map != null &&
         string.Equals(map.generatorDef?.defName, "OrbitalRelay", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>
-    /// Returns true if the world object defName represents a permanent tile-destroying
-    /// abandonment scar created during gravship takeoff.
-    /// </summary>
-    public static bool ShouldSuppressTileScarWorldObject(string? worldObjectDefName) =>
-        TileScarGuard.ShouldSuppressTileScarWorldObject(worldObjectDefName);
+    private static bool IsPlayerHomeSettlementMap(Map map) =>
+        map.IsPlayerHome ||
+        (map.Parent is Settlement settlement && settlement.Faction == Faction.OfPlayerSilentFail);
 
     /// <summary>
     /// Checks whether any spawned player colonists or colony prisoners on the map are outside
@@ -188,8 +177,7 @@ public static class OdysseyGravshipTakeoff_Patch
 
             Map map = engine.Map;
             bool mapHasGravAnchor = map.listerThings?.AnyThingWithDef(ThingDefOf.GravAnchor) == true;
-            bool isPlayerHome = map.IsPlayerHome ||
-                                (map.Parent is Settlement settlement && settlement.Faction == Faction.OfPlayerSilentFail);
+            bool isPlayerHome = IsPlayerHomeSettlementMap(map);
             bool hasRemainingPawns = HasUnboardedPlayerPawns(map, engine);
             bool isOrbitalRelay = IsTemporaryOrbitalRelayMap(map);
 
@@ -294,8 +282,7 @@ public static class OdysseyGravshipTakeoff_Patch
                 return;
             }
 
-            bool isPlayerHome = ___map.IsPlayerHome ||
-                                (___map.Parent is Settlement settlement && settlement.Faction == Faction.OfPlayerSilentFail);
+            bool isPlayerHome = IsPlayerHomeSettlementMap(___map);
             bool hasRemainingPawns = HasUnboardedPlayerPawns(___map, engine);
             bool isOrbitalRelay = IsTemporaryOrbitalRelayMap(___map);
 
@@ -397,10 +384,5 @@ public static class OdysseyGravshipTakeoff_Patch
                 timeout.StartTimeout(days * GenDate.TicksPerDay);
             }
         }
-    }
-
-    public static class WorldObjectsHolder_Add_Patch
-    {
-        public static bool Prefix(WorldObject? o) => TileScarGuard.WorldObjectsHolder_Add_Patch.Prefix(o);
     }
 }

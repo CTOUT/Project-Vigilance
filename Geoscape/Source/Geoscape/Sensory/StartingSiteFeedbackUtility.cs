@@ -63,33 +63,20 @@ public static class StartingSiteFeedbackUtility
         return false;
     }
 
+    private static bool IsUnexploredFoggedTile(PlanetTile tile) =>
+        tile.Valid && GeoscapeRules.VisibilityMode == VisibilityMode.FogOfWar && !IsTileExplored(tile);
+
     /// <summary>
     /// Determines whether explicit terrain rejection reasons (such as "Cannot land on ocean" or
     /// "Cannot land on impassable mountains") should be masked with ambiguous telemetry feedback.
     /// </summary>
-    public static bool ShouldMaskRejectionReason(PlanetTile tile)
-    {
-        if (!tile.Valid || GeoscapeRules.VisibilityMode != VisibilityMode.FogOfWar)
-        {
-            return false;
-        }
-
-        return !IsTileExplored(tile);
-    }
+    public static bool ShouldMaskRejectionReason(PlanetTile tile) => IsUnexploredFoggedTile(tile);
 
     /// <summary>
     /// Determines whether settlement confirmation dialogs (warning about extreme temperatures, toxic pollution,
     /// or harsh biomes) should be suppressed so the landing proceeds blind into the unknown sector.
     /// </summary>
-    public static bool ShouldSuppressHazardConfirmation(PlanetTile tile)
-    {
-        if (!tile.Valid || GeoscapeRules.VisibilityMode != VisibilityMode.FogOfWar)
-        {
-            return false;
-        }
-
-        return !IsTileExplored(tile);
-    }
+    public static bool ShouldSuppressHazardConfirmation(PlanetTile tile) => IsUnexploredFoggedTile(tile);
 
     /// <summary>
     /// Returns all naturally generating, settleable biomes sorted by display label.
