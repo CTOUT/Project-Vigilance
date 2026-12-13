@@ -50,6 +50,7 @@ Active plans, specs, and operations guides reside in the parent `docs/` folder.
 
 ## Milestone 1.6 (v0.6.0)
 
+- **[Workshop Change Notes v0.6.0](workshop_changenotes_v0.6.0.txt):** Steam Workshop release notes for v0.6.0 (Planetary Expedition Phase, Odyssey synergy, GPU shroud shader, trade caravan fix).
 - **[Milestone 1.6 QA Verification Report](milestone_1_6_qa_verification_report.md):** Automated verification and audit summary leading into `v0.6.0`.
 - **[Planetary Expedition Phase Plan](planetary_expedition_phase_plan.md):** Design plan for the pre-settlement `Landing Site` survey phase, staged orbital/tribal reserves, and claim items.
 - **Deferred to Milestone 1.7 (`5×7` Watchtower Overhaul):** [Assignable Design](watchtower-assignable-implementation.md), [Pawn Interaction Plan](watchtower-pawn-interaction-plan.md), and [Walkable Platform Implementation](watchtower-walkable-platform-implementation.md). _(Original `3×3` tower retained in `v0.6.0` for save compatibility.)_
