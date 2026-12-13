@@ -43,7 +43,7 @@
 
 ---
 
-### Milestone 1.6: Planetary Expedition & World Integrity [ACTIVE ROADMAP]
+### Milestone 1.6: Planetary Expedition & World Integrity [COMPLETED & VERIFIED]
 
 - [x] **Deterministic Git Build Numbers & In-Game Provenance:**
   - Replaced wall-clock `DateTime.UtcNow` timestamps in `Geoscape.csproj` with centralised, commit-deterministic `GenerateBuildMetadata` in `Directory.Build.targets` across all 5 modules (`Version`, Git commit height `BuildNumber`, `CommitHash`, `CommitDate`, `IsDirty`).
@@ -81,7 +81,7 @@
 
 ---
 
-### Milestone 1.7: Theatre Coordination & Aquatic Operations
+### Milestone 1.7: Theatre Coordination & Aquatic Operations [ACTIVE ROADMAP]
 
 - [ ] **Intelligent Multi-Base Strike Coordination:**
   - Replace disconnected per-colony storyteller triggers with theatre-aware campaign logic.
