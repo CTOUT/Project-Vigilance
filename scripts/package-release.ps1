@@ -9,7 +9,7 @@
     automatically switches the local RimWorld Mods/ junctions on Windows to clean Workshop staging.
 
 .PARAMETER Version
-    The release version tag (defaults to '0.4.2').
+    The release version tag (defaults to '0.6.0').
 
 .PARAMETER OutputDir
     The output directory where staging and zip packages will be generated.
@@ -27,7 +27,7 @@
 [CmdletBinding()]
 param(
     [ValidatePattern('^\d+\.\d+\.\d+$')]
-    [string]$Version = '0.4.2',
+    [string]$Version = '0.6.0',
     [string]$OutputDir = 'dist',
     [switch]$StageWorkshopJunction,
     [switch]$SkipJunctionUpdate
