@@ -58,7 +58,7 @@ In vanilla RimWorld, raids, trade caravans, and roadside encounters instantaneou
    - **Linux / Zorin / Ubuntu (Bash):** `npm run deploy:geoscape:linux` (or `./scripts/deploy-geoscape.sh`)
 4. Activate **Harmony** first, followed by **Project Vigilance - Core Framework**, **Geoscape & Early Warning**, and any optional modules (**Orbital**, **Aquatics**, **Thermal**) in your mod manager.
 
-💬 **Join the Testing Discussion:** Have feedback, balance notes, or ideas? Join our [GitHub Community Discussions](https://github.com/CTOUT/Project-Vigilance/discussions) or report issues via [GitHub Issues](https://github.com/CTOUT/Project-Vigilance/issues).
+💬 **Join the Testing Discussion:** Have feedback, balance notes, or ideas? Submit reports directly via the [BetaHub Feedback Portal](https://app.betahub.io/hub/pub-nNB0WopVt887o-SBdhDPvplGwn8) (drag-and-drop `Player.log` and screenshots, no GitHub account required), join [GitHub Community Discussions](https://github.com/CTOUT/Project-Vigilance/discussions), or report issues via [GitHub Issues](https://github.com/CTOUT/Project-Vigilance/issues).
 
 ---
 

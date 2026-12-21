@@ -12,10 +12,10 @@ This project is built around a decoupled, modular architecture:
 
 ## Reporting Issues
 
-Open a GitHub issue and include:
+Submit bug reports or feature suggestions via the [BetaHub Feedback Portal](https://app.betahub.io/hub/pub-nNB0WopVt887o-SBdhDPvplGwn8) (no GitHub account required) or open a GitHub issue and include:
 
-- RimWorld version and active DLCs (Royalty, Ideology, Biotech, Anomaly).
-- Mod load order / player log (Player.log or in-game log link).
+- RimWorld version and active DLCs (Royalty, Ideology, Biotech, Anomaly, Odyssey).
+- Mod load order / player log (`%USERPROFILE%\AppData\LocalLow\Ludeon Studios\RimWorld by Ludeon Studios\Logs\Player.log` on Windows).
 - Steps to reproduce the issue.
 - Relevant stack traces from player logs.
 

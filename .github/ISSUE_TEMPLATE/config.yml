@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: BetaHub Feedback Hub (No GitHub Account Required)
+    url: https://app.betahub.io/hub/pub-nNB0WopVt887o-SBdhDPvplGwn8
+    about: Submit bug reports or feature suggestions with drag-and-drop Player.log and screenshot uploads.
   - name: Milestone 1.6 Verification & Test Plan
     url: https://github.com/CTOUT/Project-Vigilance/blob/main/docs/milestone_1_6_test_plan.md
     about: Read the step-by-step test procedures, test matrix, and expected behaviours for Milestone 1.6.

@@ -121,6 +121,8 @@ This pipeline will:
      --title "Project Vigilance: Overland Incursions vX.Y.Z (Milestone X.Y)" `
      --notes-file dist/release-notes-vX.Y.Z.md
    ```
+4. **Publish BetaHub Release:**
+   - Create and publish the matching `vX.Y.Z` release in BetaHub (`https://app.betahub.io/projects/pr-2185848176`) with links to the GitHub Release and Steam Collection so incoming bug reports tag against the active build.
 
 ---
 

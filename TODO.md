@@ -2,27 +2,23 @@
 
 ## Active Roadmap: Phase 2 — Geoscape & Radar Grid (Standalone Framework)
 
-### Milestone 1.7: Theatre Coordination & Aquatic Operations [ACTIVE ROADMAP]
+### Milestone 1.7: Aquatic Operations, Faction Discovery & World Polish [ACTIVE ROADMAP]
 
 - [ ] **Modular Separation — Aquatic Operations Extraction (`Vigilance.Aquatics`):**
   - Migrate Coastal Sonar (`SonarTraversalUtility`, `PlaceWorker_CoastalSonar`, `Geoscape_SonarArray`, `Vigilance_ListeningPost_Sonar`) out of `ProjectVigilance.Geoscape` into standalone `Vigilance.Aquatics` module.
   - Establish soft contract boundaries via `ISensorProvider` and lay groundwork for oceanic bathymetry.
-- [ ] **Elevation-Aware Visual Observation:**
-  - Evaluate whether `tile.elevation` should provide additional vantage bonus for optical observation systems (Lookout Watchtowers, Signal Beacons, Caravan Lookouts) beyond existing `Hilliness`-based modifiers; high-altitude mountain tiles (> X metres) receiving additional observation bonus. Avoid applying to radar systems unless testing demonstrates benefit.
+- [ ] **Engineering, Watchtower & Test Hygiene:**
+  - **`TestResults` Directory Hygiene:** Add `TestResults/` to `.gitignore`, redirect `VSTestResultsDirectory` into `build/TestResults/`, and remove empty folders accumulating under `Geoscape/Source/Geoscape.Tests/TestResults`.
+  - **5×7 Manned Watchtower Overhaul (Save-Compatible):** Reintroduce the `5×7` Wood/Stone/Metal watchtower (`docs/assets/watchtower_5x7/`) and manning interaction with clean savegame migration and full `PV_*` localisation.
+  - **Pre-Wave-4 Monolith Decomposition:** Split grandfathered `IncursionInterceptionUtility.cs` and `MapComponent_OverlandAmbush.cs` below the `1,200`-line ceiling.
+- [ ] **Epistemic Faction Discovery (Hidden Until First Contact):** Conceal planetary factions until first encountered — including on the New Game world-setup screen (showing faction archetype/type only, without revealing faction names until physical contact or intelligence discovery).
+- [ ] **Elevation-Aware Visual Observation (To Evaluate):** Investigate `tile.elevation` implementation for optical vantage bonuses on Lookout Watchtowers, Signal Beacons, and Caravan Lookouts. Test scenarios: compare detection radius vs `Hilliness`-only approach; define altitude threshold (> 500m recommended). Avoid applying to radar systems.
 - [ ] **Odyssey Gravship & Planetary Expedition Polish:**
   - **Preserve Floor Tiles Beneath Gravship:** Prevent gravship takeoff/landing from destroying underlying floor tiles (matching shuttle behaviour).
   - **Gravship Screen-Shake Reduction:** Add an option to disable gravship launch/landing screen-shake (if not already exposed by vanilla), or integrate it with `reduceShroudMotion` / motion-reduction accessibility settings.
   - **Default Gravship Landing Zone Placement:** Default gravship landing to interactive "move landing zone" placement rather than locking immediately to a random fixed cell.
   - **Allow Starting Pawn Resources by Default:** Ensure starting supplies arriving with colonists are allowed (not forbidden) by default on landfall without un-forbidding unrelated map-generated items.
   - **Landing Site `Camp` vs `Settlement` Definition:** Evaluate replacing the provisional `Landing Site` `Settlement` with a `Camp`-based `MapParent` definition so settlement caps, adjacency rules, and storyteller threat scaling treat it natively as a temporary camp until claimed.
-- [ ] **Engineering, Watchtower & Test Hygiene:**
-  - **`TestResults` Directory Hygiene:** Add `TestResults/` to `.gitignore`, redirect `VSTestResultsDirectory` into `build/TestResults/`, and remove empty folders accumulating under `Geoscape/Source/Geoscape.Tests/TestResults`.
-  - **5×7 Manned Watchtower Overhaul (Save-Compatible):** Reintroduce the `5×7` Wood/Stone/Metal watchtower (`docs/assets/watchtower_5x7/`) and manning interaction with clean savegame migration and full `PV_*` localisation.
-  - **Pre-Wave-4 Monolith Decomposition:** Split grandfathered `IncursionInterceptionUtility.cs` and `MapComponent_OverlandAmbush.cs` below the `1,200`-line ceiling.
-- [ ] **Epistemic Faction Discovery (Hidden Until First Contact):** Conceal planetary factions until first encountered — including on the New Game world-setup screen (showing faction archetype/type only, without revealing faction names until physical contact or intelligence discovery).
-- [ ] **Intelligent Multi-Base Strike Coordination:**
-  - Replace disconnected per-colony storyteller triggers with theatre-aware campaign logic.
-  - Coordinate diversionary raids, staggered multi-base assaults, or synchronised offensive campaigns across player settlements based on proximity and strategic threat level.
 
 ### Milestone 1.8: Classic X-COM Geoscape Command Deck & Diegetic Experience
 
@@ -31,8 +27,6 @@
 - [ ] **Temporal "Contact Drop" Engine & CRT Telemetry Modal (`Dialog_ContactDetected`):** Automatic time deceleration to Normal (1x / 60 TPS) or Pause upon radar boundary ingress; monospace dot-leader telemetry readout with single-click `[CENTRE ON BOGEY — TIME = 5 SECS]` camera jump.
 - [ ] **Diegetic Command Deck Sidebar & Harmony Non-Collision Architecture:** 220px classic right-hand operations sidebar with live seconds LED mission clock, discrete time compression buttons, and 3D trackball gimbal; Harmony offset for `LetterStack` (leftwards cascade) and conditional suppression of vanilla `WorldGlobalControls`.
 - [ ] **Outpost Siting Hologram Preview Dome ("Select Site for New Base"):** Full-screen planetary survey mode replacing float menus with dynamic topographic vantage bonus overlay (+1 to +2 rings on hills/mountains) and blind-spot calculation.
-- [ ] **TFTD Oceanic Bathymetry & Underwater USOs:** 3-tier depth world mesh using negative elevation data (`tile.elevation < 0`), acoustic sonar propagation occluding on landmasses, and abyssal trench submarine evasion.
-- [ ] **Atmospheric Immersion & Cosmic Skybox:** Shaders for Classic Violet Nebula (1994) and Apocalyptic Crimson Abyss (TFTD 1995), Fresnel atmospheric limb glow, and sharp day/night terminator.
 
 ---
 
@@ -56,9 +50,10 @@
 - [ ] **Strategic Orbital Platforms & Ground Uplink Bandwidth:** High-orbit geostationary military and comms platforms bounded by colony Comms Console and Phased Array uplink channel capacity (X-COM style).
 - [ ] **Military Satellite Strike Restrictions:** Finite kinetic payload (3 strikes total), 3-day capacitor recharge cooldown, and 2,000W ground targeting lock requirement.
 - [ ] **Hostile Anti-Satellite (ASAT) Countermeasures:** Surface-to-orbit missile silos at pirate outposts intercepting low-orbit assets; electronic warfare / SIGINT jamming bubbles on advanced mech incursions.
-- [ ] **Intelligent Multi-Base Strike Coordination:**
+- [ ] **Multi-Base Strike Coordination & Orbital Platform Integration:**
   - Replace disconnected per-colony storyteller triggers with theatre-aware campaign logic.
-  - Coordinate diversionary raids, staggered multi-base assaults, or synchronised offensive campaigns across player settlements based on proximity and strategic threat level.
+  - Coordinate diversionary raids, staggered multi-base assaults, or synchronised offensive campaigns across player settlements.
+  - Integrate with tactical orbital platforms for coordinated strike windows.
 
 ---
 
@@ -71,6 +66,8 @@
   - Under severe sub-zero cold (< -40°C), structural metals, plasteel, and stonework do not passively decay, but suffer an embrittlement multiplier (+50% to +100% damage taken from blunt concussive impacts, artillery shock waves, and explosive breaches).
 - [ ] **Superheated Kiln / Oven Room Structural Degradation:**
   - High-temperature ambient chambers (> 400°C) cause progressive structural damage and structural collapse to low-melting-point materials and electrical wiring, preventing indefinite exploit cheese while preserving realistic thermal resistance.
+- [ ] **TFTD Oceanic Bathymetry & Underwater USOs:** 3-tier depth world mesh using negative elevation data (`tile.elevation < 0`), acoustic sonar propagation occluding on landmasses, and abyssal trench submarine evasion.
+- [ ] **Atmospheric Immersion & Cosmic Skybox:** Shaders for Classic Violet Nebula (1994) and Apocalyptic Crimson Abyss (TFTD 1995), Fresnel atmospheric limb glow, and sharp day/night terminator.
 
 ---
 
