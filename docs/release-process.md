@@ -121,8 +121,10 @@ This pipeline will:
      --title "Project Vigilance: Overland Incursions vX.Y.Z (Milestone X.Y)" `
      --notes-file dist/release-notes-vX.Y.Z.md
    ```
-4. **Publish BetaHub Release:**
+4. **Publish BetaHub Release & Sync Knowledge:**
    - Create and publish the matching `vX.Y.Z` release in BetaHub (`https://app.betahub.io/projects/pr-2185848176`) with links to the GitHub Release and Steam Collection so incoming bug reports tag against the active build.
+   - Refresh BetaHub **Game Facts** (`key_features`, `known_bugs`) and **Support Knowledge** documents (`docs/faq.md` and the current milestone test plan) whenever shipped features or expected behaviours change.
+   - Confirm the BetaHub **Discord Bot** remains synced and healthy (`bugs` → `#pv-bug-reports`, `suggestions` → `#pv-suggestions`, `thread_mode: true`, `listen_mode: off` with `/report`, `/suggest`, and `/ticket` active) and check the [Hosted Feedback Hub](https://app.betahub.io/hub/pub-nNB0WopVt887o-SBdhDPvplGwn8) after publishing.
 
 ---
 

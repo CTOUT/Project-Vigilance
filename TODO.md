@@ -20,6 +20,8 @@
   - **Allow Starting Pawn Resources by Default:** Ensure starting supplies arriving with colonists are allowed (not forbidden) by default on landfall without un-forbidding unrelated map-generated items.
   - **Landing Site `Camp` vs `Settlement` Definition:** Evaluate replacing the provisional `Landing Site` `Settlement` with a `Camp`-based `MapParent` definition so settlement caps, adjacency rules, and storyteller threat scaling treat it natively as a temporary camp until claimed.
 
+---
+
 ### Milestone 1.8: Classic X-COM Geoscape Command Deck & Diegetic Experience
 
 - **Architectural Design Blueprint:** [`docs/archive/Classic_XCom_Geoscape_Blueprint.md`](docs/archive/Classic_XCom_Geoscape_Blueprint.md)
@@ -185,7 +187,7 @@
 ## Completed Milestones
 
 <details>
-<summary><b>v0.6 — Planetary Expedition & World Integrity (Shipped 2026-12-13)</b></summary>
+<summary><b>v0.6.0 — Planetary Expedition &amp; World Integrity (Shipped 2026-12-13)</b></summary>
 
 ### Milestone 1.6: Planetary Expedition & World Integrity [COMPLETED & VERIFIED]
 
@@ -205,7 +207,7 @@
   - **Scenario Opt-In Architecture:** Configurable via `ExpeditionStartMode` (`Disabled`, `ScenarioDefault`, `ForceExpedition`) with XML `DefModExtension` support, automatically bypassing orbital/space starts (Odyssey, GravShips, SOS2).
   - **Provisional Camp Settlement Cap & Storyteller Architecture Review:** Evaluate whether `Prefs.MaxNumberOfPlayerSettlements` exemption is sufficient or whether provisional camps should use a dedicated non-`Settlement` `MapParent` type so Storyteller incident targeting, threat wealth scaling, and multi-colony logic do not treat an unclaimed landing camp as a full permanent colony.
   - **Tribal & Industrial Reserve Delivery Presentation:** Align `Tribal` (`ForceExpedition`) reserve delivery with walk-in/edge-spawned supply bearers or cached stores instead of orbital drop pods.
-  - **Manual Abandon Scar Guard on Provisional Camp:** Suppress `AbandonedSettlement` world-tile scars when a player manually abandons the provisional camp before staking a permanent claim elsewhere.
+  - **Manual Abandon Scar Guard on Provisional Camp:** Refined to leave a timed 30-day `AbandonedSettlement` remnant on the provisional `Landing Site` so it cannot be immediately re-farmed while still clearing automatically.
   - **Expedition Tuning Controls in Mod Options:** Expose `expeditionKitCarryFraction` and `expeditionBeaconCooldownDays` sliders in `GeoscapeSettings` UI.
 - [x] **Blind Landing Drop-Zone Biome Filter:** Add an optional biome whitelist filter in `GeoscapeSettings` / `StartingSiteFeedbackUtility` for blind `FogOfWar` random landings so players can exclude extreme biomes (e.g. Sea Ice) while keeping exact coordinates, neighbours, and map previews strictly hidden ([`docs/all_source_intelligence_and_exploration_plan.md`](docs/all_source_intelligence_and_exploration_plan.md)).
 - [x] **Odyssey DLC Synergy & Non-Destructive Gravcore Takeoff:**
@@ -221,11 +223,12 @@
   - Marked legacy enum aliases `[Obsolete]` (compile-enforced under `TreatWarningsAsErrors`) while preserving Scribe savegame backwards compatibility (`HygieneAndLocalizationGuardTests`).
 - [x] **Milestone 1.6 Pre-Release QA & Packaging Gate:**
   - Completed in-game verification for all `14/14` test cases (`TC-01`–`TC-14`) in [`docs/milestone_1_6_test_plan.md`](docs/milestone_1_6_test_plan.md).
-  - Updated `CHANGELOG.md` and `docs/workshop_changenotes_v0.6.0.txt`, and verified `dotnet test` (`585/585`), `npx prettier --check "."`, and `npm run spellcheck`.
+  - Updated `CHANGELOG.md` and [`docs/archive/workshop_changenotes_v0.6.0.txt`](docs/archive/workshop_changenotes_v0.6.0.txt), and verified `dotnet test` (`582/582`), `npx prettier --check "."`, and `npm run spellcheck`.
+
 </details>
 
 <details>
-<summary><b>v0.5 — Foundation Framework, Modular Architecture & Player Configuration (Shipped 2026-11-26)</b></summary>
+<summary><b>v0.5.0 — Foundation Framework, Modular Architecture &amp; Player Configuration (Shipped 2026-11-28)</b></summary>
 
 ### Milestone 1.5: Foundation Framework, Modular Architecture & Player Configuration [COMPLETED & VERIFIED]
 
@@ -253,7 +256,7 @@
   - **Public Sensor & Target Provider API:** Exposed and documented formal registration interfaces (`ISensorProvider`, `IDetectableTarget`) with dynamic registration on `SensoryManager` (`RegisterDynamicSensor`, `UnregisterDynamicSensor`, `RegisterDynamicTarget`, `UnregisterDynamicTarget`).
   - **Incursion & Tactical Event Lifecycle Hooks:** Exposed public static C# event delegates (`OnIncursionSpawned`, `OnIncursionDeparted`, `OnContactDetected`, `OnContactClassified`, `OnContactLost`, `OnIncursionIntercepted`, `OnAmbushSprung`, `OnCaptiveIncarcerated`).
 - [x] **Stream 5: Agent Skill & Engineering Rule Enshrinement:**
-  - Updated `GEMINI.md` and `.agents/rules/rimworld-development.md` with durable post-retrofit compliance rules:
+  - Updated `AGENTS.md` and `.agents/rules/rimworld-development.md` with durable post-retrofit compliance rules:
     - _Rule 8:_ Keyed Localisation Mandatory (`"PV_*".Translate()`, zero hardcoded English literals in UI).
     - _Rule 9:_ Mod Settings & Feature Gating Required (all new mechanics expose toggles/settings).
     - _Rule 10:_ Extensibility & Modder Hooks Mandatory (`DefModExtension` and public lifecycle events).
@@ -261,7 +264,7 @@
     - _Rule 12:_ Modular Separation & Loose Coupling (interface contracts, soft dependencies).
 - [x] **Pre-Release Artwork & Steam Workshop Asset Pack:**
   - Replaced shared placeholder `About/Preview.png` (`16:9`, `< 1 MB`) and `About/ModIcon.png` (`64×64` RGBA32 transparent badges) across all 5 packages (`Core`, `Geoscape`, `Orbital`, `Aquatics`, `Thermal`).
-  - Authored per-module Steam Workshop BBCode descriptions (`docs/workshop_description*.bbcode`), updated `docs/workshop_collection_description.bbcode`, and drafted `docs/workshop_changenotes_v0.5.0.txt`.
+  - Authored per-module Steam Workshop BBCode descriptions (`docs/workshop_description*.bbcode`), updated `docs/workshop_collection_description.bbcode`, and drafted [`docs/archive/workshop_changenotes_v0.5.0.txt`](docs/archive/workshop_changenotes_v0.5.0.txt).
 - [x] **Follow-Up Branch (`refactor/wave-4-i18n-and-decomposition` — Post-1.5 Audit Wave 4):**
   - Wired all orphaned XML keys (`0` orphans across all 5 modules), added `Orbital`/`Aquatics` `Keyed/*.xml`, and added automated `HygieneAndLocalizationGuardTests` + Rule 19 enforcement.
   - Completed `partial class` / domain splits for `WorldObject_Incursion`, `SensoryManager`, `WorldObject_Visibility_Patch`, and `GeoscapeSettings` tabs per [`docs/audits/2026-11-26-comprehensive-audit.md`](docs/audits/2026-11-26-comprehensive-audit.md).
