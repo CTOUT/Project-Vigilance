@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.6.0] - 2026-12-12
+## [0.6.0] - 2026-12-13
 
 ### Milestone 1.6: Planetary Expedition, Odyssey Synergy & World Integrity
 
@@ -31,7 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Canonical `FogOfWar` Terminology & Wave 4 Decomposition:**
   - Replaced `ClassicHazeOfWar` / `ClassicHaze` references with canonical `FogOfWar` while preserving `[Obsolete]` Scribe savegame backwards compatibility.
-  - Completed `partial class` monolith decomposition and wired all `PV_*` localisation keys across all 5 packages (`0` orphans, `585/585` Release unit tests passing).
+  - Completed `partial class` monolith decomposition and wired all `PV_*` localisation keys across all 5 packages (`0` orphans, `582/582` Release unit tests passing).
 
 ### Fixed
 
