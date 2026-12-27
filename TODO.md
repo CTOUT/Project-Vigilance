@@ -8,7 +8,7 @@
   - Migrate Coastal Sonar (`SonarTraversalUtility`, `PlaceWorker_CoastalSonar`, `Geoscape_SonarArray`, `Vigilance_ListeningPost_Sonar`) out of `ProjectVigilance.Geoscape` into standalone `Vigilance.Aquatics` module.
   - Establish soft contract boundaries via `ISensorProvider` and lay groundwork for oceanic bathymetry.
 - [ ] **Engineering, Watchtower & Test Hygiene:**
-  - **`TestResults` Directory Hygiene:** Add `TestResults/` to `.gitignore`, redirect `VSTestResultsDirectory` into `build/TestResults/`, and remove empty folders accumulating under `Geoscape/Source/Geoscape.Tests/TestResults`.
+  - [x] **`TestResults` Directory Hygiene:** Added `TestResults/` to `.gitignore`, redirected `VSTestResultsDirectory` into `build/TestResults/`, and removed 247 empty folders under `Geoscape/Source/Geoscape.Tests/TestResults`.
   - **5×7 Manned Watchtower Overhaul (Save-Compatible):** Reintroduce the `5×7` Wood/Stone/Metal watchtower (`docs/assets/watchtower_5x7/`) and manning interaction with clean savegame migration and full `PV_*` localisation.
   - **Pre-Wave-4 Monolith Decomposition:** Split grandfathered `IncursionInterceptionUtility.cs` and `MapComponent_OverlandAmbush.cs` below the `1,200`-line ceiling.
 - [ ] **Epistemic Faction Discovery (Hidden Until First Contact):** Conceal planetary factions until first encountered — including on the New Game world-setup screen (showing faction archetype/type only, without revealing faction names until physical contact or intelligence discovery).

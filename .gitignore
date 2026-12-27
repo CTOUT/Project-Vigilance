@@ -5,6 +5,7 @@ build/
 dist/
 Build/
 Output/
+TestResults/
 
 # Temporary reference material
 references/
