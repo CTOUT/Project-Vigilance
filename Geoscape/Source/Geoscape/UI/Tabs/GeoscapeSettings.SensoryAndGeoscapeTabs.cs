@@ -273,6 +273,15 @@ public partial class GeoscapeSettings
                 odysseyActive);
 
             DrawGravshipStartIntelSelector(rightCol, odysseyActive);
+
+            DrawToggleableCheckbox(
+                rightCol,
+                VigilanceLoc.Tr("PV_Settings_OdysseyReduceScreenShake", "Reduce Gravship Screen-Shake"),
+                ref reduceGravshipScreenShake,
+                VigilanceLoc.Tr(
+                    "PV_Settings_OdysseyReduceScreenShake_Desc",
+                    "Suppresses intense camera shaking during Odyssey gravship takeoff and landing sequences. Automatically active when Reduce Shroud Motion is enabled."),
+                odysseyActive);
             DrawToggleableCheckbox(
                 rightCol,
                 VigilanceLoc.Tr("PV_Settings_TempAbandonedSettlement", "Timed Abandoned Settlement Cooldown"),

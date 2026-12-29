@@ -1,8 +1,10 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
+using System.Xml.Linq;
 using HarmonyLib;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using ProjectVigilance.Geoscape;
@@ -263,5 +265,59 @@ public sealed class GravshipScreenShakeTests
 
         GravshipScreenShake_Patch.WorldComponent_GravshipController_BeginLandingCutscene_Patch.Finalizer();
         Assert.IsFalse(GravshipScreenShake_Patch.IsInGravshipCutscene);
+    }
+
+    [TestMethod]
+    public void GeoscapeSettings_ResetToDefaults_RestoresGravshipScreenShakeDefault()
+    {
+        GeoscapeMod.Settings.reduceGravshipScreenShake = true;
+        GeoscapeMod.Settings.ResetToDefaults();
+        Assert.IsFalse(GeoscapeMod.Settings.reduceGravshipScreenShake, "ResetToDefaults must restore reduceGravshipScreenShake to false.");
+    }
+
+    [TestMethod]
+    public void GravshipScreenShakeLocalization_KeysExistAndProvideFallback()
+    {
+        const string labelKey = "PV_Settings_OdysseyReduceScreenShake";
+        const string descKey = "PV_Settings_OdysseyReduceScreenShake_Desc";
+
+        string label = ProjectVigilance.Core.Localization.VigilanceLoc.Tr(labelKey, "Reduce Gravship Screen-Shake");
+        string desc = ProjectVigilance.Core.Localization.VigilanceLoc.Tr(
+            descKey,
+            "Suppresses intense camera shaking during Odyssey gravship takeoff and landing sequences. Automatically active when Reduce Shroud Motion is enabled.");
+
+        Assert.IsFalse(string.IsNullOrWhiteSpace(label), "Label string must not be empty.");
+        Assert.IsFalse(string.IsNullOrWhiteSpace(desc), "Desc string must not be empty.");
+        Assert.IsTrue(label.Contains("Gravship", System.StringComparison.OrdinalIgnoreCase) || label.Contains("Shake", System.StringComparison.OrdinalIgnoreCase));
+    }
+
+    [TestMethod]
+    public void GravshipScreenShakeLocalization_KeyedXmlContainsRequiredEntries()
+    {
+        string? repoRoot = null;
+        DirectoryInfo? dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "Directory.Build.props")) &&
+                Directory.Exists(Path.Combine(dir.FullName, "Geoscape")))
+            {
+                repoRoot = dir.FullName;
+                break;
+            }
+            dir = dir.Parent;
+        }
+
+        Assert.IsNotNull(repoRoot, "Repo root must be resolved.");
+        string xmlPath = Path.Combine(repoRoot, "Geoscape", "1.7", "Languages", "English", "Keyed", "Geoscape_Settings.xml");
+        Assert.IsTrue(File.Exists(xmlPath), "Geoscape_Settings.xml must exist.");
+
+        XDocument doc = XDocument.Load(xmlPath);
+        XElement? labelElem = doc.Root?.Element("PV_Settings_OdysseyReduceScreenShake");
+        XElement? descElem = doc.Root?.Element("PV_Settings_OdysseyReduceScreenShake_Desc");
+
+        Assert.IsNotNull(labelElem, "PV_Settings_OdysseyReduceScreenShake element must exist in XML.");
+        Assert.IsNotNull(descElem, "PV_Settings_OdysseyReduceScreenShake_Desc element must exist in XML.");
+        Assert.IsFalse(string.IsNullOrWhiteSpace(labelElem.Value));
+        Assert.IsFalse(string.IsNullOrWhiteSpace(descElem.Value));
     }
 }
