@@ -2,4 +2,9 @@
 <LanguageData>
   <!-- Coastal Sonar Placement -->
   <PV_Aquatics_CoastalAccessRequired>Must be constructed at a coastal settlement (requires at least one adjacent water tile on the Geoscape).</PV_Aquatics_CoastalAccessRequired>
+
+  <!-- Sonar Status -->
+  <PV_Aquatics_SonarOfflineNoCoast>Oceanic Sonar: Offline (No Coastal Access)</PV_Aquatics_SonarOfflineNoCoast>
+  <PV_Aquatics_SonarActiveStation>Oceanic Sonar: Active (Acoustic Maritime Mode)</PV_Aquatics_SonarActiveStation>
+  <PV_Aquatics_SonarActivePost>Oceanic Sonar: Active ({0} detection rings, {1} classification rings)</PV_Aquatics_SonarActivePost>
 </LanguageData>
