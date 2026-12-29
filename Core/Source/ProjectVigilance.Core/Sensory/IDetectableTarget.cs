@@ -41,6 +41,11 @@ public interface IDetectableTarget
     IntelligenceTier CurrentIntelligenceTier { get; set; }
 
     /// <summary>
+    /// Indicates whether this target utilizes stealth technology, camouflage, or concealed movement.
+    /// </summary>
+    bool IsStealthTarget => (this is RimWorld.Planet.WorldObject wo ? wo.def?.GetModExtension<DefModExtension_Detectable>()?.isStealthCraft : null) ?? false;
+
+    /// <summary>
     /// Callback invoked when a sensor detects this entity at a new or upgraded intelligence tier.
     /// </summary>
     void OnDetected(ISensorProvider sensor, IntelligenceTier newTier);

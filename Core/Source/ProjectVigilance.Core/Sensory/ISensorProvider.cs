@@ -89,6 +89,12 @@ public interface ISensorProvider
     bool IsOceanicSonar => false;
 
     /// <summary>
+    /// Indicates whether this sensor can detect and reveal stealth craft, camouflaged units, or hidden threats.
+    /// Manned watchtowers with elevated sentries possess optical vantage to spot stealth approaches.
+    /// </summary>
+    bool CanRevealStealth => false;
+
+    /// <summary>
     /// Evaluates whether this sensor can detect the specified target, and returns the traversal distance if detected.
     /// Eliminates redundant TraversalDistanceBetween calculations during sensory sweeps.
     /// </summary>

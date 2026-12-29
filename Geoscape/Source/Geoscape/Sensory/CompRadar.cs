@@ -155,11 +155,41 @@ public class CompRadar : ThingComp, ISensorProvider
 
     public PlanetTile SensorTile => parent?.Map?.Tile ?? PlanetTile.Invalid;
 
-    public float DetectionRadiusInTiles =>
-        Props.detectionRadius + (Props.receivesVantageBonus ? cachedVantageBonus : 0);
+    public float DetectionRadiusInTiles
+    {
+        get
+        {
+            float radius = Props.detectionRadius + (Props.receivesVantageBonus ? cachedVantageBonus : 0);
+            if (parent is Building_Watchtower watchtower && watchtower.IsManned)
+            {
+                radius += watchtower.ElevationDetectionBonus;
+            }
 
-    public IntelligenceTier MaxIntelligenceTier =>
-        HasActiveSigintConsole ? IntelligenceTier.Analysed : Props.maxIntelligenceTier;
+            return radius;
+        }
+    }
+
+    public IntelligenceTier MaxIntelligenceTier
+    {
+        get
+        {
+            if (HasActiveSigintConsole)
+            {
+                return IntelligenceTier.Analysed;
+            }
+
+            if (parent is Building_Watchtower watchtower && watchtower.IsManned)
+            {
+                return IntelligenceTier.Classified;
+            }
+
+            return Props.maxIntelligenceTier;
+        }
+    }
+
+    public bool CanRevealStealth =>
+        (parent is Building_Watchtower watchtower && watchtower.IsManned) ||
+        HasActiveSigintConsole;
 
     public bool IsStationary => true;
 
@@ -189,7 +219,7 @@ public class CompRadar : ThingComp, ISensorProvider
                 return false;
             }
 
-            if (SensoryDisruptionUtility.IsSolarFlareActive(SensorTile))
+            if (IsTechnological && SensoryDisruptionUtility.IsSolarFlareActive(SensorTile))
             {
                 return false;
             }
@@ -227,7 +257,7 @@ public class CompRadar : ThingComp, ISensorProvider
             return "EMP Disrupted / Stunned";
         }
 
-        if (SensoryDisruptionUtility.IsSolarFlareActive(SensorTile))
+        if (IsTechnological && SensoryDisruptionUtility.IsSolarFlareActive(SensorTile))
         {
             return "Solar Flare Disruption";
         }
@@ -300,7 +330,18 @@ public class CompRadar : ThingComp, ISensorProvider
     /// 2 dishes = identificationRadiusDish2
     /// 3+ dishes = identificationRadiusDish3
     /// </summary>
-    public int IdentificationRadiusInTiles => Props.ResolveIdentificationRadius(OperationalDishCount, cachedVantageBonus);
+    public int IdentificationRadiusInTiles
+    {
+        get
+        {
+            if (parent is Building_Watchtower watchtower && watchtower.IsManned)
+            {
+                return (int)Math.Round(DetectionRadiusInTiles * 0.45f, MidpointRounding.AwayFromZero);
+            }
+
+            return Props.ResolveIdentificationRadius(OperationalDishCount, cachedVantageBonus);
+        }
+    }
 
     public bool TryGetDetectionDistance(IDetectableTarget target, out int distance) =>
         SensorDetectionUtility.TryGetDetectionDistance(this, target, out distance);

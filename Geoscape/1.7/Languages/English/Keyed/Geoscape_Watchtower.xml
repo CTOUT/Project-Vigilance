@@ -34,4 +34,8 @@
   <!-- Job Reports -->
   <PV_Watchtower_Job_ManningReport>manning lookout watchtower.</PV_Watchtower_Job_ManningReport>
   <PV_Watchtower_Job_ClimbingReport>climbing lookout watchtower.</PV_Watchtower_Job_ClimbingReport>
+
+  <!-- Gizmos -->
+  <PV_Watchtower_Gizmo_Eject_Label>Leave watchtower</PV_Watchtower_Gizmo_Eject_Label>
+  <PV_Watchtower_Gizmo_Eject_Desc>Order the sentry to climb down from the watchtower.</PV_Watchtower_Gizmo_Eject_Desc>
 </LanguageData>
