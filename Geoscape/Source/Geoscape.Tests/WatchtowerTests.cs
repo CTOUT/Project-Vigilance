@@ -8,8 +8,15 @@ using Verse;
 namespace Geoscape.Tests;
 
 [TestClass]
+[DoNotParallelize]
 public class WatchtowerTests
 {
+    [TestInitialize]
+    public void Setup()
+    {
+        GeoscapeTestHarness.EnsureEnvironmentInitialised();
+    }
+
     [TestMethod]
     public void Building_Watchtower_InstantiatesCorrectly()
     {
@@ -149,7 +156,7 @@ public class WatchtowerTests
 
         // Formatted interaction prompts
         string draftedPrompt = WatchtowerLocalization.FormatManPromptDrafted("Watchtower");
-        Assert.IsTrue(draftedPrompt.Contains("Watchtower"), "Drafted prompt must contain target name.");
+        Assert.IsTrue(draftedPrompt.Contains("Watchtower"), $"Drafted prompt was '{draftedPrompt}'");
 
         string undraftedPrompt = WatchtowerLocalization.FormatManPromptUndrafted("Watchtower");
         Assert.IsTrue(undraftedPrompt.Contains("Watchtower"), "Undrafted prompt must contain target name.");
