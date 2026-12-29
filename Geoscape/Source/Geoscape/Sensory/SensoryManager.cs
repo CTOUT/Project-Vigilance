@@ -237,6 +237,11 @@ public partial class SensoryManager : WorldComponent
         hasCompletedInitialTickRefresh = false;
         hasAttemptedGravshipStartSeed = fromLoad;
 
+        if (fromLoad)
+        {
+            Migration.WatchtowerSaveMigrationUtility.MigrateAllWatchtowersWorld();
+        }
+
         // Eagerly initialize explored bitset and execute sensory sweep
         // so player colonies and caravans are revealed before the globe renders.
         featureCenterTileCache.Clear();

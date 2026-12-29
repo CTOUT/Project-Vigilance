@@ -21,7 +21,7 @@ public static class SensorDetectionUtility
     /// <param name="targetTile">The destination planetary tile to evaluate.</param>
     /// <param name="distance">When this method returns, contains the step or hex distance to the tile if within range; otherwise, -1.</param>
     /// <returns><see langword="true"/> if the target tile was reached within detection range; otherwise, <see langword="false"/>.</returns>
-    public static bool TryGetDistance(ISensorProvider sensor, PlanetTile targetTile, out int distance)
+    public static bool TryGetDistance(ISensorProvider sensor, PlanetTile targetTile, out int distance, int? maxStepsOverride = null)
     {
         distance = -1;
         if (sensor == null || !sensor.IsSensorActive || !sensor.SensorTile.Valid || !targetTile.Valid)
@@ -34,14 +34,9 @@ public static class SensorDetectionUtility
             return false;
         }
 
-        if (target.IsStealthTarget && !sensor.CanRevealStealth)
-        {
-            return false;
-        }
-
         if (sensor.IsOceanicSonar)
         {
-            int sonarMaxSteps = Mathf.Max(1, Mathf.RoundToInt(sensor.DetectionRadiusInTiles));
+            int sonarMaxSteps = maxStepsOverride ?? Mathf.Max(1, Mathf.RoundToInt(sensor.DetectionRadiusInTiles));
             if (VigilanceModuleManager.SonarDistanceHook != null)
             {
                 var (inRange, dist) = VigilanceModuleManager.SonarDistanceHook(sensor.SensorTile, targetTile, sonarMaxSteps);
@@ -67,15 +62,7 @@ public static class SensorDetectionUtility
             return false;
         }
 
-        int maxSteps = Mathf.Max(1, Mathf.RoundToInt(sensor.DetectionRadiusInTiles));
-        if (!sensor.CanRevealStealth && target is RimWorld.Planet.WorldObject woTarget && woTarget.def != null)
-        {
-            float sigMult = woTarget.def.GetModExtension<DefModExtension_Detectable>()?.radarSignatureMultiplier ?? 1.0f;
-            if (sigMult < 1.0f)
-            {
-                maxSteps = Mathf.Max(1, Mathf.RoundToInt(maxSteps * sigMult));
-            }
-        }
+        int maxSteps = maxStepsOverride ?? Mathf.Max(1, Mathf.RoundToInt(sensor.DetectionRadiusInTiles));
         int d;
         if (VigilanceModuleManager.DistanceCalculationOverrideHook != null)
         {
@@ -119,6 +106,21 @@ public static class SensorDetectionUtility
             return false;
         }
 
-        return TryGetDistance(sensor, target.CurrentTile, out distance);
+        if (target.IsStealthTarget && !sensor.CanRevealStealth)
+        {
+            return false;
+        }
+
+        int maxSteps = Mathf.Max(1, Mathf.RoundToInt(sensor.DetectionRadiusInTiles));
+        if (!sensor.CanRevealStealth && target is RimWorld.Planet.WorldObject woTarget && woTarget.def != null)
+        {
+            float sigMult = woTarget.def.GetModExtension<DefModExtension_Detectable>()?.radarSignatureMultiplier ?? 1.0f;
+            if (sigMult < 1.0f)
+            {
+                maxSteps = Mathf.Max(1, Mathf.RoundToInt(maxSteps * sigMult));
+            }
+        }
+
+        return TryGetDistance(sensor, target.CurrentTile, out distance, maxSteps);
     }
 }

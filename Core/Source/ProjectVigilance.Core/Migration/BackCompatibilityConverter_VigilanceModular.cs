@@ -54,6 +54,12 @@ public class BackCompatibilityConverter_VigilanceModular : BackCompatibilityConv
             }
         }
 
+        string? hookedDef = VigilanceModuleManager.BackCompatibleDefNameHook?.Invoke(defType, defName, forDefInjections, node);
+        if (hookedDef != null)
+        {
+            return hookedDef;
+        }
+
         return null!;
     }
 
@@ -100,6 +106,12 @@ public class BackCompatibilityConverter_VigilanceModular : BackCompatibilityConv
             }
         }
 
+        Type? hookedType = VigilanceModuleManager.GetBackCompatibleTypeHook?.Invoke(baseType, providedClassName, node);
+        if (hookedType != null)
+        {
+            return hookedType;
+        }
+
         return null!;
     }
 
@@ -115,5 +127,6 @@ public class BackCompatibilityConverter_VigilanceModular : BackCompatibilityConv
 
     public override void PostExposeData(object obj)
     {
+        VigilanceModuleManager.PostExposeDataHook?.Invoke(obj);
     }
 }

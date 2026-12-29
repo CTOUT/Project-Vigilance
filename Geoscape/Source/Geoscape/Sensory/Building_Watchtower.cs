@@ -26,13 +26,19 @@ public enum WatchtowerMaterialTier
 /// - Metallic -> Industrial Steel Scaffolding Tower (_Metal)
 /// Supports interactive unit manning, elevation sight range bonuses, and stealth revelation.
 /// </summary>
-public class Building_Watchtower : Building, IThingHolder
+public partial class Building_Watchtower : Building, IThingHolder
 {
     public const string BaseTexturePath = "ProjectVigilance/Geoscape/Buildings/Sensory/LookoutTower";
+    public const int CurrentSchemaVersion = 1;
 
     private Graphic? cachedWatchtowerGraphic;
     private ThingOwner<Pawn> innerContainer;
     private bool occupantWasDrafted;
+    private int schemaVersion = CurrentSchemaVersion;
+    private Pawn? queuedSentry;
+
+    public int SchemaVersion => schemaVersion;
+    public Pawn? QueuedSentry => queuedSentry;
 
     public Building_Watchtower()
     {
@@ -510,9 +516,16 @@ public class Building_Watchtower : Building, IThingHolder
     public override void ExposeData()
     {
         base.ExposeData();
+        Scribe_Values.Look(ref schemaVersion, "pv_schemaVersion", 0);
         Scribe_Deep.Look(ref innerContainer, "innerContainer", this);
         Scribe_Values.Look(ref occupantWasDrafted, "occupantWasDrafted", false);
+        Scribe_References.Look(ref queuedSentry, "queuedSentry");
         innerContainer ??= new ThingOwner<Pawn>(this);
+
+        if (schemaVersion == 0)
+        {
+            ExposeLegacyMigrationData();
+        }
     }
 
     protected override void Tick()

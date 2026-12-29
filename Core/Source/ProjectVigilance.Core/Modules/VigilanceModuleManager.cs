@@ -119,6 +119,9 @@ public static class VigilanceModuleManager
     public static Action<Rect>? DoUnifiedSettingsWindowContentsHook { get; set; }
     public static Func<bool>? HasPriorGeoscapeSaveDataHook { get; set; }
     public static Action<string>? RecordModuleMigrationHook { get; set; }
+    public static Func<Type, string, bool, System.Xml.XmlNode?, string?>? BackCompatibleDefNameHook { get; set; }
+    public static Func<Type, string, System.Xml.XmlNode?, Type?>? GetBackCompatibleTypeHook { get; set; }
+    public static Action<object>? PostExposeDataHook { get; set; }
 
     public static bool IsAquaticsActive => IsModuleActive(VigilanceModuleId.Aquatics);
     public static bool IsOrbitalActive => IsModuleActive(VigilanceModuleId.Orbital);
