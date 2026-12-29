@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using ProjectVigilance.Geoscape.Sensory;
 using RimWorld;
+using RimWorld.Planet;
 using Verse;
 
 namespace Geoscape.Tests;
@@ -190,5 +191,227 @@ public class WatchtowerTests
         Building_Watchtower tower = new() { def = towerDef };
         string inspect = tower.GetInspectString();
         Assert.IsTrue(inspect.Contains("Timber") || inspect.Contains("Watchtower"));
+        Assert.IsTrue(inspect.Contains("Unmanned"));
+    }
+
+    [TestMethod]
+    public void Watchtower_Manning_EnterAndExit_TracksOccupantState()
+    {
+        ThingDef towerDef = new()
+        {
+            defName = "Geoscape_LookoutTower",
+            thingClass = typeof(Building_Watchtower),
+            size = new IntVec2(5, 7)
+        };
+        Building_Watchtower tower = new() { def = towerDef };
+
+        Assert.IsNull(tower.Occupant);
+        Assert.IsFalse(tower.IsManned);
+        Assert.IsFalse(tower.CanRevealStealth);
+
+        ThingDef humanDef = new() { defName = "Human" };
+        Pawn pawn = (Pawn)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(Pawn));
+        pawn.def = humanDef;
+        pawn.stackCount = 1;
+
+        // Enter tower
+        bool entered = tower.TryEnter(pawn);
+        Assert.IsTrue(entered);
+        Assert.AreSame(pawn, tower.Occupant);
+        Assert.IsTrue(tower.IsManned);
+        Assert.IsTrue(tower.CanRevealStealth);
+
+        // Second pawn cannot enter while occupied
+        Pawn pawn2 = (Pawn)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(Pawn));
+        pawn2.def = humanDef;
+        pawn2.stackCount = 1;
+        Assert.IsFalse(tower.CanEnter(pawn2, out string? reason));
+        Assert.IsNotNull(reason);
+        Assert.IsFalse(tower.TryEnter(pawn2));
+
+        // Eject occupant
+        bool exited = tower.TryExit(out Pawn? ejected);
+        Assert.IsTrue(exited);
+        Assert.AreSame(pawn, ejected);
+        Assert.IsNull(tower.Occupant);
+        Assert.IsFalse(tower.IsManned);
+        Assert.IsFalse(tower.CanRevealStealth);
+    }
+
+    [TestMethod]
+    public void Watchtower_Manning_AppliesElevationDetectionBonusToCompRadar()
+    {
+        ThingDef towerDef = new()
+        {
+            defName = "Geoscape_LookoutTower",
+            thingClass = typeof(Building_Watchtower),
+            size = new IntVec2(5, 7)
+        };
+        Building_Watchtower tower = new() { def = towerDef };
+
+        CompRadar radar = new()
+        {
+            parent = tower
+        };
+        radar.Initialize(new CompProperties_Radar
+        {
+            detectionRadius = 8,
+            receivesVantageBonus = true,
+            radarLabel = "Lookout Watchtower"
+        });
+
+        // Unmanned: base 8 rings, max intelligence tier Contact, cannot reveal stealth
+        Assert.AreEqual(8f, radar.DetectionRadiusInTiles);
+        Assert.AreEqual(IntelligenceTier.Contact, radar.MaxIntelligenceTier);
+        Assert.IsFalse(radar.CanRevealStealth);
+
+        ThingDef humanDef = new() { defName = "Human" };
+        Pawn sentry = (Pawn)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(Pawn));
+        sentry.def = humanDef;
+        sentry.stackCount = 1;
+        tower.TryEnter(sentry);
+
+        // Manned: 8 + 2 = 10 rings, upgrades intelligence tier to Classified, can reveal stealth
+        Assert.AreEqual(10f, radar.DetectionRadiusInTiles);
+        Assert.AreEqual(IntelligenceTier.Classified, radar.MaxIntelligenceTier);
+        Assert.IsTrue(radar.CanRevealStealth);
+        Assert.AreEqual(5, radar.IdentificationRadiusInTiles); // 10 * 0.45f = 4.5f -> 5 rings
+
+        // Unman
+        tower.EjectOccupant();
+        Assert.AreEqual(8f, radar.DetectionRadiusInTiles);
+        Assert.AreEqual(IntelligenceTier.Contact, radar.MaxIntelligenceTier);
+        Assert.IsFalse(radar.CanRevealStealth);
+    }
+
+    [TestMethod]
+    public void Watchtower_Manning_RevealsStealthCraftAndPenetratesMountainMasking()
+    {
+        ThingDef towerDef = new()
+        {
+            defName = "Geoscape_LookoutTower",
+            thingClass = typeof(Building_Watchtower),
+            size = new IntVec2(5, 7)
+        };
+        Building_Watchtower tower = new() { def = towerDef };
+
+        CompRadar radar = new()
+        {
+            parent = tower
+        };
+        radar.Initialize(new CompProperties_Radar
+        {
+            detectionRadius = 8,
+            receivesVantageBonus = false,
+            radarLabel = "Lookout Watchtower"
+        });
+
+        // Mock stealth target
+        var stealthTarget = new MockStealthTarget
+        {
+            CurrentTile = new PlanetTile(100),
+            IsStealthTarget = true
+        };
+
+        // When unmanned: radar cannot detect stealth target
+        Assert.IsFalse(radar.CanRevealStealth);
+        Assert.IsFalse(SensorDetectionUtility.TryGetDetectionDistance(radar, stealthTarget, out _));
+
+        // In mountainous terrain, an unmanned tower only resolves Contact tier
+        IntelligenceTier unmannedTier = SensoryTerrainUtility.EvaluateSensorTier(radar, travDist: 3, isTargetMasked: true);
+        Assert.AreEqual(IntelligenceTier.Contact, unmannedTier);
+
+        // Man the watchtower
+        ThingDef humanDef = new() { defName = "Human" };
+        Pawn sentry = (Pawn)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(Pawn));
+        sentry.def = humanDef;
+        sentry.stackCount = 1;
+        tower.TryEnter(sentry);
+
+        // When manned: stealth target is revealed and detected!
+        Assert.IsTrue(radar.CanRevealStealth);
+
+        // In mountainous terrain within identification range (3 <= 5), elevation vantage reveals and classifies target!
+        IntelligenceTier mannedTier = SensoryTerrainUtility.EvaluateSensorTier(radar, travDist: 3, isTargetMasked: true);
+        Assert.AreEqual(IntelligenceTier.Classified, mannedTier);
+    }
+
+    [TestMethod]
+    public void Watchtower_SolarFlare_DoesNotDisableMedievalLookoutTower()
+    {
+        ThingDef towerDef = new()
+        {
+            defName = "Geoscape_LookoutTower",
+            thingClass = typeof(Building_Watchtower),
+            size = new IntVec2(5, 7),
+            techLevel = TechLevel.Medieval
+        };
+        Building_Watchtower tower = new() { def = towerDef };
+
+        CompRadar radar = new()
+        {
+            parent = tower
+        };
+        radar.Initialize(new CompProperties_Radar
+        {
+            detectionRadius = 8,
+            radarLabel = "Lookout Watchtower"
+        });
+
+        Assert.IsFalse(radar.IsTechnological);
+
+        try
+        {
+            SensoryDisruptionUtility.SolarFlareOverride = true;
+            // A non-technological lookout tower is immune to electronic solar flare disruptions
+            Assert.IsTrue(!radar.IsTechnological);
+        }
+        finally
+        {
+            SensoryDisruptionUtility.SolarFlareOverride = null;
+        }
+    }
+
+    [TestMethod]
+    public void Watchtower_DeSpawn_EjectsOccupant()
+    {
+        ThingDef towerDef = new()
+        {
+            defName = "Geoscape_LookoutTower",
+            thingClass = typeof(Building_Watchtower),
+            size = new IntVec2(5, 7)
+        };
+        Building_Watchtower tower = new() { def = towerDef };
+
+        ThingDef humanDef = new() { defName = "Human" };
+        Pawn sentry = (Pawn)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(Pawn));
+        sentry.def = humanDef;
+        sentry.stackCount = 1;
+
+        tower.TryEnter(sentry);
+        Assert.IsTrue(tower.IsManned);
+        Assert.AreSame(sentry, tower.Occupant);
+
+        tower.DeSpawn();
+        Assert.IsFalse(tower.IsManned);
+        Assert.IsNull(tower.Occupant);
+    }
+
+    private sealed class MockStealthTarget : IDetectableTarget
+    {
+        public string TargetLabel => "Stealth Incursion";
+        public PlanetTile CurrentTile { get; set; }
+        public UnityEngine.Vector3 CurrentDrawPos => UnityEngine.Vector3.zero;
+        public Faction? TargetFaction => null;
+        public bool IsHostileToPlayer => true;
+        public IntelligenceTier CurrentIntelligenceTier { get; set; } = IntelligenceTier.Undetected;
+        public bool IsStealthTarget { get; set; } = true;
+
+        public void OnDetected(ISensorProvider sensor, IntelligenceTier newTier)
+        {
+            CurrentIntelligenceTier = newTier;
+        }
+
+        public void UpdateSampledPosition() { }
     }
 }

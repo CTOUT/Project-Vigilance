@@ -34,6 +34,11 @@ public static class SensorDetectionUtility
             return false;
         }
 
+        if (target.IsStealthTarget && !sensor.CanRevealStealth)
+        {
+            return false;
+        }
+
         if (sensor.IsOceanicSonar)
         {
             int sonarMaxSteps = Mathf.Max(1, Mathf.RoundToInt(sensor.DetectionRadiusInTiles));
@@ -63,6 +68,14 @@ public static class SensorDetectionUtility
         }
 
         int maxSteps = Mathf.Max(1, Mathf.RoundToInt(sensor.DetectionRadiusInTiles));
+        if (!sensor.CanRevealStealth && target is RimWorld.Planet.WorldObject woTarget && woTarget.def != null)
+        {
+            float sigMult = woTarget.def.GetModExtension<DefModExtension_Detectable>()?.radarSignatureMultiplier ?? 1.0f;
+            if (sigMult < 1.0f)
+            {
+                maxSteps = Mathf.Max(1, Mathf.RoundToInt(maxSteps * sigMult));
+            }
+        }
         int d;
         if (VigilanceModuleManager.DistanceCalculationOverrideHook != null)
         {

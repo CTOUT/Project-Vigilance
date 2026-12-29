@@ -182,6 +182,12 @@ public interface ISensorProvider
     bool IsOceanicSonar => false;
 
     /// <summary>
+    /// Indicates whether this sensor can detect and reveal stealth craft, camouflaged units, or hidden threats.
+    /// Manned watchtowers with elevated sentries possess optical vantage to spot stealth approaches.
+    /// </summary>
+    bool CanRevealStealth => false;
+
+    /// <summary>
     /// Primary surveillance domain (Visual, Radar, Sonar) represented by this provider.
     /// </summary>
     SensorDomainFlags SensorDomain => IsOceanicSonar

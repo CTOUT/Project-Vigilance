@@ -42,6 +42,10 @@ public static class WatchtowerLocalization
     public const string KeyJobManningReport = "PV_Watchtower_Job_ManningReport";
     public const string KeyJobClimbingReport = "PV_Watchtower_Job_ClimbingReport";
 
+    // Gizmos
+    public const string KeyGizmoEjectLabel = "PV_Watchtower_Gizmo_Eject_Label";
+    public const string KeyGizmoEjectDesc = "PV_Watchtower_Gizmo_Eject_Desc";
+
     // Accessors
     public static string GetTitle() => VigilanceLoc.Tr("PV_Watchtower_Title", "Lookout Watchtower");
     public static string GetTitleWood() => VigilanceLoc.Tr("PV_Watchtower_Wood_Title", "Timber Lookout Watchtower");
@@ -104,4 +108,10 @@ public static class WatchtowerLocalization
 
     public static string GetJobClimbingReport() =>
         VigilanceLoc.Tr("PV_Watchtower_Job_ClimbingReport", "climbing lookout watchtower.");
+
+    public static string GetGizmoEjectLabel() =>
+        VigilanceLoc.Tr("PV_Watchtower_Gizmo_Eject_Label", "Leave watchtower");
+
+    public static string GetGizmoEjectDesc() =>
+        VigilanceLoc.Tr("PV_Watchtower_Gizmo_Eject_Desc", "Order the sentry to climb down from the watchtower.");
 }
