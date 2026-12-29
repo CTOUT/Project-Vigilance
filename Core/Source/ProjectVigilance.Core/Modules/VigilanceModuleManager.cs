@@ -112,6 +112,8 @@ public static class VigilanceModuleManager
     public static Action<ISensorProvider>? DeregisterDynamicSensorHook { get; set; }
     public static Action? PerformSensorySweepHook { get; set; }
     public static Action<PlanetTile>? DeploySonarOutpostHook { get; set; }
+    public static Func<PlanetTile, PlanetTile, int, (bool inRange, int distance)>? SonarDistanceHook { get; set; }
+    public static Action<PlanetTile, int, int, HashSet<int>, HashSet<int>?>? SonarCoverageHook { get; set; }
     public static Func<bool>? IsThermalAuditEnabledHook { get; set; }
     public static Action<Rect>? DoUnifiedSettingsWindowContentsHook { get; set; }
     public static Func<bool>? HasPriorGeoscapeSaveDataHook { get; set; }
