@@ -124,6 +124,11 @@ public partial class GeoscapeSettings
                 ref optimisticCaravanDetours,
                 VigilanceLoc.Tr("PV_Settings_OptimisticDetours_Desc", "Caravans plot paths assuming unmapped fog-of-war sectors are passable, repathing dynamically when impassable terrain is discovered."));
 
+            leftCol.CheckboxLabeled(
+                VigilanceLoc.Tr("PV_Settings_AllowStartingSuppliesByDefault", "Allow Starting Supplies by Default"),
+                ref allowStartingSuppliesByDefault,
+                VigilanceLoc.Tr("PV_Settings_AllowStartingSuppliesByDefault_Desc", "Automatically un-forbids starting scenario supplies and drop pods arriving with colonists on landfall, keeping ancient ruins and ambient map scatter forbidden."));
+
             if (!ProjectVigilance.Core.Modules.VigilanceModuleManager.IsThermalActive)
             {
                 leftCol.CheckboxLabeled(

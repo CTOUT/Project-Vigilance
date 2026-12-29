@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
+using System.Reflection.Emit;
 using HarmonyLib;
 using ProjectVigilance.Core.Localization;
 using ProjectVigilance.Geoscape.Expedition;
@@ -140,6 +142,85 @@ public static class ExpeditionStartAndClaim_Patch
             }
 
             return total > 0f ? total : FallbackPawnCarryCapacityKg;
+        }
+
+        [HarmonyTranspiler]
+        public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+        {
+            MethodInfo dropMethod = AccessTools.Method(
+                typeof(DropPodUtility),
+                nameof(DropPodUtility.DropThingGroupsNear));
+            MethodInfo shouldForbidMethod = AccessTools.Method(
+                typeof(ExpeditionStartingSuppliesUtility),
+                nameof(ExpeditionStartingSuppliesUtility.ShouldForbidStartingDropPods));
+
+            List<CodeInstruction> list = new(instructions);
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (list[i].Calls(dropMethod))
+                {
+                    // The 'forbid' argument is 4 instructions before the call (arg 7 of DropThingGroupsNear).
+                    int forbidIndex = i - 4;
+                    if (forbidIndex >= 0 && list[forbidIndex].opcode == OpCodes.Ldc_I4_1)
+                    {
+                        list[forbidIndex] = new CodeInstruction(OpCodes.Call, shouldForbidMethod);
+                    }
+                    break;
+                }
+            }
+
+            return list;
+        }
+
+        [HarmonyPostfix]
+        public static void Postfix(Map? map, List<Thing>? startingItems)
+        {
+            ExpeditionStartingSuppliesUtility.UnforbidStartingSupplies(map, startingItems);
+        }
+    }
+
+    [HarmonyPatch(typeof(ScenPart_PlayerPawnsArriveMethod), "DoGravship")]
+    public static class ScenPart_PlayerPawnsArriveMethod_DoGravship_Patch
+    {
+        [HarmonyPostfix]
+        public static void Postfix(Map? map, List<Thing>? startingItems)
+        {
+            ExpeditionStartingSuppliesUtility.UnforbidStartingSupplies(map, startingItems);
+        }
+    }
+
+    [HarmonyPatch(typeof(GenStep_ScatterThings), "ScatterAt")]
+    public static class GenStep_ScatterThings_ScatterAt_Patch
+    {
+        [HarmonyTranspiler]
+        public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+        {
+            MethodInfo forbidMethod = AccessTools.Method(
+                typeof(ForbidUtility),
+                nameof(ForbidUtility.SetForbidden),
+                new[] { typeof(Thing), typeof(bool), typeof(bool) });
+            MethodInfo shouldForbidMethod = AccessTools.Method(
+                typeof(ExpeditionStartingSuppliesUtility),
+                nameof(ExpeditionStartingSuppliesUtility.ShouldForbidScatteredThing));
+
+            List<CodeInstruction> list = new(instructions);
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (list[i].Calls(forbidMethod))
+                {
+                    // In ScatterAt: ldloc.1, ldc.i4.1, ldc.i4.0, call SetForbidden
+                    // Index i - 2 is ldc.i4.1 (the 'value' parameter).
+                    int forbidIndex = i - 2;
+                    if (forbidIndex >= 0 && list[forbidIndex].opcode == OpCodes.Ldc_I4_1)
+                    {
+                        list[forbidIndex] = new CodeInstruction(OpCodes.Ldarg_0);
+                        list.Insert(forbidIndex + 1, new CodeInstruction(OpCodes.Call, shouldForbidMethod));
+                    }
+                    break;
+                }
+            }
+
+            return list;
         }
     }
 
