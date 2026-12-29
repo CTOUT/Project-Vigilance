@@ -9,15 +9,29 @@ public static class VigilanceLoc
 {
     public static string Tr(string key, string fallback)
     {
-        return !string.IsNullOrEmpty(key) && key.CanTranslate()
-            ? key.Translate().ToString()
-            : fallback;
+        try
+        {
+            return !string.IsNullOrEmpty(key) && key.CanTranslate()
+                ? key.Translate().ToString()
+                : fallback;
+        }
+        catch (NullReferenceException)
+        {
+            return fallback;
+        }
     }
 
     public static string Tr(string key, string fallback, params NamedArgument[] args)
     {
-        return !string.IsNullOrEmpty(key) && key.CanTranslate()
-            ? key.Translate(args).ToString()
-            : fallback;
+        try
+        {
+            return !string.IsNullOrEmpty(key) && key.CanTranslate()
+                ? key.Translate(args).ToString()
+                : fallback;
+        }
+        catch (NullReferenceException)
+        {
+            return fallback;
+        }
     }
 }

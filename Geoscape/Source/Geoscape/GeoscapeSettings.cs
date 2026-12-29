@@ -96,6 +96,7 @@ public partial class GeoscapeSettings : ModSettings
     public bool preserveUnanchoredColoniesOnTakeoff = true;
     public bool enableBlindFlightDiversion = true;
     public GravshipStartIntelMode gravshipStartIntelMode = GravshipStartIntelMode.PartialFlightPath;
+    public bool defaultInteractiveGravshipLanding = true;
     public bool temporaryAbandonedSettlementCooldown = true;
     public int abandonedSettlementCooldownDays = 30;
     public ShroudEffectLevel shroudEffects = ShroudEffectLevel.Subtle;
@@ -273,6 +274,7 @@ public partial class GeoscapeSettings : ModSettings
         Scribe_Values.Look(ref preserveUnanchoredColoniesOnTakeoff, "preserveUnanchoredColoniesOnTakeoff", true);
         Scribe_Values.Look(ref enableBlindFlightDiversion, "enableBlindFlightDiversion", true);
         Scribe_Values.Look(ref gravshipStartIntelMode, "gravshipStartIntelMode", GravshipStartIntelMode.PartialFlightPath);
+        Scribe_Values.Look(ref defaultInteractiveGravshipLanding, "defaultInteractiveGravshipLanding", true);
         Scribe_Values.Look(ref temporaryAbandonedSettlementCooldown, "temporaryAbandonedSettlementCooldown", true);
         Scribe_Values.Look(ref abandonedSettlementCooldownDays, "abandonedSettlementCooldownDays", 30);
         abandonedSettlementCooldownDays = Mathf.Clamp(abandonedSettlementCooldownDays, 1, 60);
@@ -656,6 +658,7 @@ public partial class GeoscapeSettings : ModSettings
         preserveUnanchoredColoniesOnTakeoff = true;
         enableBlindFlightDiversion = true;
         gravshipStartIntelMode = GravshipStartIntelMode.PartialFlightPath;
+        defaultInteractiveGravshipLanding = true;
         temporaryAbandonedSettlementCooldown = true;
         abandonedSettlementCooldownDays = 30;
         shroudEffects = ShroudEffectLevel.Subtle;
