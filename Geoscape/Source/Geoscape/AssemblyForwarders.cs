@@ -24,3 +24,4 @@ using System.Runtime.CompilerServices;
 [assembly: TypeForwardedTo(typeof(ProjectVigilance.Geoscape.Orbital.OrbitalFlightModel))]
 [assembly: TypeForwardedTo(typeof(ProjectVigilance.Geoscape.Orbital.SatelliteRole))]
 [assembly: TypeForwardedTo(typeof(ProjectVigilance.Geoscape.World.WorldObjectAccessUtility))]
+[assembly: TypeForwardedTo(typeof(ProjectVigilance.Geoscape.World.FactionDiscoveryTracker))]

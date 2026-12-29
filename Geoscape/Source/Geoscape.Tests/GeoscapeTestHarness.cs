@@ -93,7 +93,15 @@ public static class GeoscapeTestHarness
 
         if (LanguageDatabase.activeLanguage == null)
         {
-            var lang = new LoadedLanguage("English");
+            var lang = (LoadedLanguage)RuntimeHelpers.GetUninitializedObject(typeof(LoadedLanguage));
+            AccessTools.Field(typeof(LoadedLanguage), "folderName")?.SetValue(lang, "English");
+            AccessTools.Field(typeof(LoadedLanguage), "dataIsLoaded")?.SetValue(lang, true);
+            var dictField = AccessTools.Field(typeof(LoadedLanguage), "keyedReplacements");
+            if (dictField != null)
+            {
+                dictField.SetValue(lang, Activator.CreateInstance(dictField.FieldType));
+            }
+
             var infoField = typeof(LoadedLanguage).GetField("info");
             if (infoField != null)
             {
@@ -259,6 +267,7 @@ public static class GeoscapeTestHarness
         HazeReconnaissanceManager.WorldObjectLookupOverride = null;
         HazeReconnaissanceManager.Instance = null;
         ContactRegistry.Instance = null;
+        FactionDiscoveryTracker.ResetStaticState();
 
         InterFactionEncounterManager.IncursionProviderOverride = null;
         InterFactionEncounterManager.Instance = null;

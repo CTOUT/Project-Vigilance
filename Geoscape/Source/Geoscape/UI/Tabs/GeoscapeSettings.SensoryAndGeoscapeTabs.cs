@@ -74,6 +74,11 @@ public partial class GeoscapeSettings
             ref enableInterFactionCollisions,
             VigilanceLoc.Tr("PV_Settings_InterFactionCollisions_Desc", "Simulates background encounters and skirmishes when rival NPC incursions cross paths on the globe."));
 
+        listing.CheckboxLabeled(
+            VigilanceLoc.Tr("PV_Settings_EpistemicFactionDiscovery", "Epistemic Faction Discovery"),
+            ref enableEpistemicFactionDiscovery,
+            VigilanceLoc.Tr("PV_Settings_EpistemicFactionDiscovery_Desc", "Conceals planetary factions from diplomacy, world inspect panes, and comms consoles until first contact, intelligence discovery, or radar classification."));
+
         if (!inCampaign)
         {
             rules.WriteToDefaults(this);

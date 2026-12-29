@@ -91,6 +91,7 @@ public partial class GeoscapeSettings : ModSettings
     public bool enableThermalIntegrityAudit = true;
     public bool optimisticCaravanDetours = true;
     public bool enableInterFactionCollisions = true;
+    public bool enableEpistemicFactionDiscovery = true;
     public bool nonDestructiveGravcoreTakeoff = true;
     public bool preserveUnanchoredColoniesOnTakeoff = true;
     public bool enableBlindFlightDiversion = true;
@@ -267,6 +268,7 @@ public partial class GeoscapeSettings : ModSettings
         Scribe_Values.Look(ref enableThermalIntegrityAudit, "enableThermalIntegrityAudit", true);
         Scribe_Values.Look(ref optimisticCaravanDetours, "optimisticCaravanDetours", true);
         Scribe_Values.Look(ref enableInterFactionCollisions, "enableInterFactionCollisions", true);
+        Scribe_Values.Look(ref enableEpistemicFactionDiscovery, "enableEpistemicFactionDiscovery", true);
         Scribe_Values.Look(ref nonDestructiveGravcoreTakeoff, "nonDestructiveGravcoreTakeoff", true);
         Scribe_Values.Look(ref preserveUnanchoredColoniesOnTakeoff, "preserveUnanchoredColoniesOnTakeoff", true);
         Scribe_Values.Look(ref enableBlindFlightDiversion, "enableBlindFlightDiversion", true);
@@ -647,6 +649,7 @@ public partial class GeoscapeSettings : ModSettings
         blindLandingExcludedBiomes.Clear();
         enableOverlappingEntitySelectionMenu = true;
         enableIntelligentRightClick = true;
+        enableEpistemicFactionDiscovery = true;
         maxContextualCaravansShown = 3;
         maxContextualColoniesShown = 2;
         nonDestructiveGravcoreTakeoff = true;

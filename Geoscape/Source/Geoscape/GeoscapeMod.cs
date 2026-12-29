@@ -71,6 +71,10 @@ public class GeoscapeMod : Mod
             (HazeReconnaissanceManager.Instance?.LoadedFromSave == true);
         VigilanceModuleManager.RecordModuleMigrationHook = static note =>
             GeoscapeCampaignRules.Active?.Record(RuleChangeKind.ModuleMigration, note: note);
+
+        FactionDiscoveryTracker.IsEpistemicDiscoveryActiveHook = static () =>
+            Settings.enableEpistemicFactionDiscovery &&
+            GeoscapeRules.VisibilityMode != VisibilityMode.Omniscient;
     }
 
     private static float GetMaxGroundRadarRange(Map map)

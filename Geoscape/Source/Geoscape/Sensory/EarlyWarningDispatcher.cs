@@ -57,6 +57,11 @@ public static class EarlyWarningDispatcher
         // Stage 2 (Identification Threshold): Classified or Analysed
         if (newTier >= IntelligenceTier.Classified)
         {
+            if (incursion.Faction != null)
+            {
+                FactionDiscoveryTracker.Instance?.Discover(incursion.Faction, "radar_classification");
+            }
+
             if (!incursion.HasDispatchedClassifiedAlert)
             {
                 // If immediately detected at Classified+ (e.g. adjacent spawn or high-spec array),
