@@ -447,4 +447,92 @@ public sealed class FactionDiscoveryTrackerTests : GeoscapeTestBase
         FactionEpistemicDiscoveryPatches.IncidentWorker_Raid_TryExecuteWorker_Patch.Postfix(true, parms);
         Assert.IsTrue(tracker.IsDiscovered(npc), "Executed raid must trigger discovery.");
     }
+
+    [TestMethod]
+    public void FactionManager_AllFactionsInViewOrder_FiltersOnlyInsideFactionUI()
+    {
+        Faction player = MakeTestFaction(1, isPlayer: true, name: "Player");
+        Faction known = MakeTestFaction(20, name: "Known Union");
+        Faction unknown = MakeTestFaction(21, name: "Hidden Syndicate");
+        tracker.Discover(known, "test");
+
+        List<Faction> all = new() { player, known, unknown };
+
+        // Outside Factions tab: unfiltered (preserves dev tools & techprint queries)
+        IEnumerable<Faction> outside = all;
+        FactionEpistemicDiscoveryPatches.FactionManager_AllFactionsInViewOrder_Patch.Postfix(ref outside);
+        Assert.AreEqual(3, outside.Count(), "AllFactionsInViewOrder must not filter outside FactionUIUtility.DoWindowContents.");
+
+        // Inside Factions tab: undiscovered faction removed
+        FactionEpistemicDiscoveryPatches.FactionUIUtility_DoWindowContents_Patch.Prefix(out bool prevState);
+        try
+        {
+            IEnumerable<Faction> inside = all;
+            FactionEpistemicDiscoveryPatches.FactionManager_AllFactionsInViewOrder_Patch.Postfix(ref inside);
+            List<Faction> result = inside.ToList();
+            Assert.AreEqual(2, result.Count, "AllFactionsInViewOrder must hide undiscovered factions inside FactionUIUtility.");
+            CollectionAssert.Contains(result, player);
+            CollectionAssert.Contains(result, known);
+            CollectionAssert.DoesNotContain(result, unknown);
+        }
+        finally
+        {
+            FactionEpistemicDiscoveryPatches.FactionUIUtility_DoWindowContents_Patch.Finalizer(prevState);
+        }
+
+        // Restored after Finalizer
+        IEnumerable<Faction> after = all;
+        FactionEpistemicDiscoveryPatches.FactionManager_AllFactionsInViewOrder_Patch.Postfix(ref after);
+        Assert.AreEqual(3, after.Count(), "Filter scope must reset cleanly after Finalizer.");
+    }
+
+    [TestMethod]
+    public void CountEnemyFactions_SeparatesKnownAndUnknownRivals()
+    {
+        Faction player = MakeTestFaction(1, isPlayer: true, name: "Player");
+        Faction subject = MakeTestFaction(10, name: "Gentle Tribe");
+        Faction knownEnemy = MakeTestFaction(11, name: "Known Pirates");
+        Faction unknownEnemyA = MakeTestFaction(12, name: "Unknown Raider A");
+        Faction unknownEnemyB = MakeTestFaction(13, name: "Unknown Raider B");
+        Faction hiddenEnemy = MakeTestFaction(14, hidden: true, name: "Mechanoids");
+
+        tracker.Discover(subject, "test");
+        tracker.Discover(knownEnemy, "test");
+
+        // Populate relations list so HostileTo returns true without full world init
+        AddHostileRelation(subject, knownEnemy);
+        AddHostileRelation(subject, unknownEnemyA);
+        AddHostileRelation(subject, unknownEnemyB);
+        AddHostileRelation(subject, hiddenEnemy);
+
+        List<Faction> all = new() { player, subject, knownEnemy, unknownEnemyA, unknownEnemyB, hiddenEnemy };
+        FactionEpistemicDiscoveryPatches.CountEnemyFactions(subject, all, tracker, out int known, out int unknown);
+
+        Assert.AreEqual(1, known, "Should count 1 discovered enemy.");
+        Assert.AreEqual(2, unknown, "Should count 2 undiscovered visible enemies (excluding player and hidden factions).");
+    }
+
+    private static void AddHostileRelation(Faction a, Faction b)
+    {
+        FieldInfo? relField = AccessTools.Field(typeof(Faction), "relations");
+        if (relField == null)
+        {
+            return;
+        }
+
+        if (relField.GetValue(a) is not List<FactionRelation> listA)
+        {
+            listA = new List<FactionRelation>();
+            relField.SetValue(a, listA);
+        }
+
+        if (relField.GetValue(b) is not List<FactionRelation> listB)
+        {
+            listB = new List<FactionRelation>();
+            relField.SetValue(b, listB);
+        }
+
+        listA.Add(new FactionRelation { other = b, kind = FactionRelationKind.Hostile, baseGoodwill = -80 });
+        listB.Add(new FactionRelation { other = a, kind = FactionRelationKind.Hostile, baseGoodwill = -80 });
+    }
 }

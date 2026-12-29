@@ -8,4 +8,9 @@
   <PV_Inspect_Outpost_Operational>Status: Operational</PV_Inspect_Outpost_Operational>
   <PV_Inspect_Outpost_Sabotaged>Status: Sabotaged / Signal Lost</PV_Inspect_Outpost_Sabotaged>
   <PV_Inspect_Aftermath_ScavengeTime>Wilderness decay in: {0}</PV_Inspect_Aftermath_ScavengeTime>
+
+  <!-- Epistemic Faction Discovery -->
+  <PV_Faction_Relations_Unknown>Relations: Unknown</PV_Faction_Relations_Unknown>
+  <PV_Faction_UnknownEnemies>+{0} unknown</PV_Faction_UnknownEnemies>
+  <PV_Faction_UnknownEnemies_Tooltip>This faction is hostile toward {0} uncontacted faction(s).</PV_Faction_UnknownEnemies_Tooltip>
 </LanguageData>
