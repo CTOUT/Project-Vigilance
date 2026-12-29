@@ -10,7 +10,7 @@
 - [ ] **Engineering, Watchtower & Test Hygiene:**
   - [x] **`TestResults` Directory Hygiene:** Added `TestResults/` to `.gitignore`, redirected `VSTestResultsDirectory` into `build/TestResults/`, and removed 247 empty folders under `Geoscape/Source/Geoscape.Tests/TestResults`.
   - **5×7 Manned Watchtower Overhaul (Save-Compatible):** Reintroduce the `5×7` Wood/Stone/Metal watchtower (`docs/assets/watchtower_5x7/`) and manning interaction with clean savegame migration and full `PV_*` localisation.
-  - **Pre-Wave-4 Monolith Decomposition:** Split grandfathered `IncursionInterceptionUtility.cs` and `MapComponent_OverlandAmbush.cs` below the `1,200`-line ceiling.
+  - **Pre-Wave-4 Monolith Decomposition:** Split grandfathered `IncursionInterceptionUtility.cs` into focused partial classes (`IncursionInterceptionUtility.cs`, `IncursionInterceptionUtility.Encounters.cs`, `IncursionInterceptionUtility.TacticalTransit.cs` all < 1,200 lines) and removed it from `GrandfatheredLargeFiles`; `MapComponent_OverlandAmbush.cs` remains.
 - [x] **Epistemic Faction Discovery (Hidden Until First Contact) (`FactionDiscoveryTracker`, `FactionEpistemicDiscoveryPatches`):**
   - Conceals non-player factions from the Factions tab (`AllFactionsInViewOrder` scoped to `FactionUIUtility.DoWindowContents`, plus `AllFactionsVisibleInViewOrder`) and comms consoles (`Building_CommsConsole.GetCommTargets`) until first direct contact; respects `DEV: Show all`.
   - Shows muted `+{N} unknown` rival indicator after discovered enemy icons in the `Enemy of:` column (`x = 614f`, next-row wrapping).

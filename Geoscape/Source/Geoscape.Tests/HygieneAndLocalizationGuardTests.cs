@@ -20,7 +20,6 @@ public sealed class HygieneAndLocalizationGuardTests
     // Grandfathered pre-Wave-4 files awaiting future decomposition; no new files may be added here.
     private static readonly HashSet<string> GrandfatheredLargeFiles = new(StringComparer.OrdinalIgnoreCase)
     {
-        "IncursionInterceptionUtility.cs",
         "MapComponent_OverlandAmbush.cs"
     };
 

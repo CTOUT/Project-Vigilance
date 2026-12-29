@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using Verse;
 
 namespace ProjectVigilance.Core.Localization;
@@ -9,15 +11,46 @@ public static class VigilanceLoc
 {
     public static string Tr(string key, string fallback)
     {
-        return !string.IsNullOrEmpty(key) && key.CanTranslate()
-            ? key.Translate().ToString()
-            : fallback;
+        try
+        {
+            return !string.IsNullOrEmpty(key) && key.CanTranslate()
+                ? key.Translate().ToString()
+                : fallback;
+        }
+        catch (NullReferenceException)
+        {
+            return fallback;
+        }
     }
 
     public static string Tr(string key, string fallback, params NamedArgument[] args)
     {
-        return !string.IsNullOrEmpty(key) && key.CanTranslate()
-            ? key.Translate(args).ToString()
-            : fallback;
+        try
+        {
+            return !string.IsNullOrEmpty(key) && key.CanTranslate()
+                ? key.Translate(args).ToString()
+                : FormatFallback(fallback, args);
+        }
+        catch (NullReferenceException)
+        {
+            return FormatFallback(fallback, args);
+        }
+    }
+
+    private static string FormatFallback(string fallback, NamedArgument[]? args)
+    {
+        if (args == null || args.Length == 0 || string.IsNullOrEmpty(fallback))
+        {
+            return fallback;
+        }
+
+        try
+        {
+            return string.Format(fallback, args.Select(a => (object)a.arg).ToArray());
+        }
+        catch (FormatException)
+        {
+            return fallback;
+        }
     }
 }
