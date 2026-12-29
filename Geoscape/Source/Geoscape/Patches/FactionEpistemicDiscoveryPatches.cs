@@ -150,12 +150,13 @@ public static class FactionEpistemicDiscoveryPatches
     /// <summary>
     /// Draws a muted "+N unknown" indicator after discovered enemy icons in the Factions tab
     /// so players know a discovered faction has uncontacted rivals without leaking names or defs.
+    /// Aligns with RimWorld's EnemyOf column (x = 614) and wraps to the next icon row if needed.
     /// </summary>
     [HarmonyPatch(typeof(FactionUIUtility), "DrawFactionRow")]
     public static class FactionUIUtility_DrawFactionRow_Patch
     {
-        private const float EnemyColBaseX = 300f + 40f + 70f + 54f; // Basics + Info + Relations + NaturalGoodwill
-        private const float IdeosColWidth = 60f;
+        private const float EnemyColBaseX = 90f + 300f + 40f + 60f + 70f + 54f; // 614f (matches DoWindowContents EnemyOf header)
+        private const float EnemyRightMargin = 16f;
         private const float EnemyIconStride = 27f;
         private const float EnemyRowOffsetY = 29f;
         private const float EnemyRowHeight = 22f;
@@ -182,23 +183,41 @@ public static class FactionEpistemicDiscoveryPatches
                 return;
             }
 
-            float colStartX = fillRect.x + EnemyColBaseX + (ModsConfig.IdeologyActive ? IdeosColWidth : 0f);
-            float labelX = colStartX + (knownEnemies * EnemyIconStride);
-            float labelWidth = Mathf.Max(80f, fillRect.xMax - labelX - 6f);
-            if (labelX >= fillRect.xMax - 12f)
+            float colStartX = fillRect.x + EnemyColBaseX;
+            float colMaxX = fillRect.xMax - EnemyRightMargin;
+            if (colStartX >= colMaxX)
             {
                 return;
             }
 
+            float colWidth = Mathf.Max(EnemyIconStride, colMaxX - colStartX);
+            int iconsPerRow = Mathf.Max(1, Mathf.FloorToInt(colWidth / EnemyIconStride));
+            int iconCol = knownEnemies % iconsPerRow;
+            int iconRow = knownEnemies / iconsPerRow;
+
             string text = string.Format(VigilanceLoc.Tr("PV_Faction_UnknownEnemies", "+{0} unknown"), unknownEnemies);
-            Rect labelRect = new(labelX, rowY + EnemyRowOffsetY, labelWidth, EnemyRowHeight);
 
             TextAnchor prevAnchor = Text.Anchor;
             GameFont prevFont = Text.Font;
             Color prevColor = GUI.color;
+            Rect labelRect;
             try
             {
                 Text.Font = GameFont.Tiny;
+                float neededWidth = Text.CalcSize(text).x + 6f;
+                float labelX = colStartX + (iconCol * EnemyIconStride);
+                float labelY = rowY + EnemyRowOffsetY + (iconRow * EnemyIconStride);
+
+                // Wrap to next row if the label would clip past the right edge
+                if (labelX + neededWidth > colMaxX && iconCol > 0)
+                {
+                    labelX = colStartX;
+                    labelY += EnemyIconStride;
+                }
+
+                float labelWidth = Mathf.Max(40f, colMaxX - labelX);
+                labelRect = new Rect(labelX, labelY, labelWidth, EnemyRowHeight);
+
                 Text.Anchor = TextAnchor.MiddleLeft;
                 GUI.color = new Color(0.75f, 0.75f, 0.75f, 0.9f);
                 Widgets.Label(labelRect, text);
@@ -463,6 +482,38 @@ public static class FactionEpistemicDiscoveryPatches
             if (___settlement?.Faction != null && caravan?.Faction?.IsPlayer == true)
             {
                 FactionDiscoveryTracker.Instance?.Discover(___settlement.Faction, "settlement_attack");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Marks a settlement's faction as discovered when a player caravan arrives to offer gifts.
+    /// </summary>
+    [HarmonyPatch(typeof(CaravanArrivalAction_OfferGifts), nameof(CaravanArrivalAction_OfferGifts.Arrived))]
+    public static class CaravanArrivalAction_OfferGifts_Arrived_Patch
+    {
+        [HarmonyPostfix]
+        public static void Postfix(Settlement? ___settlement, Caravan? caravan)
+        {
+            if (___settlement?.Faction != null && caravan?.Faction?.IsPlayer == true)
+            {
+                FactionDiscoveryTracker.Instance?.Discover(___settlement.Faction, "settlement_gift");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Marks a settlement's faction as discovered when a player caravan arrives to trade.
+    /// </summary>
+    [HarmonyPatch(typeof(CaravanArrivalAction_Trade), nameof(CaravanArrivalAction_Trade.Arrived))]
+    public static class CaravanArrivalAction_Trade_Arrived_Patch
+    {
+        [HarmonyPostfix]
+        public static void Postfix(Settlement? ___settlement, Caravan? caravan)
+        {
+            if (___settlement?.Faction != null && caravan?.Faction?.IsPlayer == true)
+            {
+                FactionDiscoveryTracker.Instance?.Discover(___settlement.Faction, "settlement_trade");
             }
         }
     }

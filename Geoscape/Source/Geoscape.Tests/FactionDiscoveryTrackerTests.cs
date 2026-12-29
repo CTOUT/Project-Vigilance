@@ -432,6 +432,42 @@ public sealed class FactionDiscoveryTrackerTests : GeoscapeTestBase
     }
 
     [TestMethod]
+    public void CaravanArrivalAction_OfferGiftsAndTrade_DiscoverSettlementFaction()
+    {
+        Faction playerFaction = MakeTestFaction(1, isPlayer: true, name: "Player");
+        Faction giftNpc = MakeTestFaction(55, name: "Rough Pig Union");
+        Faction tradeNpc = MakeTestFaction(56, name: "Outlander Traders");
+
+        Settlement giftSettlement;
+        Settlement tradeSettlement;
+        Caravan playerCaravan;
+        try
+        {
+            giftSettlement = (Settlement)RuntimeHelpers.GetUninitializedObject(typeof(Settlement));
+            AccessTools.Field(typeof(WorldObject), "factionInt")?.SetValue(giftSettlement, giftNpc);
+
+            tradeSettlement = (Settlement)RuntimeHelpers.GetUninitializedObject(typeof(Settlement));
+            AccessTools.Field(typeof(WorldObject), "factionInt")?.SetValue(tradeSettlement, tradeNpc);
+
+            playerCaravan = (Caravan)RuntimeHelpers.GetUninitializedObject(typeof(Caravan));
+            AccessTools.Field(typeof(WorldObject), "factionInt")?.SetValue(playerCaravan, playerFaction);
+        }
+        catch (Exception ex) when (ex is TargetInvocationException || ex is TypeInitializationException)
+        {
+            Assert.Inconclusive("WorldObject initialization requires Brutal.Core.Strings runtime dependency: " + ex.Message);
+            return;
+        }
+
+        Assert.IsFalse(tracker.IsDiscovered(giftNpc));
+        FactionEpistemicDiscoveryPatches.CaravanArrivalAction_OfferGifts_Arrived_Patch.Postfix(giftSettlement, playerCaravan);
+        Assert.IsTrue(tracker.IsDiscovered(giftNpc), "Offering gifts to a settlement must discover its faction.");
+
+        Assert.IsFalse(tracker.IsDiscovered(tradeNpc));
+        FactionEpistemicDiscoveryPatches.CaravanArrivalAction_Trade_Arrived_Patch.Postfix(tradeSettlement, playerCaravan);
+        Assert.IsTrue(tracker.IsDiscovered(tradeNpc), "Trading with a settlement must discover its faction.");
+    }
+
+    [TestMethod]
     public void IncidentWorker_Raid_TryExecuteWorker_Patch_DiscoversAttackingFactionOnSuccess()
     {
         Faction npc = MakeTestFaction(77, name: "Hostile Raider Clan");
@@ -510,6 +546,29 @@ public sealed class FactionDiscoveryTrackerTests : GeoscapeTestBase
 
         Assert.AreEqual(1, known, "Should count 1 discovered enemy.");
         Assert.AreEqual(2, unknown, "Should count 2 undiscovered visible enemies (excluding player and hidden factions).");
+    }
+
+    [TestMethod]
+    public void IncursionEncounter_DiscoversFactionViaLifecycleEvent()
+    {
+        Faction npc = MakeTestFaction(88, name: "Waster Corsairs");
+        WorldObject_Incursion incursion;
+        try
+        {
+            incursion = (WorldObject_Incursion)RuntimeHelpers.GetUninitializedObject(typeof(WorldObject_Incursion));
+            AccessTools.Field(typeof(WorldObject), "factionInt")?.SetValue(incursion, npc);
+        }
+        catch (Exception ex) when (ex is TargetInvocationException || ex is TypeInitializationException)
+        {
+            Assert.Inconclusive("WorldObject initialization requires Brutal.Core.Strings runtime dependency: " + ex.Message);
+            return;
+        }
+
+        ProjectVigilance.Geoscape.GeoscapeMod.RegisterModuleHooks();
+        Assert.IsFalse(tracker.IsDiscovered(npc));
+
+        IncursionInterceptionUtility.Notify_AmbushSprung(incursion, null);
+        Assert.IsTrue(tracker.IsDiscovered(npc), "Springing an ambush on an incursion must discover its faction.");
     }
 
     private static void AddHostileRelation(Faction a, Faction b)

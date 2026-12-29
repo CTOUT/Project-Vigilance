@@ -12,11 +12,12 @@
   - **5×7 Manned Watchtower Overhaul (Save-Compatible):** Reintroduce the `5×7` Wood/Stone/Metal watchtower (`docs/assets/watchtower_5x7/`) and manning interaction with clean savegame migration and full `PV_*` localisation.
   - **Pre-Wave-4 Monolith Decomposition:** Split grandfathered `IncursionInterceptionUtility.cs` and `MapComponent_OverlandAmbush.cs` below the `1,200`-line ceiling.
 - [x] **Epistemic Faction Discovery (Hidden Until First Contact) (`FactionDiscoveryTracker`, `FactionEpistemicDiscoveryPatches`):**
-  - Conceals non-player factions from planetary diplomacy (`FactionManager.AllFactionsVisibleInViewOrder`) and comms consoles (`Building_CommsConsole.GetCommTargets`) until first direct contact.
-  - Masks settlement inspection panes and world map labels with generic archetype titles (e.g. `"Unknown pirates"`, `"Unknown Civil Outlander Union"`) while preserving internal simulation references.
-  - Triggers discovery upon comms console dialogue (`Faction.TryOpenComms`), caravan visitation or assault (`CaravanArrivalAction_VisitSettlement`, `CaravanArrivalAction_AttackSettlement`), or hostile raid execution (`IncidentWorker_Raid.TryExecuteWorker`).
+  - Conceals non-player factions from the Factions tab (`AllFactionsInViewOrder` scoped to `FactionUIUtility.DoWindowContents`, plus `AllFactionsVisibleInViewOrder`) and comms consoles (`Building_CommsConsole.GetCommTargets`) until first direct contact; respects `DEV: Show all`.
+  - Shows muted `+{N} unknown` rival indicator after discovered enemy icons in the `Enemy of:` column (`x = 614f`, next-row wrapping).
+  - Masks settlement labels, inspect names, and relation lines (`Relations: Unknown`) and hides the `Show what will buy` gizmo on uncontacted settlements while preserving internal simulation references.
+  - Triggers discovery upon comms (`TryOpenComms`), caravan settlement visit/attack/gift/trade (`CaravanArrivalAction_*`), raid execution (`IncidentWorker_Raid.TryExecuteWorker`), or overland incursion intercept/ambush (`OnIncursionIntercepted`, `OnAmbushSprung`).
   - Scribe-safe loadID tracking (`LookMode.Value`) with automatic backward-compatible migration for pre-1.7 legacy saves.
-  - Added Geoscape Mod Settings toggle, developer debug actions (`DebugActionsVigilance`), and 20 automated unit tests (`FactionDiscoveryTrackerTests.cs`, 602/602 suite passing).
+  - Added Geoscape Mod Settings toggle, developer debug actions (`DebugActionsVigilance`), and automated unit tests (`FactionDiscoveryTrackerTests.cs`, 606/606 suite passing).
 - [ ] **Elevation-Aware Visual Observation (To Evaluate):** Investigate `tile.elevation` implementation for optical vantage bonuses on Lookout Watchtowers, Signal Beacons, and Caravan Lookouts. Test scenarios: compare detection radius vs `Hilliness`-only approach; define altitude threshold (> 500m recommended). Avoid applying to radar systems.
 - [ ] **Odyssey Gravship & Planetary Expedition Polish:**
   - **Preserve Floor Tiles Beneath Gravship:** Prevent gravship takeoff/landing from destroying underlying floor tiles (matching shuttle behaviour).

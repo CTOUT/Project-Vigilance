@@ -75,6 +75,27 @@ public class GeoscapeMod : Mod
         FactionDiscoveryTracker.IsEpistemicDiscoveryActiveHook = static () =>
             Settings.enableEpistemicFactionDiscovery &&
             GeoscapeRules.VisibilityMode != VisibilityMode.Omniscient;
+
+        IncursionInterceptionUtility.OnIncursionIntercepted -= HandleIncursionIntercepted;
+        IncursionInterceptionUtility.OnIncursionIntercepted += HandleIncursionIntercepted;
+        IncursionInterceptionUtility.OnAmbushSprung -= HandleAmbushSprung;
+        IncursionInterceptionUtility.OnAmbushSprung += HandleAmbushSprung;
+    }
+
+    private static void HandleIncursionIntercepted(WorldObject_Incursion incursion, Caravan caravan)
+    {
+        if (incursion?.Faction != null && incursion.Faction.def?.isPlayer != true)
+        {
+            FactionDiscoveryTracker.Instance?.Discover(incursion.Faction, "incursion_intercepted");
+        }
+    }
+
+    private static void HandleAmbushSprung(WorldObject_Incursion incursion, Caravan? caravan)
+    {
+        if (incursion?.Faction != null && incursion.Faction.def?.isPlayer != true)
+        {
+            FactionDiscoveryTracker.Instance?.Discover(incursion.Faction, "ambush_sprung");
+        }
     }
 
     private static float GetMaxGroundRadarRange(Map map)
