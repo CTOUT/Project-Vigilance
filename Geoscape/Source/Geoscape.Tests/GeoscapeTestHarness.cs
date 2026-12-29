@@ -7,6 +7,7 @@ using ProjectVigilance.Core;
 using ProjectVigilance.Core.Migration;
 using ProjectVigilance.Core.Modules;
 using ProjectVigilance.Geoscape;
+using ProjectVigilance.Geoscape.Landing;
 using ProjectVigilance.Geoscape.Orbital;
 using ProjectVigilance.Geoscape.Patches;
 using ProjectVigilance.Geoscape.Rules;
@@ -248,6 +249,7 @@ public static class GeoscapeTestHarness
 
         SensoryTerrainUtility.TargetMaskedOverride = null;
         WorldComponent_GravshipHoverTracker.ResetStaticStateForTesting();
+        GravshipTargetingCursorController.ResetState();
         SensoryTerrainUtility.VantageBonusOverride = null;
 
         SensoryDisruptionUtility.SolarFlareOverride = null;

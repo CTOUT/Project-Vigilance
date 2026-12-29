@@ -3,6 +3,7 @@ using HarmonyLib;
 using ProjectVigilance.Geoscape.Landing;
 using ProjectVigilance.Geoscape.World;
 using RimWorld;
+using RimWorld.Planet;
 using UnityEngine;
 using Verse;
 
@@ -85,12 +86,20 @@ public static class GravshipInteractivePlacement_Patches
             }
 
             IntVec3 cell = GravshipTargetingCursorController.RaycastMouseToCell(map);
+            Gravship? gravship = marker?.gravship;
+            IntVec2 dims = gravship?.Bounds.Size ?? new IntVec2(5, 5);
+            if (dims.x <= 0 || dims.z <= 0)
+            {
+                dims = new IntVec2(5, 5);
+            }
+            cell = GravshipTargetingCursorController.ClampCandidateToFootprintBounds(cell, dims, rot, map);
+
             GravshipFootprintClearanceReport report = GravshipTargetingCursorController.UpdateTargeting(
                 map,
                 cell,
                 rot,
                 marker,
-                marker?.gravship);
+                gravship);
 
             GravshipTargetingCursorController.RenderVisualPreview(cell, rot, map, report);
         }

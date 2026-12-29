@@ -202,11 +202,15 @@ public static class GravshipTargetingCursorController
             // 1. Valid Footprint Cells: Emerald Green border and subtle diagonal hatching
             if (report.ValidCells != null && report.ValidCells.Count > 0)
             {
-                Color validEdgeColor = new Color(0.15f, 0.95f, 0.2f, 0.95f);
-                Color validHatchColor = new Color(0.15f, 0.95f, 0.2f, 0.35f);
+                List<IntVec3> inBoundsValid = report.ValidCells.FindAll(c => c.InBounds(map));
+                if (inBoundsValid.Count > 0)
+                {
+                    Color validEdgeColor = new Color(0.15f, 0.95f, 0.2f, 0.95f);
+                    Color validHatchColor = new Color(0.15f, 0.95f, 0.2f, 0.35f);
 
-                GenDraw.DrawFieldEdges(report.ValidCells, validEdgeColor, null, null, 2900);
-                GenDraw.DrawDiagonalStripes(report.ValidCells, validHatchColor, null, 2900);
+                    GenDraw.DrawFieldEdges(inBoundsValid, validEdgeColor, null, null, 2900);
+                    GenDraw.DrawDiagonalStripes(inBoundsValid, validHatchColor, null, 2900);
+                }
             }
 
             // 2. Invalid Cells grouped by hazard category for differentiated visual warning
@@ -216,6 +220,11 @@ public static class GravshipTargetingCursorController
                 for (int i = 0; i < report.InvalidCells.Count; i++)
                 {
                     IntVec3 invalidCell = report.InvalidCells[i];
+                    if (!invalidCell.InBounds(map))
+                    {
+                        continue;
+                    }
+
                     GravshipClearanceStatus status = report.GetCellStatus(invalidCell);
                     if (!hazardGroups.TryGetValue(status, out List<IntVec3>? group))
                     {
@@ -239,14 +248,12 @@ public static class GravshipTargetingCursorController
             // 3. Thruster Exclusion Zone Cells: Flame Orange hazard outline
             if (report.ThrusterHazardCells != null && report.ThrusterHazardCells.Count > 0)
             {
-                Color thrusterColor = new Color(1f, 0.4f, 0.05f, 0.85f);
-                GenDraw.DrawFieldEdges(report.ThrusterHazardCells, thrusterColor, null, null, 2900);
-            }
-
-            // 4. Center Target Crosshair Highlight
-            if (targetCell.IsValid && map != null && targetCell.InBounds(map))
-            {
-                GenDraw.DrawTargetHighlight(targetCell);
+                List<IntVec3> inBoundsThrusters = report.ThrusterHazardCells.FindAll(c => c.InBounds(map));
+                if (inBoundsThrusters.Count > 0)
+                {
+                    Color thrusterColor = new Color(1f, 0.4f, 0.05f, 0.85f);
+                    GenDraw.DrawFieldEdges(inBoundsThrusters, thrusterColor, null, null, 2900);
+                }
             }
         }
         catch (TypeInitializationException)
@@ -422,6 +429,10 @@ public static class GravshipTargetingCursorController
         }
 
         State = GravshipTargetingState.Confirmed;
+        CurrentReport = null;
+        CurrentMap = null;
+        ActiveMarker = null;
+        ActiveGravship = null;
 
         string successMsg = VigilanceLoc.Tr(
             "PV_Gravship_LandingCoordinatesFinalized",
@@ -447,6 +458,10 @@ public static class GravshipTargetingCursorController
     {
         bool result = GravshipLandingWorkflowManager.PerformGracefulCancelLanding(controller);
         State = GravshipTargetingState.Cancelled;
+        CurrentReport = null;
+        CurrentMap = null;
+        ActiveMarker = null;
+        ActiveGravship = null;
         return result;
     }
 

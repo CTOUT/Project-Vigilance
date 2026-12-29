@@ -271,6 +271,10 @@ public sealed class GravshipInteractiveTargetingTests
 
         Assert.IsTrue(result);
         Assert.AreEqual(GravshipTargetingState.Confirmed, GravshipTargetingCursorController.State);
+        Assert.IsNull(GravshipTargetingCursorController.CurrentReport);
+        Assert.IsNull(GravshipTargetingCursorController.CurrentMap);
+        Assert.IsNull(GravshipTargetingCursorController.ActiveMarker);
+        Assert.IsNull(GravshipTargetingCursorController.ActiveGravship);
         Assert.IsFalse(WorldComponent_GravshipHoverTracker.IsHovering(ship));
         Assert.IsNull(LandingMarkerRef(controller));
     }
@@ -339,5 +343,49 @@ public sealed class GravshipInteractiveTargetingTests
         GravshipInteractivePlacement_Patches.Designator_MoveGravship_DesignateSingleCell_Patch.Postfix(designator, validCell);
 
         Assert.AreEqual(GravshipTargetingState.Confirmed, GravshipTargetingCursorController.State);
+    }
+
+    [TestMethod]
+    public void CancelTargeting_ClearsStaticReferencesAndRestoresOrbitHover()
+    {
+        Map map = CreateMockMap(80);
+        var controller = (WorldComponent_GravshipController)RuntimeHelpers.GetUninitializedObject(typeof(WorldComponent_GravshipController));
+        var marker = (GravshipLandingMarker)RuntimeHelpers.GetUninitializedObject(typeof(GravshipLandingMarker));
+        var ship = (Gravship)RuntimeHelpers.GetUninitializedObject(typeof(Gravship));
+        AccessTools.Field(typeof(WorldObject), "ID")?.SetValue(ship, 555);
+        marker.gravship = ship;
+        LandingMarkerRef(controller) = marker;
+        LandingMarkerSpawnedRef(controller) = true;
+
+        PlanetTile testTile = GeoscapeTestHarness.MakeTile(99);
+        AccessTools.Field(typeof(WorldObject), "tile")?.SetValue(ship, testTile);
+        ship.destinationTile = testTile;
+        controller.landingMap = map;
+
+        GravshipTargetingCursorController.UpdateTargeting(map, new IntVec3(40, 0, 40), Rot4.North, marker, ship);
+        Assert.IsNotNull(GravshipTargetingCursorController.CurrentMap);
+
+        bool cancelled = GravshipTargetingCursorController.CancelTargeting(controller);
+
+        Assert.IsTrue(cancelled);
+        Assert.AreEqual(GravshipTargetingState.Cancelled, GravshipTargetingCursorController.State);
+        Assert.IsNull(GravshipTargetingCursorController.CurrentMap);
+        Assert.IsNull(GravshipTargetingCursorController.ActiveMarker);
+        Assert.IsNull(GravshipTargetingCursorController.ActiveGravship);
+        Assert.IsNull(GravshipTargetingCursorController.CurrentReport);
+    }
+
+    [TestMethod]
+    public void GeoscapeTestHarness_ResetAllStaticState_ClearsTargetingCursorController()
+    {
+        Map map = CreateMockMap(50);
+        GravshipTargetingCursorController.UpdateTargeting(map, new IntVec3(25, 0, 25), Rot4.North);
+        Assert.AreEqual(GravshipTargetingState.Targeting, GravshipTargetingCursorController.State);
+
+        GeoscapeTestHarness.ResetAllStaticState();
+
+        Assert.AreEqual(GravshipTargetingState.Inactive, GravshipTargetingCursorController.State);
+        Assert.IsNull(GravshipTargetingCursorController.CurrentReport);
+        Assert.IsNull(GravshipTargetingCursorController.CurrentMap);
     }
 }
