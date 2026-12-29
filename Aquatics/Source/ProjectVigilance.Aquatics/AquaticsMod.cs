@@ -45,6 +45,12 @@ public class AquaticsMod : Mod
             SonarTraversalUtility.PopulateSonarCoverage(origin, radius, idRadius, covered, identified);
         };
 
+        VigilanceModuleManager.BathymetryEvaluationHook = tile =>
+        {
+            BathymetricTileData data = OceanicBathymetryUtility.EvaluateBathymetry(tile);
+            return (data.IsWaterCovered, data.DepthMeters, (int)data.Zone);
+        };
+
         VigilanceModuleManager.DeploySonarOutpostHook = tile =>
         {
             WorldObjectDef? def = DefDatabase<WorldObjectDef>.GetNamedSilentFail("Vigilance_ListeningPost_Sonar");
