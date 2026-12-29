@@ -275,6 +275,14 @@ public partial class GeoscapeSettings
             DrawGravshipStartIntelSelector(rightCol, odysseyActive);
             DrawToggleableCheckbox(
                 rightCol,
+                VigilanceLoc.Tr("PV_Settings_OdysseyInteractiveLanding", "Default Interactive Landing Placement"),
+                ref defaultInteractiveGravshipLanding,
+                VigilanceLoc.Tr(
+                    "PV_Settings_OdysseyInteractiveLanding_Desc",
+                    "Automatically enters interactive landing zone placement mode upon arriving at a sector, rather than locking to a fixed landing cell."),
+                odysseyActive);
+            DrawToggleableCheckbox(
+                rightCol,
                 VigilanceLoc.Tr("PV_Settings_TempAbandonedSettlement", "Timed Abandoned Settlement Cooldown"),
                 ref temporaryAbandonedSettlementCooldown,
                 VigilanceLoc.Tr(

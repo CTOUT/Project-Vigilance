@@ -247,6 +247,7 @@ public static class GeoscapeTestHarness
         SensoryManager.Instance = null;
 
         SensoryTerrainUtility.TargetMaskedOverride = null;
+        WorldComponent_GravshipHoverTracker.ResetStaticStateForTesting();
         SensoryTerrainUtility.VantageBonusOverride = null;
 
         SensoryDisruptionUtility.SolarFlareOverride = null;
