@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Modular Separation — Aquatic Operations Extraction (`Vigilance.Aquatics`):**
+  - Extracted coastal sonar infrastructure (`Geoscape_SonarArray`, `Vigilance_ListeningPost_Sonar`, `PlaceWorker_CoastalSonar`) from `ProjectVigilance.Geoscape` into standalone `ProjectVigilance.Aquatics` assembly with dedicated XML Defs and keyed localisation (`Aquatics_UI.xml`).
+  - Implemented the shared `ISensorProvider` contract in `ProjectVigilance.Core` (`ISensorProvider.cs`, `SensorCoverageResult`, `SensorCoverageSnapshot`, `SensorDomainFlags`) and decoupled `SensoryManager` callers using soft contract queries and `VigilanceModuleManager` hook delegates (`SonarDistanceHook`, `SonarCoverageHook`, `DeploySonarOutpostHook`, `BathymetryEvaluationHook`).
+  - Established oceanic bathymetry foundation (`IBathymetryProvider`, `OceanDepthZone`, `BathymetricTileData`, `OceanicBathymetryUtility`, `DefaultOceanBathymetryProvider`) supporting depth queries, acoustic propagation modifiers (Shelf 1.0×, Slope 1.25×, Abyssal Trench 0.75×), and headless test overrides.
+  - Added unit test suites (`SensorProviderContractTests.cs`, `OceanicBathymetryTests.cs`) validating contract queries, soft hook resolution, graceful fallback when Aquatics is unloaded, and Rule 12 zero circular or leaky assembly references across Core, Geoscape, Aquatics, Orbital, and Thermal, expanding passing unit tests to 623.
+
 - **Epistemic Faction Discovery & Contact Tracking (`FactionDiscoveryTracker`, `FactionEpistemicDiscoveryPatches`):**
   - Added epistemic boundary concealment: uncontacted non-player factions remain hidden from the planetary Factions diplomacy tab (`AllFactionsInViewOrder` scoped to `FactionUIUtility.DoWindowContents`, plus `AllFactionsVisibleInViewOrder`) and Comms Console target lists (`Building_CommsConsole.GetCommTargets`), while respecting the `DEV: Show all` override.
   - Added muted `+{N} unknown` rival indicator in the Factions tab `Enemy of:` column (`x = 614f` with row wrapping) when undiscovered factions are hostile to a visible faction.

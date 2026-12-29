@@ -4,9 +4,11 @@
 
 ### Milestone 1.7: Aquatic Operations, Faction Discovery & World Polish [ACTIVE ROADMAP]
 
-- [ ] **Modular Separation — Aquatic Operations Extraction (`Vigilance.Aquatics`):**
-  - Migrate Coastal Sonar (`SonarTraversalUtility`, `PlaceWorker_CoastalSonar`, `Geoscape_SonarArray`, `Vigilance_ListeningPost_Sonar`) out of `ProjectVigilance.Geoscape` into standalone `Vigilance.Aquatics` module.
-  - Establish soft contract boundaries via `ISensorProvider` and lay groundwork for oceanic bathymetry.
+- [x] **Modular Separation — Aquatic Operations Extraction (`Vigilance.Aquatics`):**
+  - Migrated Coastal Sonar (`SonarTraversalUtility`, `PlaceWorker_CoastalSonar`, `Geoscape_SonarArray`, `Vigilance_ListeningPost_Sonar`) out of `ProjectVigilance.Geoscape` into standalone `Vigilance.Aquatics` module (`ProjectVigilance.Aquatics.csproj`).
+  - Implemented `ISensorProvider` contract in `ProjectVigilance.Core` and decoupled Geoscape callers using soft contract queries (`CoversTile`, `IdentifiesTile`, `TryPopulateCoverage`) and `VigilanceModuleManager` soft hook delegates (`SonarDistanceHook`, `SonarCoverageHook`, `DeploySonarOutpostHook`, `BathymetryEvaluationHook`).
+  - Established oceanic bathymetry scaffolding (`IBathymetryProvider`, `OceanDepthZone`, `BathymetricTileData`, `OceanicBathymetryUtility`, `DefaultOceanBathymetryProvider`) laying groundwork for depth-aware acoustic propagation and USO evasion.
+  - Added comprehensive automated unit test suites (`SensorProviderContractTests.cs`, `OceanicBathymetryTests.cs`) enforcing zero circular or leaky assembly references across Core, Geoscape, Aquatics, Orbital, and Thermal, expanding the test suite to 623 passing tests.
 - [ ] **Engineering, Watchtower & Test Hygiene:**
   - [x] **`TestResults` Directory Hygiene:** Added `TestResults/` to `.gitignore`, redirected `VSTestResultsDirectory` into `build/TestResults/`, and removed 247 empty folders under `Geoscape/Source/Geoscape.Tests/TestResults`.
   - **5×7 Manned Watchtower Overhaul (Save-Compatible):** Reintroduce the `5×7` Wood/Stone/Metal watchtower (`docs/assets/watchtower_5x7/`) and manning interaction with clean savegame migration and full `PV_*` localisation.
