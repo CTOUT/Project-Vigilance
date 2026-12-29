@@ -20,7 +20,7 @@ lint:
     - grype@0.124.0
     - osv-scanner@2.8.1
     - actionlint@1.17.1
-    - checkov@3.4.18
+    - checkov@3.4.20
     - git-diff-check
     - markdownlint@0.50.1
     - oxipng@10.2.1
