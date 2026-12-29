@@ -33,6 +33,7 @@ This is a **standalone, zero-dependency framework mod** designed for RimWorld 1.
 - **Save/Load Resilient:** Fully serialised via `IExposable` (`Scribe_Values`, `Scribe_References`, `Scribe_Deep`) so ongoing incursions persist across saves.
 - **Configurable Mod Settings:** In-game options menu to toggle storyteller cooldown resets upon incursion arrival and adjust overland speed multipliers.
 - **Custom Visual Assets & Faction Livery Masks:** Dedicated orthographic sprites for battlescape sensory structures and neutral grayscale world markers multiplying cleanly with runtime `Faction.Color`.
+- **Epistemic Faction Discovery & Contact Tracking:** Conceals planetary factions from diplomacy views and comms console targeting until direct physical or communication contact occurs. World map settlement labels and inspector headers are masked with generic archetype placeholders (e.g. `"Unknown pirates"`). Factions are unmasked upon comms dialogue, caravan visitation or assault, or incoming hostile raids, with Scribe-safe `LookMode.Value` loadID persistence and automatic legacy save migration.
 - **Programmatic Thermal Integrity Engine:** Enforces non-combustible properties (`Flammability = 0`) across structural metals, sensory infrastructure, all-metal machinery, archotech gear, and Odyssey heavy bridges/substructures while preserving chemical batteries, wood bridges, and Bioferrite hulls.
 
 ---
@@ -61,7 +62,7 @@ Geoscape/
     │   ├── Thermal/          # Programmatic ThermalIntegrityPostDefProcessor audit engine
     │   ├── UI/               # Live tactical HUD radar scope preview & geometry helpers
     │   └── World/            # Incursion simulation, collision detection & skirmishes
-    └── Geoscape.Tests/       # Automated MSTest test suite (441 tests)
+    └── Geoscape.Tests/       # Automated MSTest test suite (602 tests)
 ```
 
 ---

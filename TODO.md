@@ -11,7 +11,12 @@
   - [x] **`TestResults` Directory Hygiene:** Added `TestResults/` to `.gitignore`, redirected `VSTestResultsDirectory` into `build/TestResults/`, and removed 247 empty folders under `Geoscape/Source/Geoscape.Tests/TestResults`.
   - **5×7 Manned Watchtower Overhaul (Save-Compatible):** Reintroduce the `5×7` Wood/Stone/Metal watchtower (`docs/assets/watchtower_5x7/`) and manning interaction with clean savegame migration and full `PV_*` localisation.
   - **Pre-Wave-4 Monolith Decomposition:** Split grandfathered `IncursionInterceptionUtility.cs` and `MapComponent_OverlandAmbush.cs` below the `1,200`-line ceiling.
-- [ ] **Epistemic Faction Discovery (Hidden Until First Contact):** Conceal planetary factions until first encountered — including on the New Game world-setup screen (showing faction archetype/type only, without revealing faction names until physical contact or intelligence discovery).
+- [x] **Epistemic Faction Discovery (Hidden Until First Contact) (`FactionDiscoveryTracker`, `FactionEpistemicDiscoveryPatches`):**
+  - Conceals non-player factions from planetary diplomacy (`FactionManager.AllFactionsVisibleInViewOrder`) and comms consoles (`Building_CommsConsole.GetCommTargets`) until first direct contact.
+  - Masks settlement inspection panes and world map labels with generic archetype titles (e.g. `"Unknown pirates"`, `"Unknown Civil Outlander Union"`) while preserving internal simulation references.
+  - Triggers discovery upon comms console dialogue (`Faction.TryOpenComms`), caravan visitation or assault (`CaravanArrivalAction_VisitSettlement`, `CaravanArrivalAction_AttackSettlement`), or hostile raid execution (`IncidentWorker_Raid.TryExecuteWorker`).
+  - Scribe-safe loadID tracking (`LookMode.Value`) with automatic backward-compatible migration for pre-1.7 legacy saves.
+  - Added Geoscape Mod Settings toggle, developer debug actions (`DebugActionsVigilance`), and 20 automated unit tests (`FactionDiscoveryTrackerTests.cs`, 602/602 suite passing).
 - [ ] **Elevation-Aware Visual Observation (To Evaluate):** Investigate `tile.elevation` implementation for optical vantage bonuses on Lookout Watchtowers, Signal Beacons, and Caravan Lookouts. Test scenarios: compare detection radius vs `Hilliness`-only approach; define altitude threshold (> 500m recommended). Avoid applying to radar systems.
 - [ ] **Odyssey Gravship & Planetary Expedition Polish:**
   - **Preserve Floor Tiles Beneath Gravship:** Prevent gravship takeoff/landing from destroying underlying floor tiles (matching shuttle behaviour).

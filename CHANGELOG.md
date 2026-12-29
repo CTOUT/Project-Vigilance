@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Epistemic Faction Discovery & Contact Tracking (`FactionDiscoveryTracker`, `FactionEpistemicDiscoveryPatches`):**
+  - Added epistemic boundary concealment: uncontacted non-player factions remain hidden from the planetary Factions diplomacy view (`FactionManager.AllFactionsVisibleInViewOrder`) and Comms Console target lists (`Building_CommsConsole.GetCommTargets`).
+  - Added settlement inspection pane and world map label masking: uncontacted faction bases show generic archetype placeholders (e.g. `"Unknown pirates"`, `"Unknown Civil Outlander Union"`) instead of omniscient faction names.
+  - Added multi-path discovery triggers: factions are unmasked when comms dialogue is initiated (`Faction.TryOpenComms`), when a player caravan arrives to visit or assault a settlement (`CaravanArrivalAction_VisitSettlement`, `CaravanArrivalAction_AttackSettlement`), or when a hostile raid executes against the player (`IncidentWorker_Raid.TryExecuteWorker`).
+  - Added Scribe-safe loadID tracking (`LookMode.Value`) with automatic backward-compatible legacy save migration (`pendingLegacyMigration`) uncovering all pre-existing factions on pre-1.7 saves.
+  - Added user-configurable toggle in Geoscape Mod Settings and developer debug actions in `DebugActionsVigilance.cs` (`Discover All Factions`, `Undiscover All Non-Player Factions`).
+  - Added 20 automated headless unit tests (`FactionDiscoveryTrackerTests.cs`) expanding the verified test suite to 602 tests.
+
 ## [0.6.0] - 2026-12-13
 
 ### Milestone 1.6: Planetary Expedition, Odyssey Synergy & World Integrity
