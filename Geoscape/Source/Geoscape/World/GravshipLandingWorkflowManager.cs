@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
 using ProjectVigilance.Core.Localization;
+using ProjectVigilance.Geoscape.Landing;
 using RimWorld;
 using RimWorld.Planet;
 using UnityEngine;
@@ -381,6 +382,18 @@ public static class GravshipLandingWorkflowManager
                 marker.BeginLanding(controller);
                 LandingMarkerRef(controller) = null;
                 SoundDefOf.Gravship_Land?.PlayOneShotOnCamera();
+            }
+            else if (Find.DesignatorManager?.SelectedDesignator == moveDes)
+            {
+                Map? landingMap = controller.landingMap ?? Find.CurrentMap;
+                IntVec3 targetCell = GravshipTargetingCursorController.TargetCell.IsValid
+                    ? GravshipTargetingCursorController.TargetCell
+                    : GravshipTargetingCursorController.RaycastMouseToCell(landingMap);
+                Rot4 rot = GravshipTargetingCursorController.TargetRotation;
+                if (!GravshipTargetingCursorController.FinalizeLanding(controller, marker, targetCell, rot, landingMap))
+                {
+                    Messages.Message("GravshipLandingMarkerNotPlaced".Translate(), MessageTypeDefOf.RejectInput);
+                }
             }
             else
             {

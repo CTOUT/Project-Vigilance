@@ -61,12 +61,26 @@ public static class GravshipFootprintValidator
         }
 
         Rot4 rot = rotationOverride ?? gravship.Rotation;
-        if (gravship.Foundations != null && gravship.Foundations.Count > 0)
+        try
         {
-            return GetFootprintCells(root, rot, gravship.Foundations.Keys);
+            if (gravship.Foundations != null && gravship.Foundations.Count > 0)
+            {
+                return GetFootprintCells(root, rot, gravship.Foundations.Keys);
+            }
+        }
+        catch (NullReferenceException)
+        {
         }
 
-        CellRect bounds = gravship.Bounds;
+        CellRect bounds = default;
+        try
+        {
+            bounds = gravship.Bounds;
+        }
+        catch (NullReferenceException)
+        {
+        }
+
         IntVec2 size = bounds.Size;
         if (size.x <= 0 || size.z <= 0)
         {
@@ -82,7 +96,14 @@ public static class GravshipFootprintValidator
     public static List<IntVec3> GetThrusterExclusionCells(Gravship gravship, IntVec3 root, Rot4? rotationOverride = null)
     {
         var result = new List<IntVec3>();
-        if (gravship?.ThrusterPlacements == null)
+        try
+        {
+            if (gravship?.ThrusterPlacements == null)
+            {
+                return result;
+            }
+        }
+        catch (NullReferenceException)
         {
             return result;
         }
