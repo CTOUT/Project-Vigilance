@@ -5,6 +5,7 @@ using RimWorld;
 using RimWorld.Planet;
 using UnityEngine;
 using Verse;
+using ProjectVigilance.Core.Modules;
 using ProjectVigilance.Geoscape.World;
 
 namespace ProjectVigilance.Geoscape.Sensory;
@@ -735,7 +736,14 @@ public partial class SensoryManager
         if (isSonar)
         {
             tmpSonarCoverageTileIds.Clear();
-            SonarTraversalUtility.PopulateSonarCoverage(centerTile, maxSteps, maxIdentificationRadius: 0, tmpSonarCoverageTileIds);
+            if (VigilanceModuleManager.SonarCoverageHook != null)
+            {
+                VigilanceModuleManager.SonarCoverageHook(centerTile, maxSteps, 0, tmpSonarCoverageTileIds, null);
+            }
+            else
+            {
+                SonarTraversalUtility.PopulateSonarCoverage(centerTile, maxSteps, maxIdentificationRadius: 0, tmpSonarCoverageTileIds);
+            }
             PlanetLayer? surfaceLayer = centerTile.Layer ?? Find.World?.grid?.Surface;
             foreach (int tileId in tmpSonarCoverageTileIds)
             {

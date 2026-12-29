@@ -416,15 +416,29 @@ public partial class SensoryManager : WorldComponent
         float maxRange = 0f;
         for (int i = 0; i < customSensors.Count; i++)
         {
-            if (customSensors[i] is CompRadar radar &&
-                radar.parent != null &&
-                !radar.parent.Destroyed &&
-                radar.parent.Map == map &&
-                radar.IsSensorActive &&
-                radar.IsTechnological &&
-                !radar.IsOceanicSonar)
+            ISensorProvider sensor = customSensors[i];
+            if (!sensor.IsSensorActive || !sensor.IsTechnological || sensor.IsOceanicSonar)
             {
-                float range = radar.DetectionRadiusInTiles;
+                continue;
+            }
+
+            Map? sensorMap = null;
+            if (sensor is ThingComp comp && comp.parent != null && !comp.parent.Destroyed)
+            {
+                sensorMap = comp.parent.Map;
+            }
+            else if (sensor is Thing thing && !thing.Destroyed)
+            {
+                sensorMap = thing.Map;
+            }
+            else if (sensor.Source is MapParent mapParent)
+            {
+                sensorMap = mapParent.Map;
+            }
+
+            if (sensorMap == map)
+            {
+                float range = sensor.DetectionRadiusInTiles;
                 if (range > maxRange)
                 {
                     maxRange = range;
@@ -525,11 +539,11 @@ public partial class SensoryManager : WorldComponent
             var all = Find.World.worldObjects.AllWorldObjects;
             for (int i = 0; i < all.Count; i++)
             {
-                if (all[i] is WorldObject_ListeningPost post && (Find.World == null || post.Spawned) && !post.Destroyed && !customSensors.Contains(post))
+                if (all[i] is ISensorProvider provider && all[i] is WorldObject wo && (Find.World == null || wo.Spawned) && !wo.Destroyed && !customSensors.Contains(provider))
                 {
-                    if (post.Faction == null || post.Faction.IsPlayer)
+                    if (wo.Faction == null || wo.Faction.IsPlayer)
                     {
-                        customSensors.Add(post);
+                        customSensors.Add(provider);
                     }
                 }
             }

@@ -5,6 +5,7 @@ using RimWorld;
 using RimWorld.Planet;
 using UnityEngine;
 using Verse;
+using ProjectVigilance.Core.Modules;
 using ProjectVigilance.Geoscape.World;
 
 namespace ProjectVigilance.Geoscape.Sensory;
@@ -1024,7 +1025,7 @@ public class WorldObject_ListeningPost : WorldObject, ISensorProvider
     /// Instantiates a new player-owned listening post, signal beacon, or sonar station in construction state
     /// and adds it to the world objects holder.
     /// </summary>
-    public static WorldObject_ListeningPost SpawnNewOutpost(
+    public static WorldObject_ListeningPost? SpawnNewOutpost(
         PlanetTile tile,
         ListeningPostKind kind,
         ThingDef? stuffDef = null,
@@ -1038,18 +1039,30 @@ public class WorldObject_ListeningPost : WorldObject, ISensorProvider
             _ => "Vigilance_ListeningPost_Automated"
         };
 
+        if (kind == ListeningPostKind.AutomatedSonar && VigilanceModuleManager.DeploySonarOutpostHook != null)
+        {
+            VigilanceModuleManager.DeploySonarOutpost(tile);
+            return null;
+        }
+
         WorldObjectDef def = kind == ListeningPostKind.AutomatedSonar
             ? (DefDatabase<WorldObjectDef>.GetNamedSilentFail(defName) ?? DefDatabase<WorldObjectDef>.GetNamed("Vigilance_ListeningPost_Automated"))
             : DefDatabase<WorldObjectDef>.GetNamed(defName);
 
-        var post = (WorldObject_ListeningPost)WorldObjectMaker.MakeWorldObject(def);
-        post.Tile = tile;
-        post.SetFaction(Faction.OfPlayer);
-        post.Kind = kind;
-        post.stuffDef = stuffDef;
-        post.StartConstruction(constructionTicks);
-        (targetWorldObjects ?? Find.World?.worldObjects)?.Add(post);
-        return post;
+        var wo = WorldObjectMaker.MakeWorldObject(def);
+        wo.Tile = tile;
+        wo.SetFaction(Faction.OfPlayer);
+        if (wo is WorldObject_ListeningPost post)
+        {
+            post.Kind = kind;
+            post.stuffDef = stuffDef;
+            post.StartConstruction(constructionTicks);
+            (targetWorldObjects ?? Find.World?.worldObjects)?.Add(post);
+            return post;
+        }
+
+        (targetWorldObjects ?? Find.World?.worldObjects)?.Add(wo);
+        return null;
     }
 
     #endregion

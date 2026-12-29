@@ -5,6 +5,7 @@ using RimWorld;
 using RimWorld.Planet;
 using UnityEngine;
 using Verse;
+using ProjectVigilance.Core.Modules;
 using ProjectVigilance.Geoscape.World;
 
 namespace ProjectVigilance.Geoscape.Sensory;
@@ -302,32 +303,19 @@ public partial class SensoryManager
         for (int i = 0; i < sensors.Count; i++)
         {
             ISensorProvider sensor = sensors[i];
-            if (sensor.SensorTile.Valid && (Find.World?.grid == null || sensor.SensorTile.Layer == tile.Layer))
+            if (sensor.CoversTile(tile))
             {
-                if (sensor.IsOceanicSonar)
-                {
-                    if (SonarTraversalUtility.IsTileWaterCovered(tile))
-                    {
-                        int sonarMaxSteps = Mathf.Max(1, Mathf.RoundToInt(sensor.DetectionRadiusInTiles));
-                        if (SonarTraversalUtility.TryGetSonarDetectionDistance(sensor.SensorTile, tile, sonarMaxSteps, out _))
-                        {
-                            return true;
-                        }
-                    }
-                }
-                else
-                {
-                    int maxSteps = Mathf.Max(1, Mathf.RoundToInt(sensor.DetectionRadiusInTiles));
-                    if (Find.World?.grid != null && Find.World.grid.TraversalDistanceBetween(sensor.SensorTile, tile, passImpassable: true, maxDist: maxSteps) <= maxSteps)
-                    {
-                        return true;
-                    }
-                }
+                return true;
             }
         }
 
         return false;
     }
+
+    /// <summary>
+    /// Evaluates whether any active sensor currently covers <paramref name="tile"/> in detection range.
+    /// </summary>
+    public bool HasTileInDetectionRange(PlanetTile tile) => HasActiveVision(tile);
 
     public bool HasActiveIdentification(PlanetTile tile)
     {
@@ -360,38 +348,19 @@ public partial class SensoryManager
         for (int i = 0; i < sensors.Count; i++)
         {
             ISensorProvider sensor = sensors[i];
-            int idSteps = sensor.MaxIntelligenceTier >= IntelligenceTier.Classified
-                ? sensor.IdentificationRadiusInTiles
-                : 0;
-            if (idSteps > 0 && sensor.SensorTile.Valid && (Find.World?.grid == null || sensor.SensorTile.Layer == tile.Layer))
+            if (sensor.IdentifiesTile(tile))
             {
-                if (sensor.IsOceanicSonar)
-                {
-                    if (SonarTraversalUtility.IsTileWaterCovered(tile))
-                    {
-                        if (SonarTraversalUtility.TryGetSonarDetectionDistance(sensor.SensorTile, tile, idSteps, out _))
-                        {
-                            return true;
-                        }
-                    }
-                }
-                else
-                {
-                    int dist = DistanceCalculationOverride != null
-                        ? DistanceCalculationOverride(sensor.SensorTile, tile, idSteps)
-                        : (Find.World?.grid != null
-                            ? Find.World.grid.TraversalDistanceBetween(sensor.SensorTile, tile, passImpassable: true, maxDist: idSteps)
-                            : Math.Abs(sensor.SensorTile.tileId - tile.tileId));
-                    if (dist <= idSteps)
-                    {
-                        return true;
-                    }
-                }
+                return true;
             }
         }
 
         return false;
     }
+
+    /// <summary>
+    /// Evaluates whether any active sensor currently covers <paramref name="tile"/> in identification range.
+    /// </summary>
+    public bool HasTileInIdentificationRange(PlanetTile tile) => HasActiveIdentification(tile);
 
     /// <summary>
     /// Optional hook for overriding neighbour expansion during topological BFS in unit tests.
@@ -479,40 +448,9 @@ public partial class SensoryManager
                 continue;
             }
 
-            int maxSteps = Mathf.Max(1, Mathf.RoundToInt(sensor.DetectionRadiusInTiles));
-            if (sensor.IsOceanicSonar)
+            if (sensor.CoversTile(tile))
             {
-                if (SonarTraversalUtility.IsTileWaterCovered(tile) &&
-                    SonarTraversalUtility.TryGetSonarDetectionDistance(sensor.SensorTile, tile, maxSteps, out _))
-                {
-                    domains |= SensorDomainFlags.Sonar;
-                }
-            }
-            else
-            {
-                int dist;
-                if (DistanceCalculationOverride != null)
-                {
-                    dist = DistanceCalculationOverride(sensor.SensorTile, tile, maxSteps);
-                }
-                else
-                {
-                    try
-                    {
-                        dist = Find.World?.grid != null
-                            ? Find.World.grid.TraversalDistanceBetween(sensor.SensorTile, tile, passImpassable: true, maxDist: maxSteps)
-                            : Math.Abs(sensor.SensorTile.tileId - tile.tileId);
-                    }
-                    catch
-                    {
-                        dist = int.MaxValue;
-                    }
-                }
-
-                if (dist <= maxSteps)
-                {
-                    domains |= GetSensorDomain(sensor);
-                }
+                domains |= sensor.SensorDomain;
             }
         }
 
@@ -523,6 +461,11 @@ public partial class SensoryManager
 
         return domains;
     }
+
+    /// <summary>
+    /// Returns all active sensory domains currently covering <paramref name="tile"/>.
+    /// </summary>
+    public SensorDomainFlags GetActiveSensorDomains(PlanetTile tile) => GetActiveDomainsForTile(tile);
 
     /// <summary>
     /// Returns all active sensory domains currently capable of detecting <paramref name="target"/>.
@@ -654,17 +597,27 @@ public partial class SensoryManager
             : 0;
         SensorDomainFlags sensorDomain = GetSensorDomain(sensor);
 
-        if (sensor.IsOceanicSonar)
+        if (sensor.IsOceanicSonar || sensor.SensorDomain == SensorDomainFlags.Sonar)
         {
             if (outTileDomains != null)
             {
                 tmpSonarCoverageTileIds.Clear();
-                SonarTraversalUtility.PopulateSonarCoverage(
-                    centerTile,
-                    radiusSteps,
-                    idRadiusSteps,
-                    tmpSonarCoverageTileIds,
-                    outIdentifiedTileIds);
+                if (!sensor.TryPopulateCoverage(tmpSonarCoverageTileIds, outIdentifiedTileIds))
+                {
+                    if (VigilanceModuleManager.SonarCoverageHook != null)
+                    {
+                        VigilanceModuleManager.SonarCoverageHook(centerTile, radiusSteps, idRadiusSteps, tmpSonarCoverageTileIds, outIdentifiedTileIds);
+                    }
+                    else
+                    {
+                        SonarTraversalUtility.PopulateSonarCoverage(
+                            centerTile,
+                            radiusSteps,
+                            idRadiusSteps,
+                            tmpSonarCoverageTileIds,
+                            outIdentifiedTileIds);
+                    }
+                }
 
                 foreach (int waterTileId in tmpSonarCoverageTileIds)
                 {
@@ -676,12 +629,22 @@ public partial class SensoryManager
             }
             else
             {
-                SonarTraversalUtility.PopulateSonarCoverage(
-                    centerTile,
-                    radiusSteps,
-                    idRadiusSteps,
-                    outTileIds,
-                    outIdentifiedTileIds);
+                if (!sensor.TryPopulateCoverage(outTileIds, outIdentifiedTileIds))
+                {
+                    if (VigilanceModuleManager.SonarCoverageHook != null)
+                    {
+                        VigilanceModuleManager.SonarCoverageHook(centerTile, radiusSteps, idRadiusSteps, outTileIds, outIdentifiedTileIds);
+                    }
+                    else
+                    {
+                        SonarTraversalUtility.PopulateSonarCoverage(
+                            centerTile,
+                            radiusSteps,
+                            idRadiusSteps,
+                            outTileIds,
+                            outIdentifiedTileIds);
+                    }
+                }
             }
             return;
         }

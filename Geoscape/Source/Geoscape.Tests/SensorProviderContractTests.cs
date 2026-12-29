@@ -247,4 +247,76 @@ public sealed class SensorProviderContractTests : GeoscapeTestBase
         Assert.IsTrue(coveredSet.Contains(202));
         Assert.IsTrue(identifiedSet.Contains(201));
     }
+
+    [TestMethod]
+    public void SensoryManager_HasTileInDetectionAndIdentificationRange_RoutesThroughISensorProvider()
+    {
+        var sensory = new SensoryManager(null!);
+        SensoryManager.Instance = sensory;
+
+        var center = MakeTile(300);
+        var targetTile = MakeTile(305);
+
+        var provider = new TestSensorProvider
+        {
+            SensorTile = center,
+            DetectionRadiusInTiles = 10f,
+            IdentificationRadiusInTiles = 6,
+            MaxIntelligenceTier = IntelligenceTier.Classified,
+            IsSensorActive = true
+        };
+
+        sensory.RegisterSensor(provider);
+
+        VigilanceModuleManager.DistanceCalculationOverrideHook = (from, to, max) =>
+            to.tileId == targetTile.tileId ? 4 : 20;
+
+        Assert.IsTrue(sensory.HasTileInDetectionRange(targetTile));
+        Assert.IsTrue(sensory.HasTileInIdentificationRange(targetTile));
+
+        var outOfRange = MakeTile(320);
+        Assert.IsFalse(sensory.HasTileInDetectionRange(outOfRange));
+        Assert.IsFalse(sensory.HasTileInIdentificationRange(outOfRange));
+
+        SensoryManager.Instance = null;
+    }
+
+    [TestMethod]
+    public void SensoryManager_GetActiveSensorDomains_RoutesThroughISensorProvider()
+    {
+        var sensory = new SensoryManager(null!);
+        SensoryManager.Instance = sensory;
+
+        var radarOrigin = MakeTile(10);
+        var sonarOrigin = MakeTile(20);
+        var sharedTarget = MakeTile(15);
+
+        var radarSensor = new TestSensorProvider
+        {
+            SensorTile = radarOrigin,
+            DetectionRadiusInTiles = 10f,
+            IsTechnological = true,
+            IsOceanicSonar = false
+        };
+
+        var sonarSensor = new TestSensorProvider
+        {
+            SensorTile = sonarOrigin,
+            DetectionRadiusInTiles = 10f,
+            IsTechnological = true,
+            IsOceanicSonar = true
+        };
+
+        sensory.RegisterSensor(radarSensor);
+        sensory.RegisterSensor(sonarSensor);
+
+        VigilanceModuleManager.DistanceCalculationOverrideHook = (from, to, max) => 5;
+        VigilanceModuleManager.SonarDistanceHook = (from, to, max) => (true, 5);
+
+        SensorDomainFlags domains = sensory.GetActiveSensorDomains(sharedTarget);
+        Assert.IsTrue((domains & SensorDomainFlags.Radar) != 0, "Should include Radar domain");
+        Assert.IsTrue((domains & SensorDomainFlags.Sonar) != 0, "Should include Sonar domain");
+
+        SensoryManager.Instance = null;
+    }
 }
