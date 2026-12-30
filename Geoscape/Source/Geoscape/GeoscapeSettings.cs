@@ -94,6 +94,7 @@ public partial class GeoscapeSettings : ModSettings
     public bool enableEpistemicFactionDiscovery = true;
     public bool nonDestructiveGravcoreTakeoff = true;
     public bool preserveUnanchoredColoniesOnTakeoff = true;
+    public bool preserveFloorsUnderGravship = true;
     public bool enableBlindFlightDiversion = true;
     public GravshipStartIntelMode gravshipStartIntelMode = GravshipStartIntelMode.PartialFlightPath;
     public bool temporaryAbandonedSettlementCooldown = true;
@@ -271,6 +272,7 @@ public partial class GeoscapeSettings : ModSettings
         Scribe_Values.Look(ref enableEpistemicFactionDiscovery, "enableEpistemicFactionDiscovery", true);
         Scribe_Values.Look(ref nonDestructiveGravcoreTakeoff, "nonDestructiveGravcoreTakeoff", true);
         Scribe_Values.Look(ref preserveUnanchoredColoniesOnTakeoff, "preserveUnanchoredColoniesOnTakeoff", true);
+        Scribe_Values.Look(ref preserveFloorsUnderGravship, "preserveFloorsUnderGravship", true);
         Scribe_Values.Look(ref enableBlindFlightDiversion, "enableBlindFlightDiversion", true);
         Scribe_Values.Look(ref gravshipStartIntelMode, "gravshipStartIntelMode", GravshipStartIntelMode.PartialFlightPath);
         Scribe_Values.Look(ref temporaryAbandonedSettlementCooldown, "temporaryAbandonedSettlementCooldown", true);
@@ -654,6 +656,7 @@ public partial class GeoscapeSettings : ModSettings
         maxContextualColoniesShown = 2;
         nonDestructiveGravcoreTakeoff = true;
         preserveUnanchoredColoniesOnTakeoff = true;
+        preserveFloorsUnderGravship = true;
         enableBlindFlightDiversion = true;
         gravshipStartIntelMode = GravshipStartIntelMode.PartialFlightPath;
         temporaryAbandonedSettlementCooldown = true;

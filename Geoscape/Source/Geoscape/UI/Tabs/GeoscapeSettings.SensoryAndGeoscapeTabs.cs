@@ -265,6 +265,15 @@ public partial class GeoscapeSettings
 
             DrawToggleableCheckbox(
                 rightCol,
+                VigilanceLoc.Tr("PV_Settings_OdysseyPreserveFloors", "Preserve Floor Tiles Under Gravships"),
+                ref preserveFloorsUnderGravship,
+                VigilanceLoc.Tr(
+                    "PV_Settings_OdysseyPreserveFloors_Desc",
+                    "Prevents gravship landings and takeoffs from destroying or reverting constructed floor tiles underneath the hull, matching shuttle behaviour."),
+                odysseyActive);
+
+            DrawToggleableCheckbox(
+                rightCol,
                 VigilanceLoc.Tr("PV_Settings_OdysseyBlindFlightDiversion", "Blind Shrouded Landing Diversion"),
                 ref enableBlindFlightDiversion,
                 VigilanceLoc.Tr(
