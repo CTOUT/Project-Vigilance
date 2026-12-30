@@ -248,6 +248,8 @@ public static class GeoscapeTestHarness
 
         SensoryTerrainUtility.TargetMaskedOverride = null;
         SensoryTerrainUtility.VantageBonusOverride = null;
+        SensoryTerrainUtility.TileElevationOverride = null;
+        SensoryTerrainUtility.ActiveVantageModel = SensoryTerrainUtility.VantageModel.HillinessOnly;
 
         SensoryDisruptionUtility.SolarFlareOverride = null;
         SensoryDisruptionUtility.EclipseOverride = null;
