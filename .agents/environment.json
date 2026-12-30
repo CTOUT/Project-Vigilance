@@ -1,0 +1,3 @@
+{
+  "install": "npm ci --ignore-scripts && dotnet restore Geoscape/Source/Geoscape.slnx"
+}
