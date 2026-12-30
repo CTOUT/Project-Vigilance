@@ -24,6 +24,8 @@
   <PV_Settings_ThermalIntegrityAudit_Desc>Automatically enforces non-combustible properties on metals, stone, and structural components at startup.</PV_Settings_ThermalIntegrityAudit_Desc>
   <PV_Settings_OptimisticDetours>Optimistic Caravan Detours</PV_Settings_OptimisticDetours>
   <PV_Settings_OptimisticDetours_Desc>Caravans plot paths assuming unmapped fog-of-war sectors are passable, repathing dynamically when impassable terrain is discovered.</PV_Settings_OptimisticDetours_Desc>
+  <PV_Settings_AllowStartingSuppliesByDefault>Allow Starting Supplies by Default</PV_Settings_AllowStartingSuppliesByDefault>
+  <PV_Settings_AllowStartingSuppliesByDefault_Desc>Automatically un-forbids starting scenario supplies and drop pods arriving with colonists on landfall, keeping ancient ruins and ambient map scatter forbidden.</PV_Settings_AllowStartingSuppliesByDefault_Desc>
   <PV_Settings_InterFactionCollisions>Inter-Faction Overland Collisions</PV_Settings_InterFactionCollisions>
   <PV_Settings_InterFactionCollisions_Desc>Simulates background encounters and skirmishes when rival NPC incursions cross paths on the globe.</PV_Settings_InterFactionCollisions_Desc>
   <PV_Settings_EpistemicFactionDiscovery>Epistemic Faction Discovery</PV_Settings_EpistemicFactionDiscovery>

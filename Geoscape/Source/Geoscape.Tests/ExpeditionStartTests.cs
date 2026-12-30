@@ -1,12 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using HarmonyLib;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using ProjectVigilance.Geoscape;
 using ProjectVigilance.Geoscape.Expedition;
 using ProjectVigilance.Geoscape.Patches;
 using ProjectVigilance.Geoscape.Rules;
 using RimWorld;
+using Verse;
 
 namespace Geoscape.Tests;
 
@@ -379,5 +381,112 @@ public sealed class ExpeditionStartTests
         CollectionAssert.Contains(split.KitIndices, 4);
         CollectionAssert.Contains(split.ReserveIndices, 2);
         CollectionAssert.Contains(split.ReserveIndices, 3);
+    }
+
+    [TestMethod]
+    public void ExpeditionStartingSuppliesUtility_ShouldForbidStartingDropPods_FollowsSettings()
+    {
+        GeoscapeMod.Settings.allowStartingSuppliesByDefault = true;
+        Assert.IsFalse(ExpeditionStartingSuppliesUtility.ShouldForbidStartingDropPods());
+
+        GeoscapeMod.Settings.allowStartingSuppliesByDefault = false;
+        Assert.IsTrue(ExpeditionStartingSuppliesUtility.ShouldForbidStartingDropPods());
+
+        GeoscapeMod.Settings.allowStartingSuppliesByDefault = true;
+    }
+
+    [TestMethod]
+    public void ExpeditionStartingSuppliesUtility_ShouldForbidScatteredThing_OnlyAllowsNearPlayerStart()
+    {
+        GenStep_ScatterThings nearStep = (GenStep_ScatterThings)RuntimeHelpers.GetUninitializedObject(typeof(GenStep_ScatterThings));
+        nearStep.nearPlayerStart = true;
+
+        GenStep_ScatterThings ruinsStep = (GenStep_ScatterThings)RuntimeHelpers.GetUninitializedObject(typeof(GenStep_ScatterThings));
+        ruinsStep.nearPlayerStart = false;
+
+        GeoscapeMod.Settings.allowStartingSuppliesByDefault = true;
+        Assert.IsFalse(ExpeditionStartingSuppliesUtility.ShouldForbidScatteredThing(nearStep), "Starting scatter near player start should be allowed.");
+        Assert.IsTrue(ExpeditionStartingSuppliesUtility.ShouldForbidScatteredThing(ruinsStep), "Ruins, shrines, and ambient scatter must remain forbidden.");
+        Assert.IsTrue(ExpeditionStartingSuppliesUtility.ShouldForbidScatteredThing(null), "Null step should remain forbidden by default.");
+
+        GeoscapeMod.Settings.allowStartingSuppliesByDefault = false;
+        Assert.IsTrue(ExpeditionStartingSuppliesUtility.ShouldForbidScatteredThing(nearStep), "When setting disabled, nearPlayerStart items should remain forbidden.");
+        Assert.IsTrue(ExpeditionStartingSuppliesUtility.ShouldForbidScatteredThing(ruinsStep));
+
+        GeoscapeMod.Settings.allowStartingSuppliesByDefault = true;
+    }
+
+    [TestMethod]
+    public void ExpeditionStartingSuppliesUtility_UnforbidStartingSupplies_ClearsForbiddenOnAllItems()
+    {
+        ThingWithComps item1 = (ThingWithComps)RuntimeHelpers.GetUninitializedObject(typeof(ThingWithComps));
+        CompForbiddable comp1 = (CompForbiddable)RuntimeHelpers.GetUninitializedObject(typeof(CompForbiddable));
+        comp1.parent = item1;
+        HarmonyLib.AccessTools.Field(typeof(ThingWithComps), "comps")?.SetValue(item1, new List<ThingComp> { comp1 });
+        item1.SetForbidden(true, false);
+
+        ThingWithComps item2 = (ThingWithComps)RuntimeHelpers.GetUninitializedObject(typeof(ThingWithComps));
+        CompForbiddable comp2 = (CompForbiddable)RuntimeHelpers.GetUninitializedObject(typeof(CompForbiddable));
+        comp2.parent = item2;
+        HarmonyLib.AccessTools.Field(typeof(ThingWithComps), "comps")?.SetValue(item2, new List<ThingComp> { comp2 });
+        item2.SetForbidden(true, false);
+
+        Assert.IsTrue(comp1.Forbidden);
+        Assert.IsTrue(comp2.Forbidden);
+
+        List<Thing> startingItems = new() { item1, item2 };
+        ExpeditionStartingSuppliesUtility.UnforbidStartingSupplies(null, startingItems);
+
+        Assert.IsFalse(comp1.Forbidden, "Item 1 should be unforbidden.");
+        Assert.IsFalse(comp2.Forbidden, "Item 2 should be unforbidden.");
+    }
+
+    [TestMethod]
+    public void ExpeditionStartingSuppliesUtility_UnforbidStartingSupplies_DisabledSetting_PreservesForbidden()
+    {
+        ThingWithComps item = (ThingWithComps)RuntimeHelpers.GetUninitializedObject(typeof(ThingWithComps));
+        CompForbiddable comp = (CompForbiddable)RuntimeHelpers.GetUninitializedObject(typeof(CompForbiddable));
+        comp.parent = item;
+        HarmonyLib.AccessTools.Field(typeof(ThingWithComps), "comps")?.SetValue(item, new List<ThingComp> { comp });
+        item.SetForbidden(true, false);
+
+        GeoscapeMod.Settings.allowStartingSuppliesByDefault = false;
+
+        List<Thing> startingItems = new() { item };
+        ExpeditionStartingSuppliesUtility.UnforbidStartingSupplies(null, startingItems);
+
+        Assert.IsTrue(comp.Forbidden, "Item should remain forbidden when allowStartingSuppliesByDefault is false.");
+
+        GeoscapeMod.Settings.allowStartingSuppliesByDefault = true;
+    }
+
+    [TestMethod]
+    public void ExpeditionStartingSuppliesUtility_Transpilers_SuccessfullyModifyBytecode()
+    {
+        var dropPodsMethod = typeof(ScenPart_PlayerPawnsArriveMethod).GetMethod("DoDropPods", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        Assert.IsNotNull(dropPodsMethod);
+        var origDropPods = HarmonyLib.PatchProcessor.GetOriginalInstructions(dropPodsMethod);
+        var transpiledDropPods = new List<HarmonyLib.CodeInstruction>(
+            ExpeditionStartAndClaim_Patch.ScenPart_PlayerPawnsArriveMethod_DoDropPods_Patch.Transpiler(origDropPods));
+
+        System.Reflection.MethodInfo shouldForbidDropPods = HarmonyLib.AccessTools.Method(
+            typeof(ExpeditionStartingSuppliesUtility),
+            nameof(ExpeditionStartingSuppliesUtility.ShouldForbidStartingDropPods));
+
+        bool foundDropPodsCall = transpiledDropPods.Exists(i => (i.operand as System.Reflection.MethodInfo) == shouldForbidDropPods);
+        Assert.IsTrue(foundDropPodsCall, "DoDropPods transpiler must inject call to ShouldForbidStartingDropPods.");
+
+        var scatterAtMethod = typeof(GenStep_ScatterThings).GetMethod("ScatterAt", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        Assert.IsNotNull(scatterAtMethod);
+        var origScatterAt = HarmonyLib.PatchProcessor.GetOriginalInstructions(scatterAtMethod);
+        var transpiledScatterAt = new List<HarmonyLib.CodeInstruction>(
+            ExpeditionStartAndClaim_Patch.GenStep_ScatterThings_ScatterAt_Patch.Transpiler(origScatterAt));
+
+        System.Reflection.MethodInfo shouldForbidScatteredThing = HarmonyLib.AccessTools.Method(
+            typeof(ExpeditionStartingSuppliesUtility),
+            nameof(ExpeditionStartingSuppliesUtility.ShouldForbidScatteredThing));
+
+        bool foundScatterAtCall = transpiledScatterAt.Exists(i => (i.operand as System.Reflection.MethodInfo) == shouldForbidScatteredThing);
+        Assert.IsTrue(foundScatterAtCall, "ScatterAt transpiler must inject call to ShouldForbidScatteredThing.");
     }
 }

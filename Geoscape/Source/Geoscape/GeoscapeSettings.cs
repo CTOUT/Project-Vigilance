@@ -81,6 +81,7 @@ public partial class GeoscapeSettings : ModSettings
     public ExpeditionStartMode expeditionStartMode = ExpeditionStartMode.Disabled;
     public float expeditionKitCarryFraction = 0.60f;
     public int expeditionBeaconCooldownDays = 3;
+    public bool allowStartingSuppliesByDefault = true;
     public bool applySettingsToDevQuicktest = false;
     public List<string> blindLandingExcludedBiomes = new();
     public bool enableOverlappingEntitySelectionMenu = true;
@@ -257,6 +258,7 @@ public partial class GeoscapeSettings : ModSettings
         expeditionKitCarryFraction = Mathf.Clamp(expeditionKitCarryFraction, 0.25f, 1.0f);
         Scribe_Values.Look(ref expeditionBeaconCooldownDays, "expeditionBeaconCooldownDays", 3);
         expeditionBeaconCooldownDays = Mathf.Clamp(expeditionBeaconCooldownDays, 1, 10);
+        Scribe_Values.Look(ref allowStartingSuppliesByDefault, "allowStartingSuppliesByDefault", true);
         Scribe_Values.Look(ref applySettingsToDevQuicktest, "applySettingsToDevQuicktest", false);
         Scribe_Collections.Look(ref blindLandingExcludedBiomes, "blindLandingExcludedBiomes", LookMode.Value);
         blindLandingExcludedBiomes ??= new List<string>();
@@ -644,6 +646,7 @@ public partial class GeoscapeSettings : ModSettings
         expeditionStartMode = ExpeditionStartMode.Disabled;
         expeditionKitCarryFraction = 0.60f;
         expeditionBeaconCooldownDays = 3;
+        allowStartingSuppliesByDefault = true;
         applySettingsToDevQuicktest = false;
         blindLandingExcludedBiomes ??= new List<string>();
         blindLandingExcludedBiomes.Clear();
