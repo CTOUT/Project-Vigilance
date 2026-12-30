@@ -110,7 +110,8 @@ public static class SensoryTerrainUtility
         if (idSteps > 0 && travDist <= idSteps)
         {
             int sigintRadius = sensor.SigintPenetrationRadiusInTiles;
-            bool penetratesMasking = sensor.PenetratesTerrainMasking && (sigintRadius <= 0 || travDist <= sigintRadius);
+            bool penetratesMasking = (sensor.PenetratesTerrainMasking && (sigintRadius <= 0 || travDist <= sigintRadius))
+                || (sensor.CanRevealStealth && travDist <= idSteps);
 
             // Close-range sightlines (travDist <= 1, immediate hex and adjacent) cannot be concealed by mountain masking.
             // Distant rugged valleys (travDist > 1) delay classification until entering open ground or penetrated by SIGINT.

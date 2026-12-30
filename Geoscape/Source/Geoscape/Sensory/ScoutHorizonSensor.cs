@@ -41,6 +41,26 @@ public class ScoutHorizonSensor : ISensorProvider
         }
     }
 
+    private static Map? SafeGetMap(WorldObject? worldObject)
+    {
+        if (worldObject is MapParent mapParent && Find.Maps != null)
+        {
+            try
+            {
+                if (mapParent.HasMap)
+                {
+                    return mapParent.Map;
+                }
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        return null;
+    }
+
     public WorldObject Source => parentObject;
     public bool IsColony => isColony;
     public bool IsStationary => isColony || parentObject is MapParent;
@@ -134,6 +154,16 @@ public class ScoutHorizonSensor : ISensorProvider
             float baseRadius = (isColony
                 ? GeoscapeRules.ColonyScoutRadius
                 : GeoscapeRules.CaravanScoutRadius) + vantageBonus;
+
+            Map? colonyMap = isColony ? SafeGetMap(parentObject) : null;
+            if (colonyMap != null)
+            {
+                Building_Watchtower? mannedTower = Building_Watchtower.GetActiveMannedWatchtower(colonyMap);
+                if (mannedTower != null)
+                {
+                    baseRadius += mannedTower.ElevationDetectionBonus;
+                }
+            }
 
             if (!GeoscapeRules.NighttimeSensoryReduction)
             {
@@ -286,6 +316,15 @@ public class ScoutHorizonSensor : ISensorProvider
         }
     }
 
+    public bool CanRevealStealth
+    {
+        get
+        {
+            Map? map = isColony ? SafeGetMap(parentObject) : null;
+            return map != null && Building_Watchtower.HasMannedWatchtower(map);
+        }
+    }
+
     public bool TryGetDetectionDistance(IDetectableTarget target, out int distance) =>
         SensorDetectionUtility.TryGetDetectionDistance(this, target, out distance);
 
@@ -304,6 +343,23 @@ public class ScoutHorizonSensor : ISensorProvider
         }
 
         bool anyActive = false;
+
+        // Check if there is an active sentry on watch in a manned watchtower
+        if (Building_Watchtower.GetActiveMannedWatchtower(map) is { Occupant: { } sentry })
+        {
+            if (!sentry.Dead && !sentry.Downed)
+            {
+                if (!requireAwake || (sentry.Awake() && !sentry.Suspended))
+                {
+                    anyActive = true;
+                    if (Caravan_NightResting_Patch.HasNightOwlTrait(sentry))
+                    {
+                        anyAwakeNightOwl = true;
+                        return true;
+                    }
+                }
+            }
+        }
         var spawnedColonists = map.mapPawns?.FreeColonistsSpawned;
         if (spawnedColonists != null)
         {

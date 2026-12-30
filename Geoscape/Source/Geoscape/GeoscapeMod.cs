@@ -2,6 +2,7 @@ using System;
 using System.Reflection;
 using HarmonyLib;
 using ProjectVigilance.Core.Modules;
+using ProjectVigilance.Geoscape.Migration;
 using ProjectVigilance.Geoscape.Rules;
 using ProjectVigilance.Geoscape.Sensory;
 using ProjectVigilance.Geoscape.Settings;
@@ -53,6 +54,42 @@ public class GeoscapeMod : Mod
         return $"{buildTag} | {BuildInfo.Configuration} | {BuildInfo.CommitDate}";
     }
 
+    private static bool compatibilityRegistered;
+
+    public static void RegisterBackCompatibilityConverter()
+    {
+        if (compatibilityRegistered)
+        {
+            return;
+        }
+        compatibilityRegistered = true;
+
+        try
+        {
+            FieldInfo? chainField = AccessTools.Field(typeof(BackCompatibility), "conversionChain");
+            if (chainField?.GetValue(null) is List<BackCompatibilityConverter> chain)
+            {
+                bool exists = false;
+                for (int i = 0; i < chain.Count; i++)
+                {
+                    if (chain[i] is BackCompatibilityConverter_Watchtower)
+                    {
+                        exists = true;
+                        break;
+                    }
+                }
+                if (!exists)
+                {
+                    chain.Insert(0, new BackCompatibilityConverter_Watchtower());
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warning($"[Project Vigilance] Could not register watchtower BackCompatibilityConverter: {ex.Message}");
+        }
+    }
+
     public static void RegisterModuleHooks()
     {
         VigilanceModuleManager.RegisterActiveModule(VigilanceModuleId.Geoscape);
@@ -71,6 +108,11 @@ public class GeoscapeMod : Mod
             (HazeReconnaissanceManager.Instance?.LoadedFromSave == true);
         VigilanceModuleManager.RecordModuleMigrationHook = static note =>
             GeoscapeCampaignRules.Active?.Record(RuleChangeKind.ModuleMigration, note: note);
+
+        VigilanceModuleManager.BackCompatibleDefNameHook = BackCompatibilityConverter_Watchtower.ConvertDefName;
+        VigilanceModuleManager.GetBackCompatibleTypeHook = BackCompatibilityConverter_Watchtower.ConvertType;
+        VigilanceModuleManager.PostExposeDataHook = BackCompatibilityConverter_Watchtower.HandlePostExposeData;
+        RegisterBackCompatibilityConverter();
 
         FactionDiscoveryTracker.IsEpistemicDiscoveryActiveHook = static () =>
             Settings.enableEpistemicFactionDiscovery &&
