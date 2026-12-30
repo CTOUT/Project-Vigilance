@@ -320,6 +320,7 @@ public static class GeoscapeTestHarness
         VigilanceModuleManager.ResetForTesting();
         VigilanceMigrationTracker.ClearPendingInterceptions();
         ThermalMod.Settings.enableThermalIntegrityAudit = true;
+        GravshipScreenShake_Patch.ResetStaticState();
         RegisterAllSuiteModulesForTesting();
 
         GeoscapeMod.Settings.ResetToDefaults();
