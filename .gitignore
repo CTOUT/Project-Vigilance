@@ -55,6 +55,7 @@ npm-debug.log*
 .github/workflows/*.md
 .agents/*
 !.agents/rules/
+!.agents/environment.json
 .kiro/
 .claude/
 .cursor/
