@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using HarmonyLib;
 using ProjectVigilance.Core.Localization;
+using ProjectVigilance.Geoscape.Landing;
 using ProjectVigilance.Geoscape.World;
 using RimWorld;
 using RimWorld.Planet;
@@ -59,6 +60,12 @@ public static class GravshipLandingWorkflow_Patches
             if (!ModsConfig.OdysseyActive)
             {
                 return true;
+            }
+
+            if (GravshipRelocationManager.RelocationInProgress)
+            {
+                GravshipRelocationManager.DrawRelocationConfirmationGUI(__instance);
+                return false;
             }
 
             if (!__instance.LandingAreaConfirmationInProgress ||

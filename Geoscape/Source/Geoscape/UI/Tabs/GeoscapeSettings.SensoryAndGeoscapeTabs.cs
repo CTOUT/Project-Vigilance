@@ -283,6 +283,31 @@ public partial class GeoscapeSettings
                 odysseyActive);
             DrawToggleableCheckbox(
                 rightCol,
+                VigilanceLoc.Tr("PV_Settings_PreserveFloorTilesBeneathGravship", "Preserve Floor Tiles Beneath Gravship"),
+                ref preserveFloorTilesBeneathGravship,
+                VigilanceLoc.Tr(
+                    "PV_Settings_PreserveFloorTilesBeneathGravship_Desc",
+                    "Prevents gravship takeoff, landing, and thruster exhaust from stripping or destroying underlying constructed floor tiles."),
+                odysseyActive);
+            DrawToggleableCheckbox(
+                rightCol,
+                VigilanceLoc.Tr("PV_Settings_SuppressGravshipScreenShake", "Suppress Gravship Screen Shake"),
+                ref suppressGravshipScreenShake,
+                VigilanceLoc.Tr(
+                    "PV_Settings_SuppressGravshipScreenShake_Desc",
+                    "Disables camera screen shake during gravship liftoff, touchdown, and tactical hops."),
+                odysseyActive);
+
+            if (odysseyActive)
+            {
+                rightCol.Label(VigilanceLoc.Tr(
+                    "PV_Settings_TacticalRelocationFuelCost",
+                    "Tactical relocation fuel cost: {0} chemfuel",
+                    tacticalRelocationFuelCost <= 0f ? "0" : tacticalRelocationFuelCost.ToString("F0")));
+                tacticalRelocationFuelCost = Mathf.Round(rightCol.Slider(tacticalRelocationFuelCost, 0f, 25f));
+            }
+            DrawToggleableCheckbox(
+                rightCol,
                 VigilanceLoc.Tr("PV_Settings_TempAbandonedSettlement", "Timed Abandoned Settlement Cooldown"),
                 ref temporaryAbandonedSettlementCooldown,
                 VigilanceLoc.Tr(

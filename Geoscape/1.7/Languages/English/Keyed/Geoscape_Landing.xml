@@ -34,4 +34,21 @@
   <PV_Gravship_LandingCoordinatesFinalized>Landing coordinates finalized at ({0}, {1}). Landing sequence initiated.</PV_Gravship_LandingCoordinatesFinalized>
   <PV_Gravship_LandingConfirmHotkey>Confirm Landing (Space / Enter)</PV_Gravship_LandingConfirmHotkey>
   <PV_Gravship_LandingInvalidPlacement>Cannot land gravship at this location: {0}</PV_Gravship_LandingInvalidPlacement>
+
+  <!-- Tactical Intra-Map Relocation -->
+  <PV_Gravship_Relocate>Relocate Craft</PV_Gravship_Relocate>
+  <PV_Gravship_RelocateDesc>Initiate a tactical short-hop relocation to reposition this craft elsewhere on the active map.</PV_Gravship_RelocateDesc>
+  <PV_Gravship_Relocate_NotEnoughFuel>Cannot relocate craft: requires {0} fuel.</PV_Gravship_Relocate_NotEnoughFuel>
+  <PV_Gravship_Relocate_CombatLockdown>Cannot relocate craft during active combat lockdown.</PV_Gravship_Relocate_CombatLockdown>
+  <PV_Gravship_Relocate_NoPilot>Cannot relocate craft: no capable operational crew or pilot available.</PV_Gravship_Relocate_NoPilot>
+  <PV_Gravship_Relocate_Obstructed>Cannot relocate craft: thrusters or launch corridors are physically obstructed.</PV_Gravship_Relocate_Obstructed>
+  <PV_Gravship_Relocate_Confirm>Confirm Relocation</PV_Gravship_Relocate_Confirm>
+  <PV_Gravship_Relocate_Cancel>Cancel Relocation</PV_Gravship_Relocate_Cancel>
+  <PV_Gravship_Relocate_CancelConfirm>Cancel tactical relocation and return craft to its current position?</PV_Gravship_Relocate_CancelConfirm>
+  <PV_Gravship_Relocate_CancelDesc>Cancel tactical relocation and return craft to its current position.</PV_Gravship_Relocate_CancelDesc>
+  <PV_Gravship_Relocate_Success>Craft successfully relocated to ({0}, {1}).</PV_Gravship_Relocate_Success>
+  <PV_Gravship_Relocate_InvalidPlacement>Cannot relocate craft to this location: {0}</PV_Gravship_Relocate_InvalidPlacement>
+  <PV_Gravship_Relocate_HotkeyPrompt>Confirm Relocation (Space / Enter)</PV_Gravship_Relocate_HotkeyPrompt>
+  <PV_Gravship_Relocate_InspectReady>Tactical Hop: Ready ({0} fuel)</PV_Gravship_Relocate_InspectReady>
+  <PV_Gravship_Relocate_InspectRelocating>Tactical Relocation: Positioning landing zone...</PV_Gravship_Relocate_InspectRelocating>
 </LanguageData>

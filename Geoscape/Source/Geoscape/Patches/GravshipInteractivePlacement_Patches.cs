@@ -52,6 +52,16 @@ public static class GravshipInteractivePlacement_Patches
         }
     }
 
+    private static bool IsTargetingActive(WorldComponent_GravshipController? controller)
+    {
+        if (GravshipRelocationManager.RelocationInProgress)
+        {
+            return true;
+        }
+
+        return controller != null && (controller.LandingAreaConfirmationInProgress || controller.landingMap != null);
+    }
+
     [HarmonyPatch(typeof(Designator_MoveGravship), nameof(Designator_MoveGravship.SelectedUpdate))]
     public static class Designator_MoveGravship_SelectedUpdate_Patch
     {
@@ -64,7 +74,7 @@ public static class GravshipInteractivePlacement_Patches
             }
 
             WorldComponent_GravshipController? controller = GetGravshipController();
-            if (controller == null || (!controller.LandingAreaConfirmationInProgress && controller.landingMap == null))
+            if (!IsTargetingActive(controller))
             {
                 return;
             }
@@ -128,7 +138,7 @@ public static class GravshipInteractivePlacement_Patches
             }
 
             WorldComponent_GravshipController? controller = GetGravshipController();
-            if (controller == null || (!controller.LandingAreaConfirmationInProgress && controller.landingMap == null))
+            if (!IsTargetingActive(controller))
             {
                 return;
             }
@@ -144,6 +154,15 @@ public static class GravshipInteractivePlacement_Patches
             // 1. Confirmation Hotkeys: Space, Return, Keypad Enter
             if (ev.keyCode == KeyCode.Return || ev.keyCode == KeyCode.KeypadEnter || ev.keyCode == KeyCode.Space)
             {
+                if (GravshipRelocationManager.RelocationInProgress)
+                {
+                    if (GravshipRelocationManager.ConfirmRelocation())
+                    {
+                        ev.Use();
+                    }
+                    return;
+                }
+
                 IntVec3 cell = GravshipTargetingCursorController.TargetCell.IsValid
                     ? GravshipTargetingCursorController.TargetCell
                     : GravshipTargetingCursorController.RaycastMouseToCell(map);
@@ -170,6 +189,13 @@ public static class GravshipInteractivePlacement_Patches
             // 2. Cancellation Hotkey: Escape
             if (ev.keyCode == KeyCode.Escape)
             {
+                if (GravshipRelocationManager.RelocationInProgress)
+                {
+                    GravshipRelocationManager.CancelRelocation();
+                    ev.Use();
+                    return;
+                }
+
                 GravshipTargetingCursorController.CancelTargeting(controller);
                 ev.Use();
             }
@@ -188,12 +214,12 @@ public static class GravshipInteractivePlacement_Patches
             }
 
             WorldComponent_GravshipController? controller = GetGravshipController();
-            if (controller == null || (!controller.LandingAreaConfirmationInProgress && controller.landingMap == null))
+            if (!IsTargetingActive(controller))
             {
                 return;
             }
 
-            if (!GravshipLandingWorkflowManager.ShouldDefaultToInteractiveLanding())
+            if (!GravshipLandingWorkflowManager.ShouldDefaultToInteractiveLanding() && !GravshipRelocationManager.RelocationInProgress)
             {
                 return;
             }
@@ -224,7 +250,7 @@ public static class GravshipInteractivePlacement_Patches
             }
 
             WorldComponent_GravshipController? controller = GetGravshipController();
-            if (controller == null || (!controller.LandingAreaConfirmationInProgress && controller.landingMap == null))
+            if (!IsTargetingActive(controller))
             {
                 return;
             }
