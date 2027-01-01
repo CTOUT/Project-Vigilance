@@ -56,19 +56,23 @@ public static class VigilanceUiWidgets
     /// </summary>
     public static (string label, Color color) GetModuleStatusBadge(
         bool isActive,
-        bool isEmbeddedOrWarning,
+        bool isEmbeddedFallback,
         string activeLabel,
         string embeddedLabel,
-        string missingLabel)
+        string missingLabel,
+        bool isWarning = false)
     {
         if (isActive)
         {
             return (activeLabel, StatusActiveColor);
         }
 
-        return isEmbeddedOrWarning
-            ? (embeddedLabel, StatusWarningColor)
-            : (missingLabel, StatusInactiveColor);
+        if (isEmbeddedFallback)
+        {
+            return (embeddedLabel, StatusWarningColor);
+        }
+
+        return (missingLabel, isWarning ? StatusWarningColor : StatusInactiveColor);
     }
 
     /// <summary>

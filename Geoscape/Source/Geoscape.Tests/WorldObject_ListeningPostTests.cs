@@ -11,6 +11,9 @@ namespace Geoscape.Tests;
 [DoNotParallelize]
 public sealed class WorldObject_ListeningPostTests
 {
+    [TestInitialize]
+    public void Setup() => GeoscapeTestHarness.EnsureEnvironmentInitialised();
+
     private static (float detection, int identification) CalculateRadii(ListeningPostKind kind, int vantageBonus, bool isSabotaged) =>
         WorldObject_ListeningPost.CalculateRadii(kind, vantageBonus, isSabotaged);
 
@@ -439,5 +442,61 @@ public sealed class WorldObject_ListeningPostTests
         var (sMass, sDesc) = CaravanExpeditionUtility.GetExpectedDismantleYield(stoneBeacon, ListeningPostKind.SignalBeacon, stoneDef);
         Assert.AreEqual(112.0f, sMass, 0.1f, "Operational stone beacon must salvage 112 blocks (112kg).");
         StringAssert.Contains(sDesc, "75% salvage");
+    }
+
+    [TestMethod]
+    public void MakeWorldObject_WithSonarDef_InitializesAutomatedSonarKindAndRanges()
+    {
+        var game = (Game)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(Game));
+        var uniqueIDs = (UniqueIDsManager)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(UniqueIDsManager));
+        var tickManager = (TickManager)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(TickManager));
+        HarmonyLib.AccessTools.Field(typeof(Game), "uniqueIDsManager")?.SetValue(game, uniqueIDs);
+        HarmonyLib.AccessTools.Field(typeof(Game), "tickManager")?.SetValue(game, tickManager);
+        HarmonyLib.AccessTools.Field(typeof(Current), "gameInt")?.SetValue(null, game);
+
+        try
+        {
+            var sonarDef = new WorldObjectDef
+            {
+                defName = "Vigilance_ListeningPost_Sonar",
+                worldObjectClass = typeof(WorldObject_ListeningPost),
+                comps = new System.Collections.Generic.List<WorldObjectCompProperties>()
+            };
+
+            var post = (WorldObject_ListeningPost)WorldObjectMaker.MakeWorldObject(sonarDef);
+
+            Assert.AreEqual(ListeningPostKind.AutomatedSonar, post.Kind, "WorldObjectMaker must initialize Kind to AutomatedSonar via PostMake.");
+            Assert.IsTrue(post.IsOceanicSonar, "Sonar outpost must report IsOceanicSonar == true.");
+            Assert.AreEqual(18f, post.DetectionRadiusInTiles, "Sonar outpost must provide 18 detection rings.");
+            Assert.AreEqual(8, post.IdentificationRadiusInTiles, "Sonar outpost must provide 8 identification rings.");
+        }
+        finally
+        {
+            HarmonyLib.AccessTools.Field(typeof(Current), "gameInt")?.SetValue(null, null);
+        }
+    }
+
+    [TestMethod]
+    public void SpawnSetup_SelfHealsAutomatedRelayWithSonarDefName_ToAutomatedSonar()
+    {
+        var sonarDef = new WorldObjectDef
+        {
+            defName = "Vigilance_ListeningPost_Sonar",
+            worldObjectClass = typeof(WorldObject_ListeningPost),
+            comps = new System.Collections.Generic.List<WorldObjectCompProperties>()
+        };
+
+        var post = new WorldObject_ListeningPost
+        {
+            def = sonarDef,
+            Kind = ListeningPostKind.AutomatedRelay
+        };
+        post.PostMake();
+        post.Kind = ListeningPostKind.AutomatedRelay; // force AutomatedRelay to test healing
+
+        post.SpawnSetup();
+
+        Assert.AreEqual(ListeningPostKind.AutomatedSonar, post.Kind, "SpawnSetup must self-heal legacy/dev-spawned Sonar outposts to AutomatedSonar.");
+        Assert.IsTrue(post.IsOceanicSonar);
     }
 }

@@ -253,9 +253,39 @@ public class WorldObject_ListeningPost : WorldObject, ISensorProvider
 
     #region Lifecycle, Ticking & Serialization
 
+    public override void PostMake()
+    {
+        base.PostMake();
+        if (def?.defName == "Vigilance_ListeningPost_Sonar")
+        {
+            kind = ListeningPostKind.AutomatedSonar;
+        }
+        else if (def?.defName == "Vigilance_ListeningPost_Beacon")
+        {
+            kind = ListeningPostKind.SignalBeacon;
+        }
+        else if (def?.defName == "Vigilance_ListeningPost_Automated")
+        {
+            kind = ListeningPostKind.AutomatedRelay;
+        }
+    }
+
     public override void SpawnSetup()
     {
-        base.SpawnSetup();
+        if (kind == ListeningPostKind.AutomatedRelay && def?.defName == "Vigilance_ListeningPost_Sonar")
+        {
+            kind = ListeningPostKind.AutomatedSonar;
+        }
+        else if (kind == ListeningPostKind.AutomatedRelay && def?.defName == "Vigilance_ListeningPost_Beacon")
+        {
+            kind = ListeningPostKind.SignalBeacon;
+        }
+
+        if (Find.World?.worldObjects != null)
+        {
+            base.SpawnSetup();
+        }
+
         cachedMat = null;
         cachedVantageBonus = SensoryTerrainUtility.GetVantageBonus(Tile);
         SensoryManager.Instance?.RegisterSensor(this);

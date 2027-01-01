@@ -144,6 +144,7 @@ public class VigilanceMigrationTracker : WorldComponent
     public void EvaluateMigrationState(bool fromLoad)
     {
         // Absorb any intercepted entities recorded during Scribe load (or pre-load hooks)
+        var accountedWorldObjectsByModule = new Dictionary<VigilanceModuleId, int>();
         lock (pendingLock)
         {
             foreach (var kvp in pendingInterceptedEntities)
@@ -154,11 +155,14 @@ public class VigilanceMigrationTracker : WorldComponent
                     interceptedEntitiesByModule[kvp.Key] = targetList;
                 }
                 targetList.AddRange(kvp.Value);
+
+                int woCount = kvp.Value.Count(IsWorldObjectEntityIdentifier);
+                accountedWorldObjectsByModule[kvp.Key] = woCount;
             }
             pendingInterceptedEntities.Clear();
         }
 
-        // Also scan active WorldObjects for any loaded MissingModuleWorldObjectStub instances
+        // Also scan active WorldObjects for any loaded MissingModuleWorldObjectStub instances not accounted for by pre-load hooks
         if (Find.World?.worldObjects?.AllWorldObjects != null)
         {
             var all = Find.World.worldObjects.AllWorldObjects;
@@ -166,13 +170,25 @@ public class VigilanceMigrationTracker : WorldComponent
             {
                 if (all[i] is MissingModuleWorldObjectStub stub)
                 {
-                    VigilanceModuleId owner = InferModuleForStub(stub);
-                    if (!VigilanceModuleManager.IsModuleActive(owner))
+                    VigilanceModuleId? owner = InferModuleForStub(stub);
+                    if (!owner.HasValue)
                     {
-                        if (!interceptedEntitiesByModule.TryGetValue(owner, out var targetList))
+                        continue;
+                    }
+
+                    VigilanceModuleId modId = owner.Value;
+                    if (accountedWorldObjectsByModule.TryGetValue(modId, out int remaining) && remaining > 0)
+                    {
+                        accountedWorldObjectsByModule[modId] = remaining - 1;
+                        continue;
+                    }
+
+                    if (!VigilanceModuleManager.IsModuleActive(modId))
+                    {
+                        if (!interceptedEntitiesByModule.TryGetValue(modId, out var targetList))
                         {
                             targetList = new List<string>();
-                            interceptedEntitiesByModule[owner] = targetList;
+                            interceptedEntitiesByModule[modId] = targetList;
                         }
                         string label = stub.Callsign ?? stub.OriginalDefName ?? stub.def?.defName ?? "MissingModuleObject";
                         if (!targetList.Contains(label))
@@ -219,14 +235,50 @@ public class VigilanceMigrationTracker : WorldComponent
         }
     }
 
-    private static VigilanceModuleId InferModuleForStub(MissingModuleWorldObjectStub stub)
+    internal static VigilanceModuleId? InferModuleForStub(MissingModuleWorldObjectStub stub)
     {
+        if (stub == null)
+        {
+            return null;
+        }
+
         string orig = stub.OriginalDefName ?? stub.OriginalClassName ?? string.Empty;
         if (orig.IndexOf("Sonar", StringComparison.OrdinalIgnoreCase) >= 0)
         {
             return VigilanceModuleId.Aquatics;
         }
-        return VigilanceModuleId.Orbital;
+
+        if (orig.IndexOf("Orbital", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            orig.IndexOf("Satellite", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            !string.IsNullOrEmpty(stub.Callsign) ||
+            stub.ParentStationId >= 0)
+        {
+            return VigilanceModuleId.Orbital;
+        }
+
+        if (orig.IndexOf("Thermal", StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            return VigilanceModuleId.Thermal;
+        }
+
+        return null;
+    }
+
+    private static bool IsWorldObjectEntityIdentifier(string id)
+    {
+        if (string.IsNullOrEmpty(id))
+        {
+            return false;
+        }
+
+        if (id == "OrbitalManager" ||
+            id == "GameComponent_OrbitalLifecycle" ||
+            id == "Geoscape_SonarArray")
+        {
+            return false;
+        }
+
+        return true;
     }
 
     public void SetSavedActiveModulesForTesting(IEnumerable<string> packageIds, int schemaVersion = 1, bool markLoaded = true)
