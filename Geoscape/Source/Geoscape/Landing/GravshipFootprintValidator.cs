@@ -282,18 +282,27 @@ public static class GravshipFootprintValidator
         {
             if (!GenConstruct.CanBuildOnTerrain(TerrainDefOf.Substructure, cell, map, Rot4.North))
             {
-                if (terrain != null && (terrain.IsWater || terrain.defName.Contains("Space")))
+                if (terrain != null && (terrain.IsWater ||
+                    terrain.defName.IndexOf("Water", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    terrain.defName.IndexOf("Ocean", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    terrain.defName.IndexOf("Marsh", StringComparison.OrdinalIgnoreCase) >= 0))
+                {
+                    // Water/ocean terrain is permitted for anti-gravity gravships
+                }
+                else if (terrain != null && terrain.defName.Contains("Space"))
                 {
                     return new GravshipCellHazardRecord(cell, GravshipClearanceStatus.WaterOrVoid)
                     {
                         Terrain = terrain
                     };
                 }
-
-                return new GravshipCellHazardRecord(cell, GravshipClearanceStatus.TerrainSlope)
+                else
                 {
-                    Terrain = terrain
-                };
+                    return new GravshipCellHazardRecord(cell, GravshipClearanceStatus.TerrainSlope)
+                    {
+                        Terrain = terrain
+                    };
+                }
             }
         }
 
@@ -470,20 +479,8 @@ public static class GravshipFootprintValidator
             }
         }
 
-        // Ground anchor connection check
-        if (options.RequireGroundConnection && footprintCells.Count > 0)
-        {
-            float landRatio = (float)solidLandCount / footprintCells.Count;
-            if (solidLandCount == 0 || landRatio < options.MinGroundConnectionRatio)
-            {
-                if (primaryStatus == GravshipClearanceStatus.Valid)
-                {
-                    primaryStatus = GravshipClearanceStatus.NoGroundConnection;
-                    primaryReason = VigilanceLoc.Tr("PV_Gravship_Reason_NoGroundConnection", "Gravship must be anchored to solid land; cannot land entirely suspended over open water or void.");
-                }
-                aggregatedHazards |= GravshipHazardType.NoGroundConnection;
-            }
-        }
+        // Ground anchor connection check removed: gravships possess anti-gravity hover propulsion
+        // and can safely land/hover over water without requiring contact with solid ground.
 
         // Thruster exhaust clearance check
         if (options.CheckThrusters && thrusterCells != null && thrusterCells.Count > 0)
@@ -545,7 +542,8 @@ public static class GravshipFootprintValidator
     }
 
     /// <summary>
-    /// Determines whether the terrain represents a non-solid hazard (space void, deep water, chasm, lava).
+    /// Determines whether the terrain represents a non-solid hazard (space void, chasm, lava).
+    /// Note: Water, deep water, ocean, and marsh are permitted for anti-gravity gravships.
     /// </summary>
     public static bool IsWaterOrVoidHazard(TerrainDef? terrain)
     {
@@ -554,7 +552,7 @@ public static class GravshipFootprintValidator
             return false;
         }
 
-        // Vacuum / Space / Abyss
+        // Vacuum / Space / Abyss / Void / Chasm
         if (terrain == TerrainDefOf.Space ||
             terrain.defName.Equals("Space", StringComparison.OrdinalIgnoreCase) ||
             terrain.defName.IndexOf("Void", StringComparison.OrdinalIgnoreCase) >= 0 ||
@@ -570,18 +568,7 @@ public static class GravshipFootprintValidator
             return true;
         }
 
-        // Deep water / non-bridgeable ocean
-        if (terrain.IsWater || terrain.defName.IndexOf("Water", StringComparison.OrdinalIgnoreCase) >= 0)
-        {
-            if (terrain.defName.IndexOf("Deep", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                terrain.defName.IndexOf("Ocean", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                !IsBridgeable(terrain) ||
-                terrain.passability == Traversability.Impassable)
-            {
-                return true;
-            }
-        }
-
+        // Water, deep water, ocean, and marsh are permitted for anti-gravity gravships.
         return false;
     }
 

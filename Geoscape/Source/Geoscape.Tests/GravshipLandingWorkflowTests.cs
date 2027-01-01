@@ -11,6 +11,7 @@ using ProjectVigilance.Geoscape.Patches;
 using ProjectVigilance.Geoscape.World;
 using RimWorld;
 using RimWorld.Planet;
+using UnityEngine;
 using Verse;
 
 namespace Geoscape.Tests;
@@ -106,9 +107,66 @@ public sealed class GravshipLandingWorkflowTests
         Assert.IsTrue(restoredCalled);
         Assert.IsTrue(WorldComponent_GravshipHoverTracker.IsHovering(ship));
         Assert.AreEqual(testTile, ship.Tile);
-        Assert.AreEqual(PlanetTile.Invalid, ship.destinationTile);
+        Assert.AreEqual(testTile, ship.destinationTile);
+        PlanetTile initialTile = (PlanetTile)AccessTools.Field(typeof(Gravship), "initialTile")!.GetValue(ship)!;
+        Assert.AreEqual(testTile, initialTile);
         Assert.IsNull(controller.landingMap);
         Assert.IsNull(LandingMarkerRef(controller));
+    }
+
+    [TestMethod]
+    public void PerformGracefulCancelLanding_CleansUpGhostSettlementAndMapWhenNoColonistsLanded()
+    {
+        var controller = (WorldComponent_GravshipController)RuntimeHelpers.GetUninitializedObject(typeof(WorldComponent_GravshipController));
+        var marker = (GravshipLandingMarker)RuntimeHelpers.GetUninitializedObject(typeof(GravshipLandingMarker));
+        var ship = (Gravship)RuntimeHelpers.GetUninitializedObject(typeof(Gravship));
+        AccessTools.Field(typeof(WorldObject), "ID")?.SetValue(ship, 1001);
+
+        PlanetTile testTile = GeoscapeTestHarness.MakeTile(77);
+        ship.destinationTile = testTile;
+        marker.gravship = ship;
+        LandingMarkerRef(controller) = marker;
+
+        var map = (Map)RuntimeHelpers.GetUninitializedObject(typeof(Map));
+        Traverse.Create(map).Field("tileInt").SetValue(testTile);
+        var mapPawns = (MapPawns)RuntimeHelpers.GetUninitializedObject(typeof(MapPawns));
+        AccessTools.Field(typeof(MapPawns), "map")?.SetValue(mapPawns, map);
+        AccessTools.Field(typeof(Map), "mapPawns")?.SetValue(map, mapPawns);
+
+        var settlement = (Settlement)RuntimeHelpers.GetUninitializedObject(typeof(Settlement));
+        AccessTools.Field(typeof(WorldObject), "ID")?.SetValue(settlement, 2002);
+        AccessTools.Field(typeof(WorldObject), "tile")?.SetValue(settlement, testTile);
+        AccessTools.Field(typeof(MapParent), "map")?.SetValue(settlement, map);
+        AccessTools.Field(typeof(Map), "parent")?.SetValue(map, settlement);
+
+        controller.landingMap = map;
+
+        bool result = GravshipLandingWorkflowManager.PerformGracefulCancelLanding(controller);
+
+        Assert.IsTrue(result);
+        Assert.AreEqual(testTile, ship.Tile);
+        Assert.AreEqual(testTile, ship.destinationTile);
+        PlanetTile initial = (PlanetTile)AccessTools.Field(typeof(Gravship), "initialTile")!.GetValue(ship)!;
+        Assert.AreEqual(testTile, initial);
+    }
+
+    [TestMethod]
+    public void Gravship_DrawPos_Patch_GuaranteesValidCoordinatesWhenHoveringOrTilesInvalid()
+    {
+        var ship = (Gravship)RuntimeHelpers.GetUninitializedObject(typeof(Gravship));
+        AccessTools.Field(typeof(WorldObject), "ID")?.SetValue(ship, 1002);
+        PlanetTile testTile = GeoscapeTestHarness.MakeTile(42);
+        AccessTools.Field(typeof(WorldObject), "tile")?.SetValue(ship, testTile);
+        ship.destinationTile = PlanetTile.Invalid;
+        AccessTools.Field(typeof(Gravship), "initialTile")?.SetValue(ship, PlanetTile.Invalid);
+
+        WorldComponent_GravshipHoverTracker.SetHovering(ship, true);
+
+        Vector3 result = Vector3.down;
+        bool runOriginal = GravshipLandingWorkflow_Patches.Gravship_DrawPos_Patch.Prefix(ship, ref result);
+
+        Assert.IsFalse(runOriginal, "Prefix must intercept and prevent original DrawPos when hovering or tiles invalid");
+        Assert.AreNotEqual(Vector3.down, result);
     }
 
     [TestMethod]

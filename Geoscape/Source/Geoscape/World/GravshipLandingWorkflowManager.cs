@@ -24,8 +24,11 @@ public static class GravshipLandingWorkflowManager
     private static readonly AccessTools.FieldRef<WorldComponent_GravshipController, Designator_MoveGravship?> MoveDesignatorRef =
         AccessTools.FieldRefAccess<WorldComponent_GravshipController, Designator_MoveGravship?>("moveDesignator");
 
-    internal static readonly AccessTools.FieldRef<Gravship, float> TraveledPctRef =
+    private static readonly AccessTools.FieldRef<Gravship, float> TraveledPctRef =
         AccessTools.FieldRefAccess<Gravship, float>("traveledPct");
+
+    private static readonly AccessTools.FieldRef<Gravship, PlanetTile> InitialTileRef =
+        AccessTools.FieldRefAccess<Gravship, PlanetTile>("initialTile");
 
     public static bool ShouldDefaultToInteractiveLanding(GeoscapeSettings? settings = null)
     {
@@ -100,8 +103,11 @@ public static class GravshipLandingWorkflowManager
         {
             landingTile = gravship?.destinationTile ?? PlanetTile.Invalid;
         }
+        Map? landingMap = controller.landingMap;
         controller.landingMap = null;
         MoveDesignatorRef(controller) = null;
+
+        CleanupUncommittedLandingSite(landingMap, landingTile);
 
         if (gravship != null)
         {
@@ -117,7 +123,8 @@ public static class GravshipLandingWorkflowManager
                 }
             }
 
-            gravship.destinationTile = PlanetTile.Invalid;
+            gravship.destinationTile = landingTile;
+            InitialTileRef(gravship) = landingTile;
             TraveledPctRef(gravship) = 1f;
 
             try
@@ -183,6 +190,76 @@ public static class GravshipLandingWorkflowManager
         }
 
         return false;
+    }
+
+    internal static void CleanupUncommittedLandingSite(Map? landingMap, PlanetTile landingTile)
+    {
+        if (landingMap == null)
+        {
+            return;
+        }
+
+        try
+        {
+            bool hasLandedColonists = false;
+            try
+            {
+                if (landingMap.mapPawns != null)
+                {
+                    hasLandedColonists = landingMap.mapPawns.FreeColonistsSpawnedCount > 0 ||
+                        landingMap.mapPawns.AllPawnsSpawnedCount > 0;
+                }
+            }
+            catch
+            {
+                hasLandedColonists = false;
+            }
+
+            if (!hasLandedColonists)
+            {
+                Settlement? settlement = landingMap.Parent as Settlement;
+                if (settlement == null && Find.WorldObjects != null && landingTile.Valid)
+                {
+                    try
+                    {
+                        settlement = Find.WorldObjects.SettlementAt(landingTile);
+                    }
+                    catch
+                    {
+                    }
+                }
+
+                if (settlement != null && (settlement.Faction == null || settlement.Faction.IsPlayer))
+                {
+                    try
+                    {
+                        Find.WorldObjects?.Remove(settlement);
+                    }
+                    catch
+                    {
+                    }
+
+                    try
+                    {
+                        settlement.Destroy();
+                    }
+                    catch
+                    {
+                    }
+                }
+
+                try
+                {
+                    Current.Game?.DeinitAndRemoveMap(landingMap, false);
+                }
+                catch
+                {
+                }
+            }
+        }
+        catch
+        {
+        }
     }
 
     public static void InitiateLandingFromHover(Gravship ship, Action<bool>? landingActionOverride = null)
@@ -337,6 +414,36 @@ public static class GravshipLandingWorkflowManager
             70f);
 
         Widgets.DrawWindowBackground(windowRect);
+
+        Event ev = Event.current;
+        if (ev != null && ev.type == EventType.KeyDown)
+        {
+            if (ev.keyCode == KeyCode.Return || ev.keyCode == KeyCode.KeypadEnter || ev.keyCode == KeyCode.Space)
+            {
+                GravshipLandingMarker? marker = LandingMarkerRef(controller);
+                if (marker != null && marker.Spawned && Find.DesignatorManager?.SelectedDesignator == null)
+                {
+                    Map? landingMap = marker.Map ?? controller.landingMap ?? Find.CurrentMap;
+                    if (GravshipTargetingCursorController.FinalizeLanding(
+                        controller,
+                        marker,
+                        marker.Position,
+                        marker.GravshipRotation,
+                        landingMap))
+                    {
+                        ev.Use();
+                        return;
+                    }
+                }
+            }
+            else if (ev.keyCode == KeyCode.Escape && Find.DesignatorManager?.SelectedDesignator == null)
+            {
+                GravshipTargetingCursorController.CancelTargeting(controller);
+                ev.Use();
+                return;
+            }
+        }
+
         Rect curBtn = new Rect(windowRect.xMin + spacing, windowRect.yMin + 10f, btnWidth, 50f);
 
         // 1. Cancel Landing
@@ -379,9 +486,13 @@ public static class GravshipLandingWorkflowManager
             GravshipLandingMarker? marker = LandingMarkerRef(controller);
             if (marker != null && marker.Spawned && Find.DesignatorManager?.SelectedDesignator != moveDes)
             {
-                marker.BeginLanding(controller);
-                LandingMarkerRef(controller) = null;
-                SoundDefOf.Gravship_Land?.PlayOneShotOnCamera();
+                Map? landingMap = marker.Map ?? controller.landingMap ?? Find.CurrentMap;
+                GravshipTargetingCursorController.FinalizeLanding(
+                    controller,
+                    marker,
+                    marker.Position,
+                    marker.GravshipRotation,
+                    landingMap);
             }
             else if (Find.DesignatorManager?.SelectedDesignator == moveDes)
             {

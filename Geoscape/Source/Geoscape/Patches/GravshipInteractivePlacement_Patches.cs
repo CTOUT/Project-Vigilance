@@ -85,14 +85,23 @@ public static class GravshipInteractivePlacement_Patches
             {
             }
 
-            IntVec3 cell = GravshipTargetingCursorController.RaycastMouseToCell(map);
+            IntVec3 adjusted;
+            try
+            {
+                adjusted = __instance.AdjustedMouseCell;
+            }
+            catch (Exception)
+            {
+                adjusted = GravshipTargetingCursorController.RaycastMouseToCell(map);
+            }
+
             Gravship? gravship = marker?.gravship;
             IntVec2 dims = gravship?.Bounds.Size ?? new IntVec2(5, 5);
             if (dims.x <= 0 || dims.z <= 0)
             {
                 dims = new IntVec2(5, 5);
             }
-            cell = GravshipTargetingCursorController.ClampCandidateToFootprintBounds(cell, dims, rot, map);
+            IntVec3 cell = PrefabUtility.GetRoot(adjusted, dims, rot);
 
             GravshipFootprintClearanceReport report = GravshipTargetingCursorController.UpdateTargeting(
                 map,
@@ -101,7 +110,9 @@ public static class GravshipInteractivePlacement_Patches
                 marker,
                 gravship);
 
-            GravshipTargetingCursorController.RenderVisualPreview(cell, rot, map, report);
+            // Native Odyssey Designator_MoveGravship.SelectedUpdate already renders the blueprint
+            // footprint (white/red stripes), thruster clearance corridors (orange), and door ghosts.
+            // Do not call RenderVisualPreview to avoid duplicate / offset silhouettes.
         }
     }
 
@@ -189,19 +200,15 @@ public static class GravshipInteractivePlacement_Patches
 
             Map? map = MapRef(__instance) ?? Find.CurrentMap;
             GravshipLandingMarker? marker = MarkerRef(__instance);
-            Rot4 rot = GravshipTargetingCursorController.TargetRotation;
-            try
+            if (marker != null)
             {
-                if (marker != null)
-                {
-                    rot = marker.GravshipRotation;
-                }
+                IntVec3 placedCell = marker.Position;
+                Rot4 rot = marker.GravshipRotation;
+                GravshipTargetingCursorController.UpdateTargeting(map ?? marker.Map, placedCell, rot, marker, marker.gravship);
             }
-            catch (Exception)
-            {
-            }
-
-            GravshipTargetingCursorController.FinalizeLanding(controller, marker, c, rot, map);
+            // Do NOT call FinalizeLanding here. Native Odyssey DesignateSingleCell positions and spawns
+            // the landing marker and deselects the designator. Landing requires explicit confirmation via
+            // the "Confirm landing zone" GUI button or Space/Enter hotkey.
         }
     }
 

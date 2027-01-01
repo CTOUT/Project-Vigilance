@@ -31,6 +31,34 @@ public static class Designator_MoveGravship_IsValidCell_Patch
             return;
         }
 
+        TerrainDef? terrain = map.terrainGrid != null ? map.terrainGrid.TopTerrainAt(cell) : cell.GetTerrain(map);
+        bool isWaterTerrain = terrain != null && (terrain.IsWater ||
+            terrain.defName.IndexOf("Water", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            terrain.defName.IndexOf("Ocean", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            terrain.defName.IndexOf("Marsh", StringComparison.OrdinalIgnoreCase) >= 0);
+
+        // Gravships possess anti-gravity hover propulsion and can safely land/hover over water.
+        // If vanilla rejected the cell solely due to Substructure buildability on water, unblock it.
+        if (!__result.Accepted && isWaterTerrain && !GravshipFootprintValidator.IsWaterOrVoidHazard(terrain))
+        {
+            bool hardBlocked = false;
+            try
+            {
+                if (!cell.InBounds(map) || cell.Roofed(map) || cell.Fogged(map))
+                {
+                    hardBlocked = true;
+                }
+            }
+            catch
+            {
+            }
+
+            if (!hardBlocked)
+            {
+                __result = AcceptanceReport.WasAccepted;
+            }
+        }
+
         // If vanilla already identified a blocking condition (bounds, roof, etc.), retain it
         if (!__result.Accepted)
         {

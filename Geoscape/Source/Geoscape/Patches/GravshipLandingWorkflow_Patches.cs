@@ -4,6 +4,7 @@ using ProjectVigilance.Core.Localization;
 using ProjectVigilance.Geoscape.World;
 using RimWorld;
 using RimWorld.Planet;
+using UnityEngine;
 using Verse;
 
 namespace ProjectVigilance.Geoscape.Patches;
@@ -138,6 +139,69 @@ public static class GravshipLandingWorkflow_Patches
                 string status = VigilanceLoc.Tr("PV_Gravship_StatusHovering", "Holding in orbit / Hovering");
                 __result = string.IsNullOrEmpty(__result) ? status : $"{__result}\n{status}";
             }
+        }
+    }
+
+    private static readonly AccessTools.FieldRef<Gravship, PlanetTile> InitialTileRef =
+        AccessTools.FieldRefAccess<Gravship, PlanetTile>("initialTile");
+
+    [HarmonyPatch(typeof(Gravship), nameof(Gravship.DrawPos), MethodType.Getter)]
+    public static class Gravship_DrawPos_Patch
+    {
+        [HarmonyPrefix]
+        public static bool Prefix(Gravship __instance, ref Vector3 __result)
+        {
+            if (!IsOdysseyActive() || __instance == null)
+            {
+                return true;
+            }
+
+            PlanetTile initialTile = PlanetTile.Invalid;
+            try
+            {
+                initialTile = InitialTileRef(__instance);
+            }
+            catch
+            {
+            }
+
+            // When hovering in orbit or if destination/initial tiles are invalid, guarantee valid coordinates
+            if (WorldComponent_GravshipHoverTracker.IsHovering(__instance) ||
+                !__instance.destinationTile.Valid ||
+                !initialTile.Valid)
+            {
+                PlanetTile tile = __instance.Tile.Valid
+                    ? __instance.Tile
+                    : (__instance.destinationTile.Valid ? __instance.destinationTile : initialTile);
+
+                WorldGrid? worldGrid = null;
+                try
+                {
+                    worldGrid = Find.WorldGrid;
+                }
+                catch (NullReferenceException)
+                {
+                }
+
+                if (tile.Valid && worldGrid != null)
+                {
+                    try
+                    {
+                        __result = worldGrid.GetTileCenter(tile);
+                        return false;
+                    }
+                    catch (Exception)
+                    {
+                        __result = Vector3.zero;
+                        return false;
+                    }
+                }
+
+                __result = Vector3.zero;
+                return false;
+            }
+
+            return true;
         }
     }
 }

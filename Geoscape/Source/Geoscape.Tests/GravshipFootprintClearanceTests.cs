@@ -393,17 +393,16 @@ public sealed class GravshipFootprintClearanceTests
         Assert.AreEqual(GravshipClearanceStatus.WaterOrVoid, recSpace.Status);
         Assert.AreEqual(GravshipHazardType.WaterOrVoid, recSpace.Hazards);
 
-        // Deep ocean water
+        // Deep ocean water is permitted for anti-gravity gravships
         GravshipCellHazardRecord recWater = GravshipFootprintValidator.ValidateCell(map, deepWaterCell);
-        Assert.IsFalse(recWater.IsValid);
-        Assert.AreEqual(GravshipClearanceStatus.WaterOrVoid, recWater.Status);
+        Assert.IsTrue(recWater.IsValid);
 
         // Lava dangerous terrain
         GravshipCellHazardRecord recLava = GravshipFootprintValidator.ValidateCell(map, lavaCell);
         Assert.IsFalse(recLava.IsValid);
         Assert.AreEqual(GravshipClearanceStatus.WaterOrVoid, recLava.Status);
 
-        // Shallow bridgeable water is permitted for substructure landing
+        // Shallow water is permitted for landing
         GravshipCellHazardRecord recShallow = GravshipFootprintValidator.ValidateCell(map, shallowWaterCell);
         Assert.IsTrue(recShallow.IsValid);
     }
@@ -560,8 +559,8 @@ public sealed class GravshipFootprintClearanceTests
         pawn.def = new ThingDef { defName = "Human" };
         AddThingToCell(map, new IntVec3(10, 0, 9), pawn);
 
-        // Add deep water at (11, 0, 9)
-        SetCellTerrain(map, new IntVec3(11, 0, 9), mockDeepWater!);
+        // Add space void at (11, 0, 9)
+        SetCellTerrain(map, new IntVec3(11, 0, 9), mockSpaceVoid!);
 
         GravshipFootprintClearanceReport report = GravshipFootprintValidator.ValidateCandidateLocation(
             map, center, Rot4.North, dimensions);
@@ -589,7 +588,7 @@ public sealed class GravshipFootprintClearanceTests
     }
 
     [TestMethod]
-    public void ValidateCandidateLocation_NoGroundConnection_FailsWhenEntirelyWaterOrVoid()
+    public void ValidateCandidateLocation_PermitsLandingEntirelyOnWater()
     {
         Map map = CreateTestMap(20);
         IntVec3 center = new(10, 0, 10);
@@ -607,8 +606,8 @@ public sealed class GravshipFootprintClearanceTests
         GravshipFootprintClearanceReport report = GravshipFootprintValidator.ValidateCandidateLocation(
             map, center, Rot4.North, dimensions);
 
-        Assert.IsFalse(report.IsValid);
-        Assert.IsTrue(report.HasHazard(GravshipHazardType.NoGroundConnection));
+        Assert.IsTrue(report.IsValid);
+        Assert.IsFalse(report.HasHazard(GravshipHazardType.NoGroundConnection));
     }
 
     [TestMethod]

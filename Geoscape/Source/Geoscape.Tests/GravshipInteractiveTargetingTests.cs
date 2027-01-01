@@ -321,13 +321,47 @@ public sealed class GravshipInteractiveTargetingTests
     }
 
     [TestMethod]
-    public void DesignateSingleCell_Patch_FinalizesLandingOnValidCell()
+    public void SelectedUpdate_Patch_SynchronizesTargetCellWithOdysseyActiveCursor()
+    {
+        Map map = CreateMockMap(60);
+        var controller = (WorldComponent_GravshipController)RuntimeHelpers.GetUninitializedObject(typeof(WorldComponent_GravshipController));
+        var marker = (GravshipLandingMarker)RuntimeHelpers.GetUninitializedObject(typeof(GravshipLandingMarker));
+        var ship = (Gravship)RuntimeHelpers.GetUninitializedObject(typeof(Gravship));
+        AccessTools.Field(typeof(WorldObject), "ID")?.SetValue(ship, 331);
+        AccessTools.Field(typeof(Gravship), "bounds")?.SetValue(ship, new CellRect(0, 0, 7, 5));
+        marker.gravship = ship;
+        try
+        {
+            marker.GravshipRotation = Rot4.East;
+        }
+        catch
+        {
+            AccessTools.Field(typeof(GravshipLandingMarker), "gravshipRotation")?.SetValue(marker, Rot4.East);
+        }
+        LandingMarkerRef(controller) = marker;
+        controller.landingMap = map;
+
+        var designator = (Designator_MoveGravship)RuntimeHelpers.GetUninitializedObject(typeof(Designator_MoveGravship));
+        AccessTools.Field(typeof(Designator_MoveGravship), "marker")?.SetValue(designator, marker);
+        AccessTools.Field(typeof(Designator_MoveGravship), "map")?.SetValue(designator, map);
+        GravshipInteractivePlacement_Patches.TestGravshipControllerOverride = controller;
+
+        GravshipInteractivePlacement_Patches.Designator_MoveGravship_SelectedUpdate_Patch.Postfix(designator);
+
+        Assert.AreEqual(Rot4.East, GravshipTargetingCursorController.TargetRotation);
+        Assert.IsTrue(GravshipTargetingCursorController.TargetCell.IsValid);
+        Assert.AreEqual(GravshipTargetingState.Targeting, GravshipTargetingCursorController.State);
+    }
+
+    [TestMethod]
+    public void DesignateSingleCell_Patch_PositionsMarkerWithoutPrematurelyFinalizingLanding()
     {
         Map map = CreateMockMap(70);
         var controller = (WorldComponent_GravshipController)RuntimeHelpers.GetUninitializedObject(typeof(WorldComponent_GravshipController));
         var marker = (GravshipLandingMarker)RuntimeHelpers.GetUninitializedObject(typeof(GravshipLandingMarker));
         var ship = (Gravship)RuntimeHelpers.GetUninitializedObject(typeof(Gravship));
         AccessTools.Field(typeof(WorldObject), "ID")?.SetValue(ship, 444);
+        AccessTools.Field(typeof(Gravship), "bounds")?.SetValue(ship, new CellRect(0, 0, 5, 5));
         marker.gravship = ship;
         LandingMarkerRef(controller) = marker;
         controller.landingMap = map;
@@ -338,10 +372,19 @@ public sealed class GravshipInteractiveTargetingTests
         GravshipInteractivePlacement_Patches.TestGravshipControllerOverride = controller;
 
         IntVec3 validCell = new IntVec3(35, 0, 35);
+        marker.Position = validCell;
         GravshipTargetingCursorController.UpdateTargeting(map, validCell, Rot4.North, marker, ship);
 
+        // Native Odyssey designates single cell (simulated)
         GravshipInteractivePlacement_Patches.Designator_MoveGravship_DesignateSingleCell_Patch.Postfix(designator, validCell);
 
+        // Must NOT finalize landing prematurely upon click
+        Assert.AreNotEqual(GravshipTargetingState.Confirmed, GravshipTargetingCursorController.State);
+        Assert.AreEqual(validCell, GravshipTargetingCursorController.TargetCell);
+
+        // Explicit confirmation (via Space/Enter hotkey or GUI button) commits landing
+        bool finalized = GravshipTargetingCursorController.FinalizeLanding(controller, marker, validCell, Rot4.North, map);
+        Assert.IsTrue(finalized);
         Assert.AreEqual(GravshipTargetingState.Confirmed, GravshipTargetingCursorController.State);
     }
 

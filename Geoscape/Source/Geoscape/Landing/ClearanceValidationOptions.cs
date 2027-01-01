@@ -25,9 +25,9 @@ public sealed class ClearanceValidationOptions
 
     /// <summary>
     /// If true, requires the landing footprint to connect with solid ground, preventing 100% water/void suspension.
-    /// Default is true.
+    /// Default is false (gravships possess anti-gravity hover propulsion and can land/hover over water).
     /// </summary>
-    public bool RequireGroundConnection { get; set; } = true;
+    public bool RequireGroundConnection { get; set; } = false;
 
     /// <summary>
     /// Minimum distance in cells from map borders required for valid landing.
@@ -43,9 +43,9 @@ public sealed class ClearanceValidationOptions
 
     /// <summary>
     /// Minimum fraction of footprint cells that must reside on solid land (0.0f to 1.0f).
-    /// Default is 0.05f (at least 5% of cells must be solid land).
+    /// Default is 0.0f.
     /// </summary>
-    public float MinGroundConnectionRatio { get; set; } = 0.05f;
+    public float MinGroundConnectionRatio { get; set; } = 0.0f;
 
     public static ClearanceValidationOptions Default => new();
 }
