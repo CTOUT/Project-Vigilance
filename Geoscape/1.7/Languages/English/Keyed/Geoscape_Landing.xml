@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<LanguageData>
+  <!-- Gravship Landing Clearance & Hazard Statuses -->
+  <PV_Gravship_Status_Valid>Clear for landing</PV_Gravship_Status_Valid>
+  <PV_Gravship_Status_OutOfBounds>Out of bounds</PV_Gravship_Status_OutOfBounds>
+  <PV_Gravship_Status_NoBuildZone>Map edge restriction</PV_Gravship_Status_NoBuildZone>
+  <PV_Gravship_Status_Roofed>Overhead obstruction</PV_Gravship_Status_Roofed>
+  <PV_Gravship_Status_Fogged>Unexplored area</PV_Gravship_Status_Fogged>
+  <PV_Gravship_Status_BlockedByLandingBlocker>Restricted landing zone</PV_Gravship_Status_BlockedByLandingBlocker>
+  <PV_Gravship_Status_TerrainSlope>Steep terrain slope</PV_Gravship_Status_TerrainSlope>
+  <PV_Gravship_Status_StaticObstacle>Static obstacle</PV_Gravship_Status_StaticObstacle>
+  <PV_Gravship_Status_Structure>Existing structure</PV_Gravship_Status_Structure>
+  <PV_Gravship_Status_WaterOrVoid>Water or void hazard</PV_Gravship_Status_WaterOrVoid>
+  <PV_Gravship_Status_Entity>Occupied by entities</PV_Gravship_Status_Entity>
+  <PV_Gravship_Status_NoGroundConnection>No ground anchor</PV_Gravship_Status_NoGroundConnection>
+  <PV_Gravship_Status_ThrusterHazard>Thruster exhaust hazard</PV_Gravship_Status_ThrusterHazard>
+
+  <!-- Detailed Clearance Reasons -->
+  <PV_Gravship_Reason_Valid>Candidate landing zone is clear and structurally stable.</PV_Gravship_Reason_Valid>
+  <PV_Gravship_Reason_OutOfBounds>Landing footprint extends outside the map boundaries.</PV_Gravship_Reason_OutOfBounds>
+  <PV_Gravship_Reason_NoBuildZone>Landing footprint encroaches on the map edge no-build zone.</PV_Gravship_Reason_NoBuildZone>
+  <PV_Gravship_Reason_Roofed>Landing footprint is blocked by an overhead roof or mountain at {0}.</PV_Gravship_Reason_Roofed>
+  <PV_Gravship_Reason_Fogged>Candidate landing zone is obscured by fog of war at {0}.</PV_Gravship_Reason_Fogged>
+  <PV_Gravship_Reason_LandingBlocker>Landing footprint overlaps a restricted map area at {0}.</PV_Gravship_Reason_LandingBlocker>
+  <PV_Gravship_Reason_BlockedByTerrainSlope>Landing footprint obstructed by steep terrain slope or mountain cliff at {0}.</PV_Gravship_Reason_BlockedByTerrainSlope>
+  <PV_Gravship_Reason_BlockedByStaticObstacle>Landing footprint blocked by static obstacle ({0}) at {1}.</PV_Gravship_Reason_BlockedByStaticObstacle>
+  <PV_Gravship_Reason_BlockedByStructure>Landing footprint obstructed by structure ({0}) at {1}.</PV_Gravship_Reason_BlockedByStructure>
+  <PV_Gravship_Reason_BlockedByWaterOrVoid>Landing footprint encroaches on hazardous water or void terrain ({0}) at {1}.</PV_Gravship_Reason_BlockedByWaterOrVoid>
+  <PV_Gravship_Reason_BlockedByEntity>Landing footprint occupied by entity ({0}) at {1}.</PV_Gravship_Reason_BlockedByEntity>
+  <PV_Gravship_Reason_NoGroundConnection>Gravship must be anchored to solid land; cannot land entirely suspended over open water or void.</PV_Gravship_Reason_NoGroundConnection>
+  <PV_Gravship_Reason_ThrusterHazard>Thruster exhaust clearance zone obstructed by {0} at {1}.</PV_Gravship_Reason_ThrusterHazard>
+  <PV_Gravship_Reason_SacredObject>Landing footprint obstructed by sacred entity ({0}) at {1}.</PV_Gravship_Reason_SacredObject>
+
+  <!-- Interactive Targeting Controls -->
+  <PV_Gravship_LandingCoordinatesFinalized>Landing coordinates finalized at ({0}, {1}). Landing sequence initiated.</PV_Gravship_LandingCoordinatesFinalized>
+  <PV_Gravship_LandingConfirmHotkey>Confirm Landing (Space / Enter)</PV_Gravship_LandingConfirmHotkey>
+  <PV_Gravship_LandingInvalidPlacement>Cannot land gravship at this location: {0}</PV_Gravship_LandingInvalidPlacement>
+
+  <!-- Tactical Intra-Map Relocation -->
+  <PV_Gravship_Relocate>Relocate Craft</PV_Gravship_Relocate>
+  <PV_Gravship_RelocateDesc>Initiate a tactical short-hop relocation to reposition this craft elsewhere on the active map.</PV_Gravship_RelocateDesc>
+  <PV_Gravship_Relocate_NotEnoughFuel>Cannot relocate craft: requires {0} fuel.</PV_Gravship_Relocate_NotEnoughFuel>
+  <PV_Gravship_Relocate_CombatLockdown>Cannot relocate craft during active combat lockdown.</PV_Gravship_Relocate_CombatLockdown>
+  <PV_Gravship_Relocate_NoPilot>Cannot relocate craft: no capable operational crew or pilot available.</PV_Gravship_Relocate_NoPilot>
+  <PV_Gravship_Relocate_Obstructed>Cannot relocate craft: thrusters or launch corridors are physically obstructed.</PV_Gravship_Relocate_Obstructed>
+  <PV_Gravship_Relocate_Confirm>Confirm Relocation</PV_Gravship_Relocate_Confirm>
+  <PV_Gravship_Relocate_Cancel>Cancel Relocation</PV_Gravship_Relocate_Cancel>
+  <PV_Gravship_Relocate_CancelConfirm>Cancel tactical relocation and return craft to its current position?</PV_Gravship_Relocate_CancelConfirm>
+  <PV_Gravship_Relocate_CancelDesc>Cancel tactical relocation and return craft to its current position.</PV_Gravship_Relocate_CancelDesc>
+  <PV_Gravship_Relocate_Success>Craft successfully relocated to ({0}, {1}).</PV_Gravship_Relocate_Success>
+  <PV_Gravship_Relocate_InvalidPlacement>Cannot relocate craft to this location: {0}</PV_Gravship_Relocate_InvalidPlacement>
+  <PV_Gravship_Relocate_HotkeyPrompt>Confirm Relocation (Space / Enter)</PV_Gravship_Relocate_HotkeyPrompt>
+  <PV_Gravship_Relocate_InspectReady>Tactical Hop: Ready ({0} fuel)</PV_Gravship_Relocate_InspectReady>
+  <PV_Gravship_Relocate_InspectRelocating>Tactical Relocation: Positioning landing zone...</PV_Gravship_Relocate_InspectRelocating>
+</LanguageData>

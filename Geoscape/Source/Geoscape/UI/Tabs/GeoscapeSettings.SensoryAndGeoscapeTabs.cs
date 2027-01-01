@@ -275,6 +275,55 @@ public partial class GeoscapeSettings
             DrawGravshipStartIntelSelector(rightCol, odysseyActive);
             DrawToggleableCheckbox(
                 rightCol,
+                VigilanceLoc.Tr("PV_Settings_OdysseyInteractiveLanding", "Default Interactive Landing Placement"),
+                ref defaultInteractiveGravshipLanding,
+                VigilanceLoc.Tr(
+                    "PV_Settings_OdysseyInteractiveLanding_Desc",
+                    "Automatically enters interactive landing zone placement mode upon arriving at a sector, rather than locking to a fixed landing cell."),
+                odysseyActive);
+            DrawToggleableCheckbox(
+                rightCol,
+                VigilanceLoc.Tr("PV_Settings_PreserveFloorTilesBeneathGravship", "Preserve Floor Tiles Beneath Gravship"),
+                ref preserveFloorTilesBeneathGravship,
+                VigilanceLoc.Tr(
+                    "PV_Settings_PreserveFloorTilesBeneathGravship_Desc",
+                    "Prevents gravship takeoff, landing, and thruster exhaust from stripping or destroying underlying constructed floor tiles."),
+                odysseyActive);
+            DrawToggleableCheckbox(
+                rightCol,
+                VigilanceLoc.Tr("PV_Settings_SuppressGravshipScreenShake", "Suppress Gravship Screen Shake"),
+                ref suppressGravshipScreenShake,
+                VigilanceLoc.Tr(
+                    "PV_Settings_SuppressGravshipScreenShake_Desc",
+                    "Disables camera screen shake during gravship liftoff, touchdown, and tactical hops."),
+                odysseyActive);
+            DrawToggleableCheckbox(
+                rightCol,
+                VigilanceLoc.Tr("PV_Setting_AllowLandingOnCreatures", "Allow Landing on Creatures"),
+                ref allowLandingOnCreatures,
+                VigilanceLoc.Tr(
+                    "PV_Setting_AllowLandingOnCreatures_Desc",
+                    "When enabled, pawns, animals, and mechanoids do not block gravship landing footprints. When disabled, landing on living creatures is strictly prevented."),
+                odysseyActive);
+            DrawToggleableCheckbox(
+                rightCol,
+                VigilanceLoc.Tr("PV_Setting_AllowLandingOnSacredObjects", "Allow Landing on Sacred Objects"),
+                ref allowLandingOnSacredObjects,
+                VigilanceLoc.Tr(
+                    "PV_Setting_AllowLandingOnSacredObjects_Desc",
+                    "When enabled, sacred trees and cultural entities (such as Anima, Gauranlen, and Polux trees) can be cleared or crushed by gravship landing. When disabled, sacred entities strictly block landing."),
+                odysseyActive);
+
+            if (odysseyActive)
+            {
+                rightCol.Label(VigilanceLoc.Tr(
+                    "PV_Settings_TacticalRelocationFuelCost",
+                    "Tactical relocation fuel cost: {0} chemfuel",
+                    tacticalRelocationFuelCost <= 0f ? "0" : tacticalRelocationFuelCost.ToString("F0")));
+                tacticalRelocationFuelCost = Mathf.Round(rightCol.Slider(tacticalRelocationFuelCost, 0f, 25f));
+            }
+            DrawToggleableCheckbox(
+                rightCol,
                 VigilanceLoc.Tr("PV_Settings_TempAbandonedSettlement", "Timed Abandoned Settlement Cooldown"),
                 ref temporaryAbandonedSettlementCooldown,
                 VigilanceLoc.Tr(

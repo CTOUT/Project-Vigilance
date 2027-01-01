@@ -26,4 +26,16 @@
   <PV_Odyssey_PreserveLaunchAccept>Launch</PV_Odyssey_PreserveLaunchAccept>
   <PV_Odyssey_PreserveLaunchCancel>Cancel</PV_Odyssey_PreserveLaunchCancel>
   <PV_Flight_BlindJumpNoTarget>No viable landing site found within gravship fuel range.</PV_Flight_BlindJumpNoTarget>
+
+  <!-- Odyssey Gravship Interactive Landing & Graceful Cancellation -->
+  <PV_Gravship_CancelLanding>Cancel Landing</PV_Gravship_CancelLanding>
+  <PV_Gravship_CancelLandingDesc>Cancel landing sequence and return the gravship to a holding hover pattern in orbit above this sector.</PV_Gravship_CancelLandingDesc>
+  <PV_Gravship_CancelLandingConfirm>Cancel landing sequence and return gravship to orbit in hover mode?</PV_Gravship_CancelLandingConfirm>
+  <PV_Gravship_LandingCancelled>Landing sequence cancelled. {0} is holding in orbit above the sector.</PV_Gravship_LandingCancelled>
+  <PV_Command_GravshipLand>Land Gravship</PV_Command_GravshipLand>
+  <PV_Command_GravshipLandDesc>Initiate landing sequence on the sector below.</PV_Command_GravshipLandDesc>
+  <PV_Command_GravshipRedirect>Set Flight Course</PV_Command_GravshipRedirect>
+  <PV_Command_GravshipRedirectDesc>Order the hovering gravship to leave orbit and fly to a different world sector.</PV_Command_GravshipRedirectDesc>
+  <PV_Gravship_StatusHovering>Holding in orbit / Hovering</PV_Gravship_StatusHovering>
+  <PV_Gravship_FlightRedirected>{0} en route to new sector.</PV_Gravship_FlightRedirected>
 </LanguageData>
