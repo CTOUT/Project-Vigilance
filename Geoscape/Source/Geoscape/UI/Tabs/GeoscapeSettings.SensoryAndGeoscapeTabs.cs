@@ -297,6 +297,22 @@ public partial class GeoscapeSettings
                     "PV_Settings_SuppressGravshipScreenShake_Desc",
                     "Disables camera screen shake during gravship liftoff, touchdown, and tactical hops."),
                 odysseyActive);
+            DrawToggleableCheckbox(
+                rightCol,
+                VigilanceLoc.Tr("PV_Setting_AllowLandingOnCreatures", "Allow Landing on Creatures"),
+                ref allowLandingOnCreatures,
+                VigilanceLoc.Tr(
+                    "PV_Setting_AllowLandingOnCreatures_Desc",
+                    "When enabled, pawns, animals, and mechanoids do not block gravship landing footprints. When disabled, landing on living creatures is strictly prevented."),
+                odysseyActive);
+            DrawToggleableCheckbox(
+                rightCol,
+                VigilanceLoc.Tr("PV_Setting_AllowLandingOnSacredObjects", "Allow Landing on Sacred Objects"),
+                ref allowLandingOnSacredObjects,
+                VigilanceLoc.Tr(
+                    "PV_Setting_AllowLandingOnSacredObjects_Desc",
+                    "When enabled, sacred trees and cultural entities (such as Anima, Gauranlen, and Polux trees) can be cleared or crushed by gravship landing. When disabled, sacred entities strictly block landing."),
+                odysseyActive);
 
             if (odysseyActive)
             {

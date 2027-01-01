@@ -29,6 +29,7 @@
   <PV_Gravship_Reason_BlockedByEntity>Landing footprint occupied by entity ({0}) at {1}.</PV_Gravship_Reason_BlockedByEntity>
   <PV_Gravship_Reason_NoGroundConnection>Gravship must be anchored to solid land; cannot land entirely suspended over open water or void.</PV_Gravship_Reason_NoGroundConnection>
   <PV_Gravship_Reason_ThrusterHazard>Thruster exhaust clearance zone obstructed by {0} at {1}.</PV_Gravship_Reason_ThrusterHazard>
+  <PV_Gravship_Reason_SacredObject>Landing footprint obstructed by sacred entity ({0}) at {1}.</PV_Gravship_Reason_SacredObject>
 
   <!-- Interactive Targeting Controls -->
   <PV_Gravship_LandingCoordinatesFinalized>Landing coordinates finalized at ({0}, {1}). Landing sequence initiated.</PV_Gravship_LandingCoordinatesFinalized>

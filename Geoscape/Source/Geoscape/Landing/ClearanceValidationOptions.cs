@@ -18,6 +18,13 @@ public sealed class ClearanceValidationOptions
     public bool AllowEntities { get; set; } = false;
 
     /// <summary>
+    /// If true, sacred flora and unique cultural/natural entities (Anima, Gauranlen, Polux trees, monoliths)
+    /// do not block landing.
+    /// Default is false (sacred entities strictly block landing).
+    /// </summary>
+    public bool AllowSacredObjects { get; set; } = false;
+
+    /// <summary>
     /// If true, verifies clearance in thruster exhaust exclusion zones.
     /// Default is true.
     /// </summary>
@@ -46,6 +53,21 @@ public sealed class ClearanceValidationOptions
     /// Default is 0.0f.
     /// </summary>
     public float MinGroundConnectionRatio { get; set; } = 0.0f;
+
+    /// <summary>
+    /// Optional craft currently performing relocation; its hull, substructure, and components
+    /// are exempted from obstruction checks because the craft is vacating its current position.
+    /// </summary>
+    public Verse.Thing? RelocatingCraft { get; set; } = null;
+
+    public ClearanceValidationOptions()
+    {
+        if (GeoscapeMod.Settings != null)
+        {
+            AllowEntities = GeoscapeMod.Settings.allowLandingOnCreatures;
+            AllowSacredObjects = GeoscapeMod.Settings.allowLandingOnSacredObjects;
+        }
+    }
 
     public static ClearanceValidationOptions Default => new();
 }

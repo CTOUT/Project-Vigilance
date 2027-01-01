@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using ProjectVigilance.Geoscape;
 using ProjectVigilance.Geoscape.Landing;
 using ProjectVigilance.Geoscape.Patches;
 using RimWorld;
@@ -657,5 +658,137 @@ public sealed class GravshipFootprintClearanceTests
         Assert.IsFalse(result.Accepted);
         Assert.IsTrue(result.Reason.IndexOf("structure", StringComparison.OrdinalIgnoreCase) >= 0 ||
                       result.Reason.IndexOf("PV_Gravship", StringComparison.OrdinalIgnoreCase) >= 0);
+    }
+
+    [TestMethod]
+    public void DesignatorMoveGravship_IsValidCell_Patch_OutOfBounds_ExitsCleanlyWithoutException()
+    {
+        Map map = CreateTestMap(20);
+        IntVec3[] oobCells =
+        {
+            new(-1, 0, 10),
+            new(20, 0, 10),
+            new(25, 0, 25),
+            new(10, 0, -5),
+            new(10, 0, 100)
+        };
+
+        foreach (IntVec3 cell in oobCells)
+        {
+            AcceptanceReport result = new AcceptanceReport("OutOfBounds");
+            // Must exit early without throwing IndexOutOfRangeException when querying map.terrainGrid
+            Designator_MoveGravship_IsValidCell_Patch.Postfix(cell, map, ref result);
+            Assert.IsFalse(result.Accepted);
+        }
+    }
+
+    [TestMethod]
+    public void ValidateCell_SacredFloraAndObjects_BlockPlacementByDefault_AndPermitWhenSettingEnabled()
+    {
+        Map map = CreateTestMap(20);
+        IntVec3 cell = new(10, 0, 10);
+
+        string[] sacredDefNames =
+        {
+            "Plant_TreeAnima",
+            "Plant_TreeGauranlen",
+            "Plant_TreePolux",
+            "AnimaStone",
+            "NatureShrine",
+            "VoidMonolith"
+        };
+
+        foreach (string defName in sacredDefNames)
+        {
+            var thing = (Thing)RuntimeHelpers.GetUninitializedObject(typeof(Thing));
+            thing.def = new ThingDef
+            {
+                defName = defName,
+                category = defName.StartsWith("Plant") ? ThingCategory.Plant : ThingCategory.Building
+            };
+
+            Assert.IsTrue(GravshipFootprintValidator.IsSacredObject(thing), $"{defName} must be recognized as a sacred object.");
+            Assert.IsTrue(GravshipFootprintValidator.IsStaticObstacleHazard(thing), $"{defName} must be recognized as a static obstacle hazard.");
+
+            AddThingToCell(map, cell, thing);
+
+            // Default: strict, cannot land on sacred objects
+            GeoscapeMod.Settings.allowLandingOnSacredObjects = false;
+            GravshipCellHazardRecord recDefault = GravshipFootprintValidator.ValidateCell(map, cell);
+            Assert.IsFalse(recDefault.IsValid, $"{defName} must block landing when allowLandingOnSacredObjects is false.");
+            Assert.AreEqual(GravshipClearanceStatus.StaticObstacle, recDefault.Status);
+            Assert.IsTrue(
+                recDefault.GetReasonText().ToString().IndexOf("sacred entity", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                recDefault.GetReasonText().ToString().IndexOf("PV_Gravship_Reason_SacredObject", StringComparison.OrdinalIgnoreCase) >= 0,
+                $"{defName} reason text must reference sacred entity.");
+
+            // Setting enabled: relaxed, allows landing on sacred objects
+            GeoscapeMod.Settings.allowLandingOnSacredObjects = true;
+            GravshipCellHazardRecord recAllowed = GravshipFootprintValidator.ValidateCell(map, cell);
+            Assert.IsTrue(recAllowed.IsValid, $"{defName} must permit landing when allowLandingOnSacredObjects is true.");
+
+            // Explicit options override
+            var strictOptions = new ClearanceValidationOptions { AllowSacredObjects = false };
+            GravshipCellHazardRecord recStrict = GravshipFootprintValidator.ValidateCell(map, cell, strictOptions);
+            Assert.IsFalse(recStrict.IsValid);
+
+            // Cleanup for next iteration
+            map.thingGrid.ThingsListAt(cell).Clear();
+            GeoscapeMod.Settings.allowLandingOnSacredObjects = false;
+        }
+    }
+
+    [TestMethod]
+    public void ValidateCell_CreatureClearanceToggle_BehavesAccordingToModSettings()
+    {
+        Map map = CreateTestMap(20);
+        IntVec3 cell = new(10, 0, 10);
+
+        var pawn = (Pawn)RuntimeHelpers.GetUninitializedObject(typeof(Pawn));
+        pawn.def = new ThingDef { defName = "Human" };
+        AddThingToCell(map, cell, pawn);
+
+        // Default: strict, cannot land on living creatures
+        GeoscapeMod.Settings.allowLandingOnCreatures = false;
+        GravshipCellHazardRecord recStrict = GravshipFootprintValidator.ValidateCell(map, cell);
+        Assert.IsFalse(recStrict.IsValid, "Pawn must block landing by default.");
+        Assert.AreEqual(GravshipClearanceStatus.Entity, recStrict.Status);
+
+        // Setting enabled: relaxed, allows landing on creatures
+        GeoscapeMod.Settings.allowLandingOnCreatures = true;
+        GravshipCellHazardRecord recPermissive = GravshipFootprintValidator.ValidateCell(map, cell);
+        Assert.IsTrue(recPermissive.IsValid, "Pawn must not block landing when allowLandingOnCreatures is true.");
+
+        // Reset
+        GeoscapeMod.Settings.allowLandingOnCreatures = false;
+    }
+
+    [TestMethod]
+    public void TriggerThrusterFleeReaction_ScattersPawnsInBlastRadius()
+    {
+        Map map = CreateTestMap(20);
+        IntVec3 root = new(10, 0, 10);
+
+        // North facing thruster exhaust default corridor is to the South (root + South, root + South * 2)
+        IntVec3 blastCell = root + Rot4.North.Opposite.FacingCell;
+        IntVec3 adjacentCell = blastCell + GenAdj.AdjacentCells[0];
+
+        var pawnInBlast = (Pawn)RuntimeHelpers.GetUninitializedObject(typeof(Pawn));
+        pawnInBlast.def = new ThingDef { defName = "Muffalo" };
+        AddThingToCell(map, blastCell, pawnInBlast);
+
+        var pawnAdjacent = (Pawn)RuntimeHelpers.GetUninitializedObject(typeof(Pawn));
+        pawnAdjacent.def = new ThingDef { defName = "WildBoar" };
+        AddThingToCell(map, adjacentCell, pawnAdjacent);
+
+        var pawnFar = (Pawn)RuntimeHelpers.GetUninitializedObject(typeof(Pawn));
+        pawnFar.def = new ThingDef { defName = "Deer" };
+        AddThingToCell(map, new IntVec3(2, 0, 2), pawnFar);
+
+        List<Pawn> scattered = GravshipFootprintValidator.TriggerThrusterFleeReaction(map, root, Rot4.North, null);
+
+        Assert.IsTrue(scattered.Contains(pawnInBlast), "Pawn inside thruster blast corridor must flee.");
+        Assert.IsTrue(scattered.Contains(pawnAdjacent), "Pawn adjacent to thruster blast corridor must flee.");
+        Assert.IsFalse(scattered.Contains(pawnFar), "Pawn far from thruster blast corridor must not be affected.");
     }
 }

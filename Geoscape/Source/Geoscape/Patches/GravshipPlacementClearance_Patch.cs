@@ -31,6 +31,11 @@ public static class Designator_MoveGravship_IsValidCell_Patch
             return;
         }
 
+        if (!cell.InBounds(map))
+        {
+            return;
+        }
+
         TerrainDef? terrain = map.terrainGrid != null ? map.terrainGrid.TopTerrainAt(cell) : cell.GetTerrain(map);
         bool isWaterTerrain = terrain != null && (terrain.IsWater ||
             terrain.defName.IndexOf("Water", StringComparison.OrdinalIgnoreCase) >= 0 ||

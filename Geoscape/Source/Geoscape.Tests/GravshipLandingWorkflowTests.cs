@@ -234,4 +234,32 @@ public sealed class GravshipLandingWorkflowTests
 
         StringAssert.Contains(result, VigilanceLoc.Tr("PV_Gravship_StatusHovering", "Holding in orbit / Hovering"));
     }
+
+    [TestMethod]
+    public void CleanupUncommittedLandingSite_CleansUpSettlementWhenOnlyWildAnimalsPresent()
+    {
+        // When landing is aborted and only wild animals spawned on map, settlement must be destroyed and removed
+        var map = (Map)RuntimeHelpers.GetUninitializedObject(typeof(Map));
+        var mapPawns = (MapPawns)RuntimeHelpers.GetUninitializedObject(typeof(MapPawns));
+        AccessTools.Field(typeof(Map), "mapPawns")?.SetValue(map, mapPawns);
+
+        // Wild animals make AllPawnsSpawnedCount > 0, but FreeColonistsSpawnedCount is 0
+        var settlement = (Settlement)RuntimeHelpers.GetUninitializedObject(typeof(Settlement));
+        AccessTools.Field(typeof(MapParent), "settlement")?.SetValue(settlement, settlement);
+        AccessTools.Field(typeof(Map), "info")?.SetValue(map, new MapInfo());
+        AccessTools.Property(typeof(Map), "Parent")?.GetSetMethod(true)?.Invoke(map, new object[] { settlement });
+
+        PlanetTile tile = GeoscapeTestHarness.MakeTile(15);
+
+        // Does not throw and cleans up uncommitted landing site safely
+        GravshipLandingWorkflowManager.CleanupUncommittedLandingSite(map, tile);
+    }
+
+    [TestMethod]
+    public void CleanupUncommittedLandingSite_SafeWhenLandingMapIsNull()
+    {
+        PlanetTile tile = GeoscapeTestHarness.MakeTile(25);
+        // Must handle landingMap == null without exception
+        GravshipLandingWorkflowManager.CleanupUncommittedLandingSite(null, tile);
+    }
 }

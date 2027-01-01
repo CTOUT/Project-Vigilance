@@ -99,6 +99,8 @@ public partial class GeoscapeSettings : ModSettings
     public bool defaultInteractiveGravshipLanding = true;
     public bool preserveFloorTilesBeneathGravship = true;
     public bool suppressGravshipScreenShake = false;
+    public bool allowLandingOnCreatures = false;
+    public bool allowLandingOnSacredObjects = false;
     public float tacticalRelocationFuelCost = 5f;
     public bool temporaryAbandonedSettlementCooldown = true;
     public int abandonedSettlementCooldownDays = 30;
@@ -280,6 +282,8 @@ public partial class GeoscapeSettings : ModSettings
         Scribe_Values.Look(ref defaultInteractiveGravshipLanding, "defaultInteractiveGravshipLanding", true);
         Scribe_Values.Look(ref preserveFloorTilesBeneathGravship, "preserveFloorTilesBeneathGravship", true);
         Scribe_Values.Look(ref suppressGravshipScreenShake, "suppressGravshipScreenShake", false);
+        Scribe_Values.Look(ref allowLandingOnCreatures, "allowLandingOnCreatures", false);
+        Scribe_Values.Look(ref allowLandingOnSacredObjects, "allowLandingOnSacredObjects", false);
         Scribe_Values.Look(ref tacticalRelocationFuelCost, "tacticalRelocationFuelCost", 5f);
         Scribe_Values.Look(ref temporaryAbandonedSettlementCooldown, "temporaryAbandonedSettlementCooldown", true);
         Scribe_Values.Look(ref abandonedSettlementCooldownDays, "abandonedSettlementCooldownDays", 30);
@@ -667,6 +671,8 @@ public partial class GeoscapeSettings : ModSettings
         defaultInteractiveGravshipLanding = true;
         preserveFloorTilesBeneathGravship = true;
         suppressGravshipScreenShake = false;
+        allowLandingOnCreatures = false;
+        allowLandingOnSacredObjects = false;
         tacticalRelocationFuelCost = 5f;
         temporaryAbandonedSettlementCooldown = true;
         abandonedSettlementCooldownDays = 30;

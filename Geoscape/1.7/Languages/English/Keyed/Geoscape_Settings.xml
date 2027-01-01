@@ -103,6 +103,10 @@ Package ID: {1}</PV_Diag_ModTooltip>
   <PV_Settings_PreserveFloorTilesBeneathGravship_Desc>Prevents gravship takeoff, landing, and thruster exhaust from stripping or destroying underlying constructed floor tiles.</PV_Settings_PreserveFloorTilesBeneathGravship_Desc>
   <PV_Settings_SuppressGravshipScreenShake>Suppress Gravship Screen Shake</PV_Settings_SuppressGravshipScreenShake>
   <PV_Settings_SuppressGravshipScreenShake_Desc>Disables camera screen shake during gravship liftoff, touchdown, and tactical hops.</PV_Settings_SuppressGravshipScreenShake_Desc>
+  <PV_Setting_AllowLandingOnCreatures>Allow Landing on Creatures</PV_Setting_AllowLandingOnCreatures>
+  <PV_Setting_AllowLandingOnCreatures_Desc>When enabled, pawns, animals, and mechanoids do not block gravship landing footprints. When disabled, landing on living creatures is strictly prevented.</PV_Setting_AllowLandingOnCreatures_Desc>
+  <PV_Setting_AllowLandingOnSacredObjects>Allow Landing on Sacred Objects</PV_Setting_AllowLandingOnSacredObjects>
+  <PV_Setting_AllowLandingOnSacredObjects_Desc>When enabled, sacred trees and cultural entities (such as Anima, Gauranlen, and Polux trees) can be cleared or crushed by gravship landing. When disabled, sacred entities strictly block landing.</PV_Setting_AllowLandingOnSacredObjects_Desc>
   <PV_Settings_TacticalRelocationFuelCost>Tactical relocation fuel cost: {0} chemfuel</PV_Settings_TacticalRelocationFuelCost>
   <PV_Settings_GravshipStartIntel_PartialFlightPath>Partial (Flight Path)</PV_Settings_GravshipStartIntel_PartialFlightPath>
   <PV_Settings_GravshipStartIntel_FullRange>Full (Orbital Scan)</PV_Settings_GravshipStartIntel_FullRange>

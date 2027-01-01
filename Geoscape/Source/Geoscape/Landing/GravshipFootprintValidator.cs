@@ -1,10 +1,14 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using HarmonyLib;
 using ProjectVigilance.Core.Localization;
 using RimWorld;
 using RimWorld.Planet;
 using UnityEngine;
 using Verse;
+using Verse.AI;
 
 namespace ProjectVigilance.Geoscape.Landing;
 
@@ -224,6 +228,11 @@ public static class GravshipFootprintValidator
                 for (int i = 0; i < thingList.Count; i++)
                 {
                     Thing t = thingList[i];
+                    if (GravshipRelocationManager.IsPartOfRelocatingCraft(t, options.RelocatingCraft))
+                    {
+                        continue;
+                    }
+
                     if (t is Pawn pawn)
                     {
                         bool isDead = false;
@@ -248,10 +257,28 @@ public static class GravshipFootprintValidator
                 }
             }
 
-            // (b) Static natural/ancient obstacles (steam geysers, ruins, monoliths, mineables)
+            // (b) Static natural/ancient obstacles (steam geysers, ruins, monoliths, mineables, sacred objects)
             for (int i = 0; i < thingList.Count; i++)
             {
                 Thing t = thingList[i];
+                if (GravshipRelocationManager.IsPartOfRelocatingCraft(t, options.RelocatingCraft))
+                {
+                    continue;
+                }
+
+                if (IsSacredObject(t))
+                {
+                    if (!options.AllowSacredObjects)
+                    {
+                        return new GravshipCellHazardRecord(cell, GravshipClearanceStatus.StaticObstacle)
+                        {
+                            Terrain = terrain,
+                            BlockingThing = t
+                        };
+                    }
+                    continue;
+                }
+
                 if (IsStaticObstacleHazard(t))
                 {
                     return new GravshipCellHazardRecord(cell, GravshipClearanceStatus.StaticObstacle)
@@ -266,6 +293,11 @@ public static class GravshipFootprintValidator
             for (int i = 0; i < thingList.Count; i++)
             {
                 Thing t = thingList[i];
+                if (GravshipRelocationManager.IsPartOfRelocatingCraft(t, options.RelocatingCraft))
+                {
+                    continue;
+                }
+
                 if (IsStructureHazard(t))
                 {
                     return new GravshipCellHazardRecord(cell, GravshipClearanceStatus.Structure)
@@ -502,7 +534,14 @@ public static class GravshipFootprintValidator
                 for (int t = 0; t < things.Count; t++)
                 {
                     Thing thing = things[t];
-                    if (thing is Pawn || IsStructureHazard(thing) || IsStaticObstacleHazard(thing))
+                    if (GravshipRelocationManager.IsPartOfRelocatingCraft(thing, options.RelocatingCraft))
+                    {
+                        continue;
+                    }
+
+                    bool isHazard = thing is Pawn || IsStructureHazard(thing) ||
+                        (IsSacredObject(thing) ? !options.AllowSacredObjects : IsStaticObstacleHazard(thing));
+                    if (isHazard)
                     {
                         thrusterHazardCells.Add(thrusterCell);
                         aggregatedHazards |= GravshipHazardType.ThrusterHazard;
@@ -614,6 +653,12 @@ public static class GravshipFootprintValidator
             return false;
         }
 
+        // Sacred flora and unique cultural/nature entities (Anima, Gauranlen, Polux, shrines, monoliths)
+        if (IsSacredObject(thing))
+        {
+            return true;
+        }
+
         // Steam geysers
         if (thing.def.defName.Equals("SteamGeyser", StringComparison.OrdinalIgnoreCase) ||
             thing is Building_SteamGeyser)
@@ -643,6 +688,182 @@ public static class GravshipFootprintValidator
         return false;
     }
 
+    private static readonly FieldInfo? SpecialTreeField = AccessTools.Field(typeof(PlantProperties), "isSpecialTree");
+    private static readonly PropertyInfo? SpecialTreeProp = AccessTools.Property(typeof(PlantProperties), "isSpecialTree");
+
+    /// <summary>
+    /// Determines whether a thing is a sacred tree or irreplaceable natural/cultural entity
+    /// (e.g. Anima tree, Gauranlen tree, Polux tree, Anima stone, Nature shrine, Void monolith,
+    /// or any plant with isSpecialTree == true).
+    /// </summary>
+    public static bool IsSacredObject(Thing? thing)
+    {
+        if (thing?.def == null)
+        {
+            return false;
+        }
+
+        string defName = thing.def.defName;
+        if (string.Equals(defName, "Plant_TreeAnima", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(defName, "Plant_TreeGauranlen", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(defName, "Plant_TreePolux", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(defName, "AnimaStone", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(defName, "NatureShrine", StringComparison.OrdinalIgnoreCase) ||
+            defName.StartsWith("NatureShrine", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(defName, "VoidMonolith", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (thing.def.plant != null)
+        {
+            if (SpecialTreeField != null && SpecialTreeField.GetValue(thing.def.plant) is bool isSpecial && isSpecial)
+            {
+                return true;
+            }
+            if (SpecialTreeProp != null && SpecialTreeProp.GetValue(thing.def.plant) is bool isSpecialProp && isSpecialProp)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Computes all map cells within or immediately adjacent to the thruster exhaust blast radius.
+    /// </summary>
+    public static List<IntVec3> GetThrusterBlastRadiusCells(Map? map, IntVec3 root, Rot4 rot, Gravship? ship = null)
+    {
+        var result = new HashSet<IntVec3>();
+        List<IntVec3> thrusterCells = ship != null
+            ? GetThrusterExclusionCells(ship, root, rot)
+            : new List<IntVec3> { root + rot.Opposite.FacingCell, root + rot.Opposite.FacingCell * 2 };
+
+        if (thrusterCells.Count == 0)
+        {
+            thrusterCells.Add(root);
+        }
+
+        for (int i = 0; i < thrusterCells.Count; i++)
+        {
+            IntVec3 cell = thrusterCells[i];
+            if (map != null && !cell.InBounds(map))
+            {
+                continue;
+            }
+
+            result.Add(cell);
+            for (int a = 0; a < 8; a++)
+            {
+                IntVec3 adj = cell + GenAdj.AdjacentCells[a];
+                if (map == null || adj.InBounds(map))
+                {
+                    result.Add(adj);
+                }
+            }
+        }
+
+        return new List<IntVec3>(result);
+    }
+
+    /// <summary>
+    /// Triggers an acoustic and thermal flee reaction on all pawns and wild animals located in or adjacent
+    /// to the thruster blast radius on landing or descent.
+    /// </summary>
+    public static List<Pawn> TriggerThrusterFleeReaction(Map? map, IntVec3 root, Rot4 rot, Gravship? ship = null)
+    {
+        var scatteredPawns = new List<Pawn>();
+        if (map == null)
+        {
+            return scatteredPawns;
+        }
+
+        List<IntVec3> blastCells = GetThrusterBlastRadiusCells(map, root, rot, ship);
+        var pawnsToFlee = new HashSet<Pawn>();
+
+        for (int i = 0; i < blastCells.Count; i++)
+        {
+            IntVec3 c = blastCells[i];
+            List<Thing>? things = map.thingGrid?.ThingsListAt(c);
+            if (things == null)
+            {
+                continue;
+            }
+
+            for (int j = 0; j < things.Count; j++)
+            {
+                if (things[j] is Pawn p)
+                {
+                    bool isDead = false;
+                    bool isDowned = false;
+                    try
+                    {
+                        isDead = p.Dead;
+                    }
+                    catch
+                    {
+                        isDead = false;
+                    }
+
+                    try
+                    {
+                        isDowned = p.Downed;
+                    }
+                    catch
+                    {
+                        isDowned = false;
+                    }
+
+                    if (isDead || isDowned)
+                    {
+                        continue;
+                    }
+
+                    try
+                    {
+                        if (p.RaceProps != null && p.RaceProps.IsMechanoid)
+                        {
+                            continue;
+                        }
+                    }
+                    catch
+                    {
+                    }
+
+                    pawnsToFlee.Add(p);
+                }
+            }
+        }
+
+        JobDef? fleeDef = null;
+        try
+        {
+            fleeDef = JobDefOf.FleeAndCower ?? DefDatabase<JobDef>.GetNamedSilentFail("FleeAndCower") ?? JobDefOf.Flee ?? DefDatabase<JobDef>.GetNamedSilentFail("Flee");
+        }
+        catch
+        {
+        }
+
+        foreach (Pawn pawn in pawnsToFlee)
+        {
+            scatteredPawns.Add(pawn);
+            try
+            {
+                if (pawn.jobs != null && fleeDef != null)
+                {
+                    Job job = JobMaker.MakeJob(fleeDef, root);
+                    pawn.jobs.StartJob(job, JobCondition.InterruptForced);
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        return scatteredPawns;
+    }
+
     /// <summary>
     /// Determines whether a thing represents a player-constructed or faction architectural structure.
     /// </summary>
@@ -657,6 +878,12 @@ public static class GravshipFootprintValidator
         {
             // Natural rock is classified under TerrainSlope
             if (thing.def.building?.isNaturalRock == true)
+            {
+                return false;
+            }
+
+            // Sacred objects are classified under IsSacredObject / StaticObstacle
+            if (IsSacredObject(thing))
             {
                 return false;
             }

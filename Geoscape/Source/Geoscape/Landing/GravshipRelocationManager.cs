@@ -35,6 +35,77 @@ public static class GravshipRelocationManager
     }
 
     /// <summary>
+    /// Checks whether a thing is part of the craft currently undergoing tactical relocation
+    /// (e.g. grav engine, thrusters, facilities, or substructure).
+    /// Used during clearance validation so the relocating craft's own hull does not block its destination footprint.
+    /// </summary>
+    public static bool IsPartOfRelocatingCraft(Thing? thing, Thing? craftOverride = null)
+    {
+        Thing? active = craftOverride ?? (RelocationInProgress ? ActiveCraft : null);
+        if (thing == null || active == null)
+        {
+            return false;
+        }
+
+        if (thing == active)
+        {
+            return true;
+        }
+
+        if (active is Building_GravEngine engine)
+        {
+            try
+            {
+                List<CompGravshipFacility>? facilities = engine.GravshipComponents;
+                if (facilities != null)
+                {
+                    for (int i = 0; i < facilities.Count; i++)
+                    {
+                        if (facilities[i]?.parent == thing)
+                        {
+                            return true;
+                        }
+                    }
+                }
+            }
+            catch
+            {
+            }
+
+            try
+            {
+                if (engine.ValidSubstructure != null && engine.ValidSubstructure.Contains(thing.Position))
+                {
+                    if (thing.Faction == engine.Faction)
+                    {
+                        return true;
+                    }
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        if (ActiveMarker?.gravship != null)
+        {
+            Gravship ship = ActiveMarker.gravship;
+            try
+            {
+                if (ship.ThrusterPlacements != null && ship.ThrusterPlacements.ContainsKey(thing))
+                {
+                    return true;
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// Checks whether the specified landed craft meets all operational requirements to perform a tactical relocation.
     /// In accordance with tactical relocation doctrine, gravcore orbital cooldown checks are bypassed.
     /// </summary>
@@ -351,10 +422,21 @@ public static class GravshipRelocationManager
         {
             try
             {
-                previewShip = new Gravship(engine);
+                previewShip = GravshipUtility.GenerateGravship(engine);
             }
             catch
             {
+            }
+
+            if (previewShip == null)
+            {
+                try
+                {
+                    previewShip = new Gravship(engine);
+                }
+                catch
+                {
+                }
             }
         }
 
@@ -643,6 +725,22 @@ public static class GravshipRelocationManager
 
         try
         {
+            WorldComponent_GravshipController? controller = Find.GravshipController;
+            if (controller != null)
+            {
+                controller.landingMap = null;
+                AccessTools.Field(typeof(WorldComponent_GravshipController), "landingMarker")?.SetValue(controller, null);
+                AccessTools.Field(typeof(WorldComponent_GravshipController), "moveDesignator")?.SetValue(controller, null);
+                AccessTools.Field(typeof(WorldComponent_GravshipController), "landingMarkerSpawned")?.SetValue(controller, false);
+                AccessTools.Property(typeof(WorldComponent_GravshipController), "LandingAreaConfirmationInProgress")?.SetValue(controller, false);
+            }
+        }
+        catch
+        {
+        }
+
+        try
+        {
             CameraJumper.TryJump(destCell, map);
         }
         catch
@@ -683,6 +781,7 @@ public static class GravshipRelocationManager
 
         try
         {
+            GravshipFootprintValidator.TriggerThrusterFleeReaction(map, root, rot, ship);
             List<IntVec3> thrusterCells;
             if (ship != null)
             {
@@ -703,7 +802,8 @@ public static class GravshipRelocationManager
 
                 try
                 {
-                    FleckMaker.ThrowSmoke(cell.ToVector3Shifted(), map, 1.2f);
+                    FleckMaker.ThrowSmoke(cell.ToVector3Shifted(), map, 1.5f);
+                    FleckMaker.ThrowDustPuff(cell.ToVector3Shifted(), map, 1.2f);
                 }
                 catch
                 {

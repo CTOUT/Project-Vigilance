@@ -192,7 +192,8 @@ public static class GravshipRelocation_Patches
 
     private static Command_Action CreateRelocateGizmo(Thing craft, string label)
     {
-        Texture2D? icon = ContentFinder<Texture2D>.Get("UI/Commands/Gravship_Relocate", reportFailure: false)
+        Texture2D? icon = ContentFinder<Texture2D>.Get("UI/Commands/LaunchShip", reportFailure: false)
+            ?? ContentFinder<Texture2D>.Get("UI/Commands/Gravship_Relocate", reportFailure: false)
             ?? ContentFinder<Texture2D>.Get("UI/Commands/LaunchReport", reportFailure: false)
             ?? TexCommand.Install;
 

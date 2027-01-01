@@ -104,7 +104,9 @@ public sealed class GravshipCellHazardRecord
             GravshipClearanceStatus.TerrainSlope =>
                 VigilanceLoc.Tr("PV_Gravship_Reason_BlockedByTerrainSlope", $"Landing footprint obstructed by steep terrain slope or mountain cliff at {cellCoord}.", cellCoord.Named("CELL")),
             GravshipClearanceStatus.StaticObstacle =>
-                VigilanceLoc.Tr("PV_Gravship_Reason_BlockedByStaticObstacle", $"Landing footprint blocked by static obstacle ({thingLabel}) at {cellCoord}.", thingLabel.Named("THING"), cellCoord.Named("CELL")),
+                GravshipFootprintValidator.IsSacredObject(BlockingThing)
+                    ? VigilanceLoc.Tr("PV_Gravship_Reason_SacredObject", $"Landing footprint obstructed by sacred entity ({thingLabel}) at {cellCoord}.", thingLabel.Named("THING"), cellCoord.Named("CELL"))
+                    : VigilanceLoc.Tr("PV_Gravship_Reason_BlockedByStaticObstacle", $"Landing footprint blocked by static obstacle ({thingLabel}) at {cellCoord}.", thingLabel.Named("THING"), cellCoord.Named("CELL")),
             GravshipClearanceStatus.Structure =>
                 VigilanceLoc.Tr("PV_Gravship_Reason_BlockedByStructure", $"Landing footprint obstructed by structure ({thingLabel}) at {cellCoord}.", thingLabel.Named("THING"), cellCoord.Named("CELL")),
             GravshipClearanceStatus.WaterOrVoid =>

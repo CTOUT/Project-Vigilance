@@ -194,20 +194,15 @@ public static class GravshipLandingWorkflowManager
 
     internal static void CleanupUncommittedLandingSite(Map? landingMap, PlanetTile landingTile)
     {
-        if (landingMap == null)
-        {
-            return;
-        }
-
         try
         {
             bool hasLandedColonists = false;
             try
             {
-                if (landingMap.mapPawns != null)
+                if (landingMap?.mapPawns != null)
                 {
                     hasLandedColonists = landingMap.mapPawns.FreeColonistsSpawnedCount > 0 ||
-                        landingMap.mapPawns.AllPawnsSpawnedCount > 0;
+                        (Faction.OfPlayer != null && landingMap.mapPawns.SpawnedPawnsInFaction(Faction.OfPlayer)?.Count > 0);
                 }
             }
             catch
@@ -217,7 +212,7 @@ public static class GravshipLandingWorkflowManager
 
             if (!hasLandedColonists)
             {
-                Settlement? settlement = landingMap.Parent as Settlement;
+                Settlement? settlement = landingMap?.Parent as Settlement;
                 if (settlement == null && Find.WorldObjects != null && landingTile.Valid)
                 {
                     try
@@ -248,12 +243,15 @@ public static class GravshipLandingWorkflowManager
                     }
                 }
 
-                try
+                if (landingMap != null)
                 {
-                    Current.Game?.DeinitAndRemoveMap(landingMap, false);
-                }
-                catch
-                {
+                    try
+                    {
+                        Current.Game?.DeinitAndRemoveMap(landingMap, false);
+                    }
+                    catch
+                    {
+                    }
                 }
             }
         }

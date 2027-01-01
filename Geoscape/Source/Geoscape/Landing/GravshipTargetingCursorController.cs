@@ -420,6 +420,15 @@ public static class GravshipTargetingCursorController
             WorldComponent_GravshipHoverTracker.SetHovering(ship, false);
         }
 
+        // Pawns and wild animals in or adjacent to thruster blast radius flee from acoustic and thermal blast
+        try
+        {
+            GravshipFootprintValidator.TriggerThrusterFleeReaction(map, targetCell, rotation, ship);
+        }
+        catch (Exception)
+        {
+        }
+
         try
         {
             SoundDefOf.Gravship_Land?.PlayOneShotOnCamera();

@@ -367,4 +367,31 @@ public sealed class GravshipRelocationTests
         bool confirmed = GravshipRelocationManager.ConfirmRelocation();
         Assert.IsFalse(confirmed);
     }
+
+    [TestMethod]
+    public void IsPartOfRelocatingCraft_ExemptsCraftFromClearanceCheck()
+    {
+        Building_PassengerShuttle shuttle = (Building_PassengerShuttle)RuntimeHelpers.GetUninitializedObject(typeof(Building_PassengerShuttle));
+        shuttle.def = new ThingDef { defName = "PassengerShuttle", category = ThingCategory.Building };
+
+        Building_GravEngine engine = (Building_GravEngine)RuntimeHelpers.GetUninitializedObject(typeof(Building_GravEngine));
+        engine.def = new ThingDef { defName = "GravEngine", category = ThingCategory.Building };
+
+        // When no relocation is active
+        GravshipRelocationManager.ResetRelocationState();
+        Assert.IsFalse(GravshipRelocationManager.IsPartOfRelocatingCraft(shuttle));
+
+        // When relocation is active for shuttle
+        AccessTools.Property(typeof(GravshipRelocationManager), nameof(GravshipRelocationManager.RelocationInProgress))?.GetSetMethod(true)?.Invoke(null, new object[] { true });
+        AccessTools.Property(typeof(GravshipRelocationManager), nameof(GravshipRelocationManager.ActiveCraft))?.GetSetMethod(true)?.Invoke(null, new object[] { shuttle });
+
+        Assert.IsTrue(GravshipRelocationManager.IsPartOfRelocatingCraft(shuttle));
+        Assert.IsFalse(GravshipRelocationManager.IsPartOfRelocatingCraft(engine));
+
+        // Options override
+        ClearanceValidationOptions options = new ClearanceValidationOptions { RelocatingCraft = engine };
+        Assert.IsTrue(GravshipRelocationManager.IsPartOfRelocatingCraft(engine, options.RelocatingCraft));
+
+        GravshipRelocationManager.ResetRelocationState();
+    }
 }
