@@ -109,10 +109,11 @@ public sealed class Dialog_VigilanceModuleMigration : Window
                 Rect badgeRect = new(inner.x + infoWidth + 6f, inner.y + 10f, badgeWidth, 26f);
                 var (statusText, statusColor) = VigilanceUiWidgets.GetModuleStatusBadge(
                     isActive,
-                    isEmbeddedCore || isFlaggedMissing,
+                    isEmbeddedCore,
                     activeLabel,
                     embeddedLabel,
-                    missingLabel);
+                    missingLabel,
+                    isWarning: isFlaggedMissing);
                 GUI.color = statusColor;
                 Text.Anchor = TextAnchor.MiddleCenter;
                 Widgets.Label(badgeRect, statusText);

@@ -334,4 +334,86 @@ public class ModularMigrationAndPackagingTests
         Assert.IsTrue(File.Exists(Path.Combine(distGeoscape, "1.7", "EmbeddedCore", "Languages", "English", "Keyed", "Core_Migration.xml")),
             "Staged Geoscape package must include EmbeddedCore keyed migration strings.");
     }
+
+    [TestMethod]
+    public void InferModuleForStub_WithNullOrEmptyDefName_DoesNotInferOrbital()
+    {
+        var stubNull = new MissingModuleWorldObjectStub { OriginalDefName = null, OriginalClassName = null };
+        VigilanceModuleId? resultNull = VigilanceMigrationTracker.InferModuleForStub(stubNull);
+        Assert.IsNull(resultNull, "Stub with null OriginalDefName must not infer any module, especially not Orbital.");
+
+        var stubEmpty = new MissingModuleWorldObjectStub { OriginalDefName = "", OriginalClassName = "" };
+        VigilanceModuleId? resultEmpty = VigilanceMigrationTracker.InferModuleForStub(stubEmpty);
+        Assert.IsNull(resultEmpty, "Stub with empty OriginalDefName must not infer any module.");
+
+        var stubSonar = new MissingModuleWorldObjectStub { OriginalDefName = "Vigilance_ListeningPost_Sonar" };
+        Assert.AreEqual(VigilanceModuleId.Aquatics, VigilanceMigrationTracker.InferModuleForStub(stubSonar));
+
+        var stubOrbital = new MissingModuleWorldObjectStub { OriginalDefName = "Vigilance_Satellite_Trade" };
+        Assert.AreEqual(VigilanceModuleId.Orbital, VigilanceMigrationTracker.InferModuleForStub(stubOrbital));
+    }
+
+    [TestMethod]
+    public void GetModuleStatusBadge_WhenOptionalModuleMissing_OutputsNotInstalledWithWarningColor()
+    {
+        string activeLabel = "INSTALLED";
+        string embeddedLabel = "EMBEDDED FALLBACK";
+        string missingLabel = "NOT INSTALLED";
+
+        // Inactive optional module flagged missing in save (isWarning = true)
+        var (statusText, statusColor) = ProjectVigilance.Core.UI.VigilanceUiWidgets.GetModuleStatusBadge(
+            isActive: false,
+            isEmbeddedFallback: false,
+            activeLabel: activeLabel,
+            embeddedLabel: embeddedLabel,
+            missingLabel: missingLabel,
+            isWarning: true);
+
+        Assert.AreEqual("NOT INSTALLED", statusText, "Missing optional module must display NOT INSTALLED, never EMBEDDED FALLBACK.");
+        Assert.AreNotEqual("EMBEDDED FALLBACK", statusText);
+        Assert.AreEqual(ProjectVigilance.Core.UI.VigilanceUiWidgets.StatusWarningColor, statusColor);
+
+        // Core embedded fallback
+        var (coreText, coreColor) = ProjectVigilance.Core.UI.VigilanceUiWidgets.GetModuleStatusBadge(
+            isActive: false,
+            isEmbeddedFallback: true,
+            activeLabel: activeLabel,
+            embeddedLabel: embeddedLabel,
+            missingLabel: missingLabel);
+
+        Assert.AreEqual("EMBEDDED FALLBACK", coreText, "Core module with embedded fallback must display EMBEDDED FALLBACK.");
+        Assert.AreEqual(ProjectVigilance.Core.UI.VigilanceUiWidgets.StatusWarningColor, coreColor);
+    }
+
+    [TestMethod]
+    public void EvaluateMigrationState_WhenSonarPostIntercepted_DoesNotDuplicateOrAttributePhantomOrbital()
+    {
+        VigilanceModuleManager.SetModuleActiveOverride(VigilanceModuleId.Aquatics, false);
+        VigilanceModuleManager.SetModuleActiveOverride(VigilanceModuleId.Orbital, false);
+
+        var tracker = new VigilanceMigrationTracker(Find.World);
+        tracker.SetSavedActiveModulesForTesting(new[] { "ProjectVigilance.Core", "ProjectVigilance.Geoscape" });
+
+        // Simulate Scribe pre-load hook intercepting Sonar outpost
+        VigilanceMigrationTracker.RecordInterceptedEntity(VigilanceModuleId.Aquatics, "Vigilance_ListeningPost_Sonar");
+
+        // Simulate Scribe having instantiated a MissingModuleWorldObjectStub with null originalDefName in worldObjects
+        var stub = new MissingModuleWorldObjectStub();
+        stub.def = new WorldObjectDef { defName = BackCompatibilityConverter_VigilanceModular.MissingModuleWorldObjectDefName };
+
+        var worldObjectsHolder = (WorldObjectsHolder)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(WorldObjectsHolder));
+        var list = new List<WorldObject> { stub };
+        HarmonyLib.AccessTools.Field(typeof(WorldObjectsHolder), "worldObjects")?.SetValue(worldObjectsHolder, list);
+        Find.World.worldObjects = worldObjectsHolder;
+
+        tracker.EvaluateMigrationState(fromLoad: true);
+
+        Assert.IsFalse(tracker.InterceptedEntitiesByModule.ContainsKey(VigilanceModuleId.Orbital),
+            "Orbital must not have phantom entities attributed from an Aquatics Sonar outpost stub.");
+        CollectionAssert.DoesNotContain(tracker.MissingModules.ToList(), VigilanceModuleId.Orbital,
+            "Orbital must not be flagged as missing when it was never in the save.");
+        Assert.IsTrue(tracker.InterceptedEntitiesByModule.ContainsKey(VigilanceModuleId.Aquatics));
+        Assert.AreEqual(1, tracker.InterceptedEntitiesByModule[VigilanceModuleId.Aquatics].Count,
+            "Aquatics outpost must not be duplicated into multiple intercepted entries.");
+    }
 }
