@@ -11,4 +11,8 @@
   <PV_Migration_BtnExitToMenu>Exit to Main Menu</PV_Migration_BtnExitToMenu>
   <PV_Migration_BtnRetireAndContinue>Cleanly Retire Missing Objects &amp; Continue</PV_Migration_BtnRetireAndContinue>
   <PV_Migration_RetiredMessage>Project Vigilance: Cleanly retired {0} missing-module world object(s) and updated campaign module registry.</PV_Migration_RetiredMessage>
+
+  <!-- Epistemic Faction Discovery -->
+  <PV_Faction_Undiscovered_Archetype>Unknown {0}</PV_Faction_Undiscovered_Archetype>
+  <PV_Faction_DefaultArchetype>Faction</PV_Faction_DefaultArchetype>
 </LanguageData>

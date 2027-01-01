@@ -534,7 +534,21 @@ public static partial class WorldObject_Visibility_Patch
                         continue;
                     }
 
-                    drawHeader!(wo.LabelCap);
+                    string header = wo.LabelCap;
+                    if (wo is Settlement sHeader && sHeader.Faction != null)
+                    {
+                        FactionDiscoveryTracker? tracker = FactionDiscoveryTracker.Instance;
+                        if (tracker != null && !tracker.IsDiscovered(sHeader.Faction))
+                        {
+                            string realName = sHeader.Faction.Name;
+                            if (!string.IsNullOrEmpty(realName) && header.Contains(realName))
+                            {
+                                header = header.Replace(realName, tracker.GetFactionDisplayName(sHeader.Faction));
+                            }
+                        }
+                    }
+
+                    drawHeader!(header);
                     if (wo is Caravan caravan)
                     {
                         DrawCaravanInspectorRows(caravan);
@@ -615,8 +629,12 @@ public static partial class WorldObject_Visibility_Patch
 
         private static void DrawSettlementFactionRows(Settlement settlement)
         {
-            drawRow!("Faction_Label".Translate(), settlement.Faction!.Name);
-            if (settlement.Faction != Faction.OfPlayer)
+            FactionDiscoveryTracker? tracker = FactionDiscoveryTracker.Instance;
+            string factionName = tracker != null
+                ? tracker.GetFactionDisplayName(settlement.Faction)
+                : settlement.Faction!.Name;
+            drawRow!("Faction_Label".Translate(), factionName);
+            if (settlement.Faction != Faction.OfPlayer && (tracker == null || tracker.IsDiscovered(settlement.Faction)))
             {
                 string relation = settlement.Faction.Hidden
                     ? settlement.Faction.PlayerRelationKind.GetLabelCap()

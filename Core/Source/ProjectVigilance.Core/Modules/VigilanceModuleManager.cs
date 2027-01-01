@@ -112,6 +112,9 @@ public static class VigilanceModuleManager
     public static Action<ISensorProvider>? DeregisterDynamicSensorHook { get; set; }
     public static Action? PerformSensorySweepHook { get; set; }
     public static Action<PlanetTile>? DeploySonarOutpostHook { get; set; }
+    public static Func<PlanetTile, PlanetTile, int, (bool inRange, int distance)>? SonarDistanceHook { get; set; }
+    public static Action<PlanetTile, int, int, HashSet<int>, HashSet<int>?>? SonarCoverageHook { get; set; }
+    public static Func<PlanetTile, (bool isWater, float depthMeters, int depthZone)>? BathymetryEvaluationHook { get; set; }
     public static Func<bool>? IsThermalAuditEnabledHook { get; set; }
     public static Action<Rect>? DoUnifiedSettingsWindowContentsHook { get; set; }
     public static Func<bool>? HasPriorGeoscapeSaveDataHook { get; set; }
@@ -227,6 +230,7 @@ public static class VigilanceModuleManager
         GetMaxGroundRadarRangeHook = null;
         HasPriorGeoscapeSaveDataHook = null;
         RecordModuleMigrationHook = null;
+        BathymetryEvaluationHook = null;
         ProjectVigilance.Geoscape.Sensory.SonarGatingUtility.DevModeOverrideForTesting = null;
     }
 
@@ -338,6 +342,31 @@ public static class VigilanceModuleManager
 
     public static void DeploySonarOutpost(PlanetTile tile) =>
         DeploySonarOutpostHook?.Invoke(tile);
+
+    public static bool TryEvaluateBathymetry(PlanetTile tile, out bool isWater, out float depthMeters, out int depthZone)
+    {
+        if (BathymetryEvaluationHook != null)
+        {
+            (isWater, depthMeters, depthZone) = BathymetryEvaluationHook(tile);
+            return true;
+        }
+
+        isWater = false;
+        depthMeters = 0f;
+        depthZone = 0;
+        return false;
+    }
+
+    public static bool TryGetOceanDepth(PlanetTile tile, out float depthMeters)
+    {
+        if (TryEvaluateBathymetry(tile, out bool isWater, out depthMeters, out _) && isWater)
+        {
+            return true;
+        }
+
+        depthMeters = 0f;
+        return false;
+    }
 
     public static bool IsThermalAuditEnabled() =>
         IsThermalAuditEnabledHook?.Invoke() ?? true;

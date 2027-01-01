@@ -254,6 +254,21 @@ public static class DebugActionsVigilance
         Messages.Message($"Spawned skirmish collision pair at tile {targetTile}: {hostileFaction.Name} vs {rivalFaction.Name}.", MessageTypeDefOf.PositiveEvent, false);
     }
 
+    [DebugAction("Project Vigilance", "Epistemic: Discover All Factions", actionType = DebugActionType.Action, allowedGameStates = AllowedGameStates.PlayingOnWorld)]
+    private static void DebugDiscoverAllFactions()
+    {
+        if (Find.FactionManager == null) return;
+        FactionDiscoveryTracker.Instance?.DiscoverAll(Find.FactionManager.AllFactionsVisible);
+        Messages.Message("Discovered all visible planetary factions.", MessageTypeDefOf.PositiveEvent, false);
+    }
+
+    [DebugAction("Project Vigilance", "Epistemic: Reset Faction Discoveries", actionType = DebugActionType.Action, allowedGameStates = AllowedGameStates.PlayingOnWorld)]
+    private static void DebugResetFactionDiscoveries()
+    {
+        FactionDiscoveryTracker.Instance?.Reset();
+        Messages.Message("Reset all tracked faction discoveries.", MessageTypeDefOf.NeutralEvent, false);
+    }
+
     #endregion
 
     #region Outpost Actions

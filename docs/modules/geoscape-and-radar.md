@@ -748,3 +748,32 @@ Project Vigilance implements an overland trade caravan architecture:
 3. **Multi-Zone Disambiguation & Mod Settings (`GeoscapeSettings`):**
    - **Target Priority (`SeamlessZoomTargetMode`):** Supports `CursorFirst` (picks the active map nearest the mouse cursor within snap radius, falling back to screen centre) or `ScreenCenter` only. Multiple equidistant maps tie-break in favour of `Find.WorldSelector.SingleSelectedObject`.
    - Configurable in **Geoscape Rules** (enable toggle, notch threshold, and target priority).
+
+### 6.13 Epistemic Faction Discovery & Contact Tracking
+
+1. **Epistemic Concealment Principle:**
+   - In vanilla RimWorld, colonies possess omniscient foreknowledge of all generated global factions from world generation, listing full faction names, goodwill tiers, and leaders in the diplomacy tab and comms consoles.
+   - Under **Epistemic Faction Discovery** (`FactionDiscoveryTracker`), non-player factions remain unknown until explicit first contact occurs. Uncontacted factions are excluded from the Factions dialog (`FactionManager.AllFactionsVisibleInViewOrder` and `AllFactionsInViewOrder` scoped strictly to `FactionUIUtility.DoWindowContents`) and comms console dials (`Building_CommsConsole.GetCommTargets`), while preserving the `DEV: Show all` debug toggle.
+   - In the Factions diplomacy tab, undiscovered hostile rivals are indicated with a muted `+{N} unknown` counter (`PV_Faction_Undiscovered_Rivals_Count`) at $x = 614f$ in the `Enemy of:` column, preserving rival count awareness without leaking identity or location.
+   - Hidden engine factions (Insects, Mechanoids) and the player colony remain permanently discovered by definition.
+
+2. **Settlement Inspection, Gizmos & World Map Label Masking:**
+   - Settlement labels on the world map (`Settlement.Label`), relations lines (`PV_Faction_Relations_Unknown`), and inspection strings (`Settlement.GetInspectString`) mask undiscovered faction names with generic archetype designations derived from `FactionDef.label` or `LabelCap` (e.g. `"Unknown pirates"`, `"Unknown Civil Outlander Union"`).
+   - The `Show what will buy` trade inquiry gizmo (`Settlement_GetGizmos_Patch`) is suppressed on uncontacted settlements to prevent market inventory intelligence leaks prior to establishment of diplomatic contact.
+   - Sensory inspection rows in the world object inspector panel display the masked archetype title until the faction is unmasked, preventing telemetry leaks on foreign bases.
+   - Simulation state (`FactionManager.AllFactionsVisible`, `AllFactionsListForReading`, Scribe cross-references) remains untouched; masking is applied strictly at presentation boundaries.
+
+3. **Multi-Path Contact Discovery Triggers:**
+   - **Comms Dialogue:** Opening communication via `Faction.TryOpenComms` marks the target faction as discovered.
+   - **Caravan Visitation & Trade:** A player caravan arriving at a settlement to visit (`CaravanArrivalAction_VisitSettlement.Arrived`), trade (`CaravanArrivalAction_TradeToSettlement.Arrived`), or offer gifts (`CaravanArrivalAction_GiveGift.Arrived`) registers contact.
+   - **Caravan Assault:** A player caravan initiating an assault on a settlement (`CaravanArrivalAction_AttackSettlement.Arrived`) unmasks the faction.
+   - **Incursion Interception & Ambushes:** Intercepting an overland hostile incursion (`OnIncursionIntercepted`) or springing an overland ambush (`OnAmbushSprung`) uncovers the opposing faction.
+   - **Hostile Raid Incursions:** Hostile raids executing against the player (`IncidentWorker_Raid.TryExecuteWorker`) uncover the attacking faction.
+
+4. **Scribe Persistence & Savegame Backwards Compatibility:**
+   - Contacted factions are persisted by `loadID` (`LookMode.Value`) inside `FactionDiscoveryTracker` (`WorldComponent`), eliminating cross-reference order dependency on save load.
+   - Pre-1.7 legacy saves lacking `<discoveredFactionLoadIds>` automatically flag `pendingLegacyMigration`, triggering `PerformLegacySaveMigration()` during `FinalizeInit(fromLoad: true)` to discover all pre-existing factions without red console errors or disrupted campaigns.
+
+5. **Mod Settings & Developer Tooling:**
+   - Gated via `GeoscapeSettings.enableEpistemicFactionDiscovery` (defaults to enabled).
+   - Developer mode debug tools in `DebugActionsVigilance` provide one-click `Discover All Factions` and `Undiscover All Non-Player Factions` actions for rapid testing.

@@ -26,6 +26,8 @@
   <PV_Settings_OptimisticDetours_Desc>Caravans plot paths assuming unmapped fog-of-war sectors are passable, repathing dynamically when impassable terrain is discovered.</PV_Settings_OptimisticDetours_Desc>
   <PV_Settings_InterFactionCollisions>Inter-Faction Overland Collisions</PV_Settings_InterFactionCollisions>
   <PV_Settings_InterFactionCollisions_Desc>Simulates background encounters and skirmishes when rival NPC incursions cross paths on the globe.</PV_Settings_InterFactionCollisions_Desc>
+  <PV_Settings_EpistemicFactionDiscovery>Epistemic Faction Discovery</PV_Settings_EpistemicFactionDiscovery>
+  <PV_Settings_EpistemicFactionDiscovery_Desc>Conceals planetary factions from diplomacy, world inspect panes, and comms consoles until first contact, intelligence discovery, or radar classification.</PV_Settings_EpistemicFactionDiscovery_Desc>
   <PV_Settings_SeamlessZoom>Seamless Geoscape / Battlescape Zoom</PV_Settings_SeamlessZoom>
   <PV_Settings_SeamlessZoom_Desc>Allows zooming out past maximum map zoom to open the planetary Geoscape centred on that tile, and zooming in past minimum globe altitude to enter an active battlescape or colony map.</PV_Settings_SeamlessZoom_Desc>
   <PV_Settings_SeamlessZoomNotches>Overscroll Notches Required: {0}</PV_Settings_SeamlessZoomNotches>

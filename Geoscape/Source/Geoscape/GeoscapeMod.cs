@@ -64,13 +64,38 @@ public class GeoscapeMod : Mod
         VigilanceModuleManager.RegisterDynamicSensorHook = SensoryManager.RegisterDynamicSensor;
         VigilanceModuleManager.DeregisterDynamicSensorHook = SensoryManager.UnregisterDynamicSensor;
         VigilanceModuleManager.PerformSensorySweepHook = static () => SensoryManager.Instance?.PerformSensorySweep();
-        VigilanceModuleManager.DeploySonarOutpostHook = DeploySonarOutpost;
+        VigilanceModuleManager.DeploySonarOutpostHook ??= DeploySonarOutpost;
         VigilanceModuleManager.HasPriorGeoscapeSaveDataHook = static () =>
             (SensoryManager.Instance?.LoadedFromSave == true) ||
             (ContactRegistry.Instance?.LoadedFromSave == true) ||
             (HazeReconnaissanceManager.Instance?.LoadedFromSave == true);
         VigilanceModuleManager.RecordModuleMigrationHook = static note =>
             GeoscapeCampaignRules.Active?.Record(RuleChangeKind.ModuleMigration, note: note);
+
+        FactionDiscoveryTracker.IsEpistemicDiscoveryActiveHook = static () =>
+            Settings.enableEpistemicFactionDiscovery &&
+            GeoscapeRules.VisibilityMode != VisibilityMode.Omniscient;
+
+        IncursionInterceptionUtility.OnIncursionIntercepted -= HandleIncursionIntercepted;
+        IncursionInterceptionUtility.OnIncursionIntercepted += HandleIncursionIntercepted;
+        IncursionInterceptionUtility.OnAmbushSprung -= HandleAmbushSprung;
+        IncursionInterceptionUtility.OnAmbushSprung += HandleAmbushSprung;
+    }
+
+    private static void HandleIncursionIntercepted(WorldObject_Incursion incursion, Caravan caravan)
+    {
+        if (incursion?.Faction != null && incursion.Faction.def?.isPlayer != true)
+        {
+            FactionDiscoveryTracker.Instance?.Discover(incursion.Faction, "incursion_intercepted");
+        }
+    }
+
+    private static void HandleAmbushSprung(WorldObject_Incursion incursion, Caravan? caravan)
+    {
+        if (incursion?.Faction != null && incursion.Faction.def?.isPlayer != true)
+        {
+            FactionDiscoveryTracker.Instance?.Discover(incursion.Faction, "ambush_sprung");
+        }
     }
 
     private static float GetMaxGroundRadarRange(Map map)
@@ -101,7 +126,7 @@ public class GeoscapeMod : Mod
                 continue;
             }
 
-            CompRadar? radar = b.GetComp<CompRadar>();
+            ISensorProvider? radar = (b as ISensorProvider) ?? b.GetComp<CompRadar>();
             if (radar is { IsSensorActive: true, IsTechnological: true, IsOceanicSonar: false })
             {
                 float range = radar.DetectionRadiusInTiles;
@@ -152,11 +177,14 @@ public class GeoscapeMod : Mod
         var def = DefDatabase<WorldObjectDef>.GetNamedSilentFail("Vigilance_ListeningPost_Sonar")
             ?? DefDatabase<WorldObjectDef>.GetNamed("Vigilance_ListeningPost_Automated");
 
-        var post = (WorldObject_ListeningPost)WorldObjectMaker.MakeWorldObject(def);
-        post.Tile = targetTile;
-        post.SetFaction(Faction.OfPlayer);
-        post.Kind = ListeningPostKind.AutomatedSonar;
-        Find.WorldObjects.Add(post);
+        var wo = WorldObjectMaker.MakeWorldObject(def);
+        wo.Tile = targetTile;
+        wo.SetFaction(Faction.OfPlayer);
+        if (wo is WorldObject_ListeningPost post)
+        {
+            post.Kind = ListeningPostKind.AutomatedSonar;
+        }
+        Find.WorldObjects.Add(wo);
         SensoryManager.Instance?.PerformSensorySweep();
         WorldDrawLayer_RadarCoverage.Instance?.SetDirty();
 

@@ -7,7 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.6.0] - 2026-12-12
+### Added
+
+- **Modular Separation — Aquatic Operations Extraction (`Vigilance.Aquatics`):**
+  - Extracted coastal sonar infrastructure (`Geoscape_SonarArray`, `Vigilance_ListeningPost_Sonar`, `PlaceWorker_CoastalSonar`) from `ProjectVigilance.Geoscape` into standalone `ProjectVigilance.Aquatics` assembly with dedicated XML Defs and keyed localisation (`Aquatics_UI.xml`).
+  - Implemented the shared `ISensorProvider` contract in `ProjectVigilance.Core` (`ISensorProvider.cs`, `SensorCoverageResult`, `SensorCoverageSnapshot`, `SensorDomainFlags`) and decoupled `SensoryManager` callers using soft contract queries and `VigilanceModuleManager` hook delegates (`SonarDistanceHook`, `SonarCoverageHook`, `DeploySonarOutpostHook`, `BathymetryEvaluationHook`).
+  - Established oceanic bathymetry foundation (`IBathymetryProvider`, `OceanDepthZone`, `BathymetricTileData`, `OceanicBathymetryUtility`, `DefaultOceanBathymetryProvider`) supporting depth queries, acoustic propagation modifiers (Shelf 1.0×, Slope 1.25×, Abyssal Trench 0.75×), and headless test overrides.
+  - Added unit test suites (`SensorProviderContractTests.cs`, `OceanicBathymetryTests.cs`) validating contract queries, soft hook resolution, graceful fallback when Aquatics is unloaded, and Rule 12 zero circular or leaky assembly references across Core, Geoscape, Aquatics, Orbital, and Thermal, expanding passing unit tests to 623.
+
+- **Epistemic Faction Discovery & Contact Tracking (`FactionDiscoveryTracker`, `FactionEpistemicDiscoveryPatches`):**
+  - Added epistemic boundary concealment: uncontacted non-player factions remain hidden from the planetary Factions diplomacy tab (`AllFactionsInViewOrder` scoped to `FactionUIUtility.DoWindowContents`, plus `AllFactionsVisibleInViewOrder`) and Comms Console target lists (`Building_CommsConsole.GetCommTargets`), while respecting the `DEV: Show all` override.
+  - Added muted `+{N} unknown` rival indicator in the Factions tab `Enemy of:` column (`x = 614f` with row wrapping) when undiscovered factions are hostile to a visible faction.
+  - Added settlement inspection pane, relation line (`Relations: Unknown`), and world map label masking: uncontacted faction bases show generic archetype placeholders (e.g. `"Unknown pirates"`, `"Unknown Civil Outlander Union"`) instead of omniscient faction names.
+  - Added gizmo suppression: hides the `Show what will buy` trade inquiry button on settlements belonging to undiscovered factions (`Settlement_GetGizmos_Patch`).
+  - Added comprehensive multi-path discovery triggers: factions are unmasked when comms dialogue is initiated (`Faction.TryOpenComms`), when a player caravan arrives to visit, trade with, gift, or assault a settlement (`CaravanArrivalAction_*`), when an overland incursion is intercepted or an ambush is sprung (`OnIncursionIntercepted`, `OnAmbushSprung`), or when a hostile raid executes against the player (`IncidentWorker_Raid.TryExecuteWorker`).
+  - Added Scribe-safe loadID tracking (`LookMode.Value`) with automatic backward-compatible legacy save migration (`pendingLegacyMigration`) uncovering all pre-existing factions on pre-1.7 saves.
+  - Added user-configurable toggle in Geoscape Mod Settings and developer debug actions in `DebugActionsVigilance.cs` (`Discover All Factions`, `Undiscover All Non-Player Factions`).
+  - Added 24 automated headless unit tests (`FactionDiscoveryTrackerTests.cs`) expanding the verified test suite to 606 tests.
+
+## [0.6.0] - 2026-12-13
 
 ### Milestone 1.6: Planetary Expedition, Odyssey Synergy & World Integrity
 
@@ -31,7 +49,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Canonical `FogOfWar` Terminology & Wave 4 Decomposition:**
   - Replaced `ClassicHazeOfWar` / `ClassicHaze` references with canonical `FogOfWar` while preserving `[Obsolete]` Scribe savegame backwards compatibility.
-  - Completed `partial class` monolith decomposition and wired all `PV_*` localisation keys across all 5 packages (`0` orphans, `585/585` Release unit tests passing).
+  - Completed `partial class` monolith decomposition and wired all `PV_*` localisation keys across all 5 packages (`0` orphans, `582/582` Release unit tests passing).
 
 ### Fixed
 
