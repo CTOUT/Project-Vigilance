@@ -4,7 +4,7 @@
   "private": true,
   "description": "Modular X-COM conversion and planetary systems suite for RimWorld",
   "scripts": {
-    "spellcheck": "npx cspell \"**/*.md\" \"**/*.json\" \"**/*.yml\" \"**/*.cff\"",
+    "spellcheck": "cspell \"**\"",
     "format": "npx prettier --write .",
     "format:check": "npx prettier --check .",
     "build:geoscape": "dotnet build Geoscape/Source/Geoscape.slnx",

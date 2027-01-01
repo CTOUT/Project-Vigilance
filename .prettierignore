@@ -5,3 +5,9 @@ obj
 build
 dist
 .trunk
+output
+.terraform
+*.tf
+*.tfvars
+*.hcl
+.handoff_pending
