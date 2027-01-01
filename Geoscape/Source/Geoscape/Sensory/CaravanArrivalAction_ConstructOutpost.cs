@@ -1,4 +1,5 @@
 using System.Linq;
+using ProjectVigilance.Core.Modules;
 using RimWorld;
 using RimWorld.Planet;
 using Verse;
@@ -172,20 +173,33 @@ public class CaravanArrivalAction_ConstructOutpost : CaravanArrivalAction
             if (OutpostMaterialUtility.CanDeployAutomatedSonar(caravan, out string missing))
             {
                 OutpostMaterialUtility.ConsumeAutomatedSonarDeployment(caravan);
-                var def = DefDatabase<WorldObjectDef>.GetNamedSilentFail("Vigilance_ListeningPost_Sonar")
-                          ?? DefDatabase<WorldObjectDef>.GetNamed("Vigilance_ListeningPost_Automated");
-                var post = (WorldObject_ListeningPost)WorldObjectMaker.MakeWorldObject(def);
-                post.Tile = targetTile;
-                post.SetFaction(Faction.OfPlayer);
-                post.Kind = ListeningPostKind.AutomatedSonar;
-                post.StartConstruction(durationTicks);
-                Find.WorldObjects?.Add(post);
+                WorldObject? createdObj = null;
+                if (VigilanceModuleManager.DeploySonarOutpostHook != null)
+                {
+                    VigilanceModuleManager.DeploySonarOutpost(targetTile);
+                }
+                else
+                {
+                    var def = DefDatabase<WorldObjectDef>.GetNamedSilentFail("Vigilance_ListeningPost_Sonar")
+                              ?? DefDatabase<WorldObjectDef>.GetNamed("Vigilance_ListeningPost_Automated");
+                    var wo = WorldObjectMaker.MakeWorldObject(def);
+                    wo.Tile = targetTile;
+                    wo.SetFaction(Faction.OfPlayer);
+                    if (wo is WorldObject_ListeningPost post)
+                    {
+                        post.Kind = ListeningPostKind.AutomatedSonar;
+                        post.StartConstruction(durationTicks);
+                    }
+                    Find.WorldObjects?.Add(wo);
+                    createdObj = wo;
+                }
+                string label = createdObj?.LabelCap ?? "Automated Sonar Station";
                 Messages.Message($"Caravan {caravan.LabelCap} arrived at Tile {targetTile}. Construction of automated sonar station commenced (~{durationHours:F1} in-game hours).", MessageTypeDefOf.PositiveEvent, false);
                 Find.LetterStack?.ReceiveLetter(
-                    "Outpost Deployment: " + post.LabelCap,
-                    $"Caravan {caravan.LabelCap} arrived at Tile {targetTile} and commenced construction of {post.LabelCap}.\n\nColonists are assembling the coastal sonar array (~{durationHours:F1} in-game hours). Keep the caravan on-site until assembly completes.",
+                    "Outpost Deployment: " + label,
+                    $"Caravan {caravan.LabelCap} arrived at Tile {targetTile} and commenced construction of {label}.\n\nColonists are assembling the coastal sonar array (~{durationHours:F1} in-game hours). Keep the caravan on-site until assembly completes.",
                     LetterDefOf.PositiveEvent,
-                    new LookTargets(post));
+                    createdObj != null ? new LookTargets(createdObj) : null);
             }
             else
             {

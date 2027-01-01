@@ -6,7 +6,7 @@
     <defName>Vigilance_ListeningPost_Sonar</defName>
     <label>automated sonar station</label>
     <description>A dedicated coastal hydrophone and acoustic telemetry installation deployed adjacent to a body of water. Projects directional V-shaped sonar arrays across connected ocean and sea tiles up to 18 traversal rings, detecting and classifying maritime and submerged contacts without requiring a settlement.</description>
-    <worldObjectClass>RimWorld.Planet.WorldObject</worldObjectClass>
+    <worldObjectClass>ProjectVigilance.Geoscape.Sensory.Vigilance_ListeningPost_Sonar</worldObjectClass>
     <texture>World/WorldObjects/Sites/Outpost</texture>
     <useDynamicDrawer>true</useDynamicDrawer>
     <expandingIcon>true</expandingIcon>

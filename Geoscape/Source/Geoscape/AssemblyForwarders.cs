@@ -5,6 +5,8 @@ using System.Runtime.CompilerServices;
 [assembly: TypeForwardedTo(typeof(ProjectVigilance.Geoscape.Settings.ISettingsTabProvider))]
 [assembly: TypeForwardedTo(typeof(ProjectVigilance.Geoscape.Settings.VigilanceSettingsRegistry))]
 [assembly: TypeForwardedTo(typeof(ProjectVigilance.Geoscape.Sensory.SensorDomainFlags))]
+[assembly: TypeForwardedTo(typeof(ProjectVigilance.Geoscape.Sensory.SensorCoverageResult))]
+[assembly: TypeForwardedTo(typeof(ProjectVigilance.Geoscape.Sensory.SensorCoverageSnapshot))]
 [assembly: TypeForwardedTo(typeof(ProjectVigilance.Geoscape.Sensory.ISensorProvider))]
 [assembly: TypeForwardedTo(typeof(ProjectVigilance.Geoscape.Sensory.IDetectableTarget))]
 [assembly: TypeForwardedTo(typeof(ProjectVigilance.Geoscape.Sensory.IntelligenceTier))]

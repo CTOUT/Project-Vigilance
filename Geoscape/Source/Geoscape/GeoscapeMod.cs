@@ -64,7 +64,7 @@ public class GeoscapeMod : Mod
         VigilanceModuleManager.RegisterDynamicSensorHook = SensoryManager.RegisterDynamicSensor;
         VigilanceModuleManager.DeregisterDynamicSensorHook = SensoryManager.UnregisterDynamicSensor;
         VigilanceModuleManager.PerformSensorySweepHook = static () => SensoryManager.Instance?.PerformSensorySweep();
-        VigilanceModuleManager.DeploySonarOutpostHook = DeploySonarOutpost;
+        VigilanceModuleManager.DeploySonarOutpostHook ??= DeploySonarOutpost;
         VigilanceModuleManager.HasPriorGeoscapeSaveDataHook = static () =>
             (SensoryManager.Instance?.LoadedFromSave == true) ||
             (ContactRegistry.Instance?.LoadedFromSave == true) ||
@@ -126,7 +126,7 @@ public class GeoscapeMod : Mod
                 continue;
             }
 
-            CompRadar? radar = b.GetComp<CompRadar>();
+            ISensorProvider? radar = (b as ISensorProvider) ?? b.GetComp<CompRadar>();
             if (radar is { IsSensorActive: true, IsTechnological: true, IsOceanicSonar: false })
             {
                 float range = radar.DetectionRadiusInTiles;
@@ -177,11 +177,14 @@ public class GeoscapeMod : Mod
         var def = DefDatabase<WorldObjectDef>.GetNamedSilentFail("Vigilance_ListeningPost_Sonar")
             ?? DefDatabase<WorldObjectDef>.GetNamed("Vigilance_ListeningPost_Automated");
 
-        var post = (WorldObject_ListeningPost)WorldObjectMaker.MakeWorldObject(def);
-        post.Tile = targetTile;
-        post.SetFaction(Faction.OfPlayer);
-        post.Kind = ListeningPostKind.AutomatedSonar;
-        Find.WorldObjects.Add(post);
+        var wo = WorldObjectMaker.MakeWorldObject(def);
+        wo.Tile = targetTile;
+        wo.SetFaction(Faction.OfPlayer);
+        if (wo is WorldObject_ListeningPost post)
+        {
+            post.Kind = ListeningPostKind.AutomatedSonar;
+        }
+        Find.WorldObjects.Add(wo);
         SensoryManager.Instance?.PerformSensorySweep();
         WorldDrawLayer_RadarCoverage.Instance?.SetDirty();
 

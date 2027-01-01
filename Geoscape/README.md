@@ -62,7 +62,7 @@ Geoscape/
     │   ├── Thermal/          # Programmatic ThermalIntegrityPostDefProcessor audit engine
     │   ├── UI/               # Live tactical HUD radar scope preview & geometry helpers
     │   └── World/            # Incursion simulation, collision detection & skirmishes
-    └── Geoscape.Tests/       # Automated MSTest test suite (606 tests)
+    └── Geoscape.Tests/       # Automated MSTest test suite (623 tests)
 ```
 
 ---
